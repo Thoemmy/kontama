@@ -36,6 +36,8 @@ redirects.
 
 ### 9.2 `.env` values containing `$` are silently changed — Medium (bug)
 
+**Status: ✅ Fixed.** envLine writes $ as $$ inside double quotes; checked against compose-go v2.18 dotenv: "Pa$$sw\"0\\rd" reads back as Pa$sw"0\rd.
+
 `envLine` (`templates.ts:814`) wraps values with special characters in
 *double* quotes and escapes `\` and `"`, but not `$`. Docker Compose
 interpolates `$VAR` and `${VAR}` inside double-quoted (and unquoted)

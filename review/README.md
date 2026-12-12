@@ -103,3 +103,4 @@ Findings fixed after the review, one commit each. The finding itself is marked *
 | [15.8](15-scans-sbom-threat-intel.md) SBOM download links work for anyone for 5 minutes | The SBOM ticket is deleted on its first use; the route is rate-limited (#69). |
 | [1.9](01-core-server.md) No HTTP security headers | Content-Security-Policy with frame-ancestors 'none' (or KONTAMA_FRAME_ANCESTORS), X-Frame-Options DENY, nosniff and Referrer-Policy same-origin on every response (#68). |
 | [9.7](09-app-templates.md) Template logos load from any HTTPS host | Kept on purpose: the CSP (#68) allows img-src https: so catalog logos keep working; only admins choose the catalogs. Proxying logos can follow if needed. |
+| [9.2](09-app-templates.md) `.env` values containing `$` are silently changed | envLine writes $ as $$ inside double quotes; checked against compose-go v2.18 dotenv: "Pa$$sw\"0\\rd" reads back as Pa$sw"0\rd. |

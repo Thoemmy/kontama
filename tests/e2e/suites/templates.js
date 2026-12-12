@@ -60,6 +60,7 @@ const STACK = S + "/dk-stacks/my2fa";
   check("bad name flagged", (await p.innerText("#template-stack-hint")).includes("lowercase"));
   await p.fill("#template-stack", "my2fa");
   await p.fill("#template-env-TWOFAUTH_PORT", "8201");
+  await p.fill("#template-env-TWOFAUTH_APP_KEY", 'Pa$sw"0\\rd');
   await p.screenshot({ path: S + "/tpl-dialog.png" });
   await p.click(".dk-modal .modal-footer button:has-text('Open in editor')");
   await p.waitForURL(/\/compose$/, { timeout: 20000 });
@@ -72,7 +73,7 @@ const STACK = S + "/dk-stacks/my2fa";
   await p.waitForTimeout(3000);
   const env = fs.existsSync(STACK + "/.env") ? fs.readFileSync(STACK + "/.env", "utf-8") : "";
   const compose = fs.readdirSync(STACK).find(f => /compose/.test(f));
-  check("saved .env with key and port", env.includes(`TWOFAUTH_APP_KEY=${key}`) && env.includes("TWOFAUTH_PORT=8201"), env);
+  check("saved .env with key and port", env.includes('TWOFAUTH_APP_KEY="Pa$$sw\\"0\\\\rd"') && env.includes("TWOFAUTH_PORT=8201"), env);
   check("saved compose file", !!compose && fs.readFileSync(STACK + "/" + compose, "utf-8").includes("2fauth/2fauth"));
 
   // container template: host port changed
