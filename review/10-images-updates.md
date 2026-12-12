@@ -32,6 +32,8 @@ repositories, and `docker image rm` the rest. Or at least warn in the UI that pi
 
 ## 10.2 One container that disappears makes every image look unused — Medium (bug)
 
+**Status: ✅ Fixed.** usersByImage reads what docker inspect printed even when one container is gone; if nothing can be read, the Images page says so and counts no image as unused, and the cleanup job removes nothing.
+
 `usersByImage()` runs `docker ps -a -q`, then `docker inspect <all ids>`. If a container is
 removed between those two calls (common while a stack is redeployed, or with `--rm` tool
 containers such as Trivy or cosign), `docker inspect` exits non-zero. `childProcessAsync.spawn`

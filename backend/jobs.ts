@@ -565,7 +565,10 @@ export class JobScheduler {
     protected async runCleanup(row: JobRow): Promise<RunOutcome> {
         const pinned = new Set((await imagePins()).map(pin => pin.repo));
         const cutoff = Date.now() - row.older_than_days * 24 * 3600_000;
-        const { images } = await listImages();
+        const { images, usersUnknown } = await listImages();
+        if (usersUnknown) {
+            throw new Error("Could not read which containers use the images, so nothing was removed");
+        }
         const candidates = images.filter(image => image.users.length === 0 &&
             Date.parse(image.createdAt) < cutoff &&
             !image.tags.some(tag => pinned.has(repoOf(tag))));

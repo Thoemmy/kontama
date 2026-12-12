@@ -22,6 +22,22 @@ const check = (n, ok, x) => { console.log((ok ? "ok   " : "FAIL ") + n + (ok ? "
   check("stack link", await rows().filter({ hasText: "mariadb" }).locator("a[href='/compose/nextcloud']").count() === 1, null);
   check("stopped user: hollow dot", await rows().filter({ hasText: "paperless" }).locator(".image-users__dot--running").count() === 0, null);
   check("non-compose container by name", (await rows().filter({ hasText: "portainer-ce" }).innerText()).includes("portainer"), null);
+  // A container removed between "ps" and "inspect" (10.2): the others still count
+  const W = process.env.E2E_WORK;
+  fs.writeFileSync(W + "/ps-gone", "");
+  await p.reload(); await p.waitForSelector(".images-table tbody tr"); await p.waitForTimeout(400);
+  check("vanished container: users still known", await rows().filter({ hasText: "mariadb" }).locator("a[href='/compose/nextcloud']").count() === 1 && await p.locator(".images-users-unknown").count() === 0);
+  fs.unlinkSync(W + "/ps-gone");
+  // Containers can't be read at all: no image counts as unused
+  fs.writeFileSync(W + "/ps-broken", "");
+  await p.reload(); await p.waitForSelector(".images-table tbody tr"); await p.waitForTimeout(400);
+  check("unreadable containers: hint shown", (await p.locator(".images-users-unknown").innerText().catch(() => "")).includes("can't tell which images are in use"));
+  await p.click("button:has-text('Clean up')"); await p.waitForTimeout(200);
+  const allUnused = p.locator(".dropdown-item:has-text('Remove all unused')");
+  check("unreadable containers: cleanup off", (await allUnused.getAttribute("class") ?? "").includes("disabled") && (await allUnused.innerText()).includes("0 B"), await allUnused.innerText());
+  await p.keyboard.press("Escape");
+  fs.unlinkSync(W + "/ps-broken");
+  await p.reload(); await p.waitForSelector(".images-table tbody tr"); await p.waitForTimeout(400);
   // A repository with several versions: one row, closed while nothing needs attention
   const group = p.locator(".images-group", { hasText: "nextcloud" });
   const gText = (await group.innerText()).replace(/\s+/g, " ");

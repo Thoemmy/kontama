@@ -62,7 +62,9 @@ nextcloud-redis-1
 jellyfin-worker-1
 ' ;;
     *project=*) ;;
-    *) for c in nextcloud-app-1 nextcloud-db-1 nextcloud-redis-1 demo-web-1 jellyfin-jellyfin-1 jellyfin-worker-1 paperless-paperless-1 traefik portainer; do echo $c; done ;;
+    # With ps-gone: one container is listed that is removed before inspect runs
+    *) [ -f $E2E_WORK/ps-gone ] && echo gone-tool-1
+       for c in nextcloud-app-1 nextcloud-db-1 nextcloud-redis-1 demo-web-1 jellyfin-jellyfin-1 jellyfin-worker-1 paperless-paperless-1 traefik portainer; do echo $c; done ;;
   esac
 elif [[ "$1" == "network" ]]; then
   python3 $E2E_WORK/fakenet.py "${@:2}"; exit $?
@@ -98,11 +100,14 @@ elif [[ "$1" == "run" ]]; then
   if [[ " $* " == *" --mount "* ]]; then python3 $E2E_WORK/fakemount.py "$@"; exit $?; fi
   if [[ " $* " == *" -i "* ]]; then cat > /dev/null; echo "restored" >&2; else sleep 1; t=$(mktemp -d); printf 'fake volume data for %s' "$*" > "$t/data.txt"; tar -czf - -C "$t" .; rm -rf "$t"; fi
   exit 0
+elif [[ "$1" == "inspect" && -f $E2E_WORK/ps-broken ]]; then
+  echo "Cannot connect to the Docker daemon" >&2; exit 1
 elif [[ "$1" == "inspect" ]]; then
   now=$(date -u +%s)
   iso() { date -u -d "@$1" +%Y-%m-%dT%H:%M:%S.000000000Z; }
-  out="["; sep=""
+  out="["; sep=""; missing=0
   for n in "${@:2}"; do
+    if [ "$n" = gone-tool-1 ]; then echo "Error: No such object: $n" >&2; missing=1; continue; fi
     svc=${n#*-}; svc=${svc%-*}; proj=${n%%-*}
     case "$n" in
       nextcloud-app-1) img=aaa1;; nextcloud-db-1) img=bbb2;; nextcloud-redis-1) img=ccc3;; demo-web-1) img=ddd4;;
@@ -151,6 +156,7 @@ elif [[ "$1" == "inspect" ]]; then
     sep=","
   done
   echo "$out]"
+  exit $missing
 elif [[ "$1" == "ps" && " $* " == *"--filter label=com.docker.compose.project="* ]]; then
   proj=$(printf '%s\n' "$@" | sed -n 's/^label=com.docker.compose.project=//p')
   "$0" ps --format json | grep "com.docker.compose.project=$proj,"

@@ -347,6 +347,7 @@
     "searchImages": "Images, Tags, Stacks suchen…",
     "checkingForUpdates": "Suche nach Updates…",
     "updatesCheckedAgo": "Updates geprüft {0}",
+    "imageUsersUnknown": "Kontama konnte die Container dieses Hosts nicht lesen und weiß daher nicht, welche Images benutzt werden. Aufräumen ist bis zum nächsten Laden aus.",
     "updatesNotChecked": "Updates noch nicht geprüft",
     "cleanUp": "Aufräumen",
     "removeDangling": "Verwaiste Images entfernen",

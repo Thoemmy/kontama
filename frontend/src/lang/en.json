@@ -347,6 +347,7 @@
     "searchImages": "Search images, tags, stacks…",
     "checkingForUpdates": "Checking for updates…",
     "updatesCheckedAgo": "Updates checked {0}",
+    "imageUsersUnknown": "Kontama couldn't read this host's containers, so it can't tell which images are in use. Cleanup is off until the next refresh.",
     "updatesNotChecked": "Updates not checked yet",
     "cleanUp": "Clean up",
     "removeDangling": "Remove dangling images",

@@ -45,6 +45,8 @@ export interface ImageList {
     images: ImageInfo[];
     /** When the update checker last ran, null before the first check */
     checkedAt: string | null;
+    /** The containers could not be read, so "unused" means nothing */
+    usersUnknown?: boolean;
 }
 
 /**
@@ -100,13 +102,17 @@ export async function usersByImage(): Promise<Map<string, ImageUser[]>> {
     if (idList.length === 0) {
         return users;
     }
+    // A container removed since "ps" (a redeploy, Kontama's own --rm tool
+    // containers) makes inspect fail for that one ID; it still prints the
+    // others, so read what it printed instead of losing every user
     const res = await childProcessAsync.spawn("docker", [ "inspect", ...idList ], {
         encoding: "utf-8",
         maxBuffer: 64 * 1024 * 1024,
-    });
-    const list = JSON.parse(res.stdout?.toString() || "[]");
+    }).catch((e: { stdout?: unknown }) => e);
+    const printed = String(res.stdout ?? "").trim();
+    const list = printed ? JSON.parse(printed) : null;
     if (!Array.isArray(list)) {
-        return users;
+        throw new Error("docker inspect printed no container list" + (res instanceof Error ? ": " + res.message : ""));
     }
     for (const obj of list) {
         const image = String(obj.Image ?? "");
@@ -163,7 +169,7 @@ export async function listImages(): Promise<ImageList> {
         dockerJSONLines([ "image", "ls", "--no-trunc", "--format", "json" ]),
         usersByImage().catch((e) => {
             log.warn("images", "Could not read the containers: " + (e instanceof Error ? e.message : e));
-            return new Map<string, ImageUser[]>();
+            return null;
         }),
     ]);
     // docker image ls prints one line per tag: merge them per image ID
@@ -183,7 +189,7 @@ export async function listImages(): Promise<ImageList> {
                 repository: repository === "<none>" ? "" : repository,
                 sizeBytes: parseBytes(String(line.Size ?? "")),
                 createdAt: dockerTime(String(line.CreatedAt ?? "")),
-                users: users.get(id) ?? [],
+                users: users?.get(id) ?? [],
                 dangling: false,
                 update: false,
                 updateInfo: null,
@@ -212,6 +218,7 @@ export async function listImages(): Promise<ImageList> {
     return {
         images,
         checkedAt: ImageUpdateChecker.instance?.report().checkedAt ?? null,
+        ...(users ? {} : { usersUnknown: true }),
     };
 }
 

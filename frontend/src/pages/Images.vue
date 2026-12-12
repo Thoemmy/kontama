@@ -32,6 +32,9 @@
                 </DkMenu>
             </header>
 
+            <p v-if="usersUnknown" class="images-users-unknown" role="status">
+                <font-awesome-icon icon="triangle-exclamation" aria-hidden="true" /> {{ $t("imageUsersUnknown") }}
+            </p>
             <p v-if="loading && images.length === 0" class="dk-panel__empty">{{ $t("loading") }}</p>
             <p v-else-if="error" class="dk-panel__empty">{{ error }}</p>
             <p v-else-if="shown.length === 0" class="dk-panel__empty">{{ images.length === 0 ? $t("noImages") : $t("noMatchingImages") }}</p>
@@ -327,6 +330,8 @@ const endpoint = computed(() => hostFromRoute(route.query.host));
 // Data
 const images = ref<ImageInfo[]>([]);
 const checkedAt = ref<string | null>(null);
+/** The host could not read its containers: no image counts as unused */
+const usersUnknown = ref(false);
 const loading = ref(false);
 const error = ref("");
 const busy = ref(false);
@@ -344,6 +349,7 @@ interface ListAnswer {
     msg?: string;
     images?: ImageInfo[];
     checkedAt?: string | null;
+    usersUnknown?: boolean;
     scans?: Record<string, ScanSummary>;
     scanStatus?: ScanStatus | null;
     signatures?: Record<string, ImageSignature>;
@@ -363,6 +369,7 @@ function load() {
         if (res.ok) {
             images.value = res.images ?? [];
             checkedAt.value = res.checkedAt ?? null;
+            usersUnknown.value = res.usersUnknown === true;
             scans.value = res.scans ?? {};
             scanStatus.value = res.scanStatus ?? null;
             signatures.value = res.signatures ?? {};
@@ -492,7 +499,7 @@ const sortDesc = ref(true);
 
 const sum = (list: ImageInfo[]) => list.reduce((total, image) => total + image.sizeBytes, 0);
 const usedImages = computed(() => images.value.filter(image => image.users.length > 0));
-const unusedImages = computed(() => images.value.filter(image => image.users.length === 0));
+const unusedImages = computed(() => usersUnknown.value ? [] : images.value.filter(image => image.users.length === 0));
 const danglingImages = computed(() => unusedImages.value.filter(image => image.dangling));
 const updateImages = computed(() => images.value.filter(image => image.update));
 
@@ -874,6 +881,13 @@ function prune() {
     transform: translateY(-50%);
     color: var(--dk-color-placeholder);
     font-size: var(--dk-font-size-xs);
+}
+
+.images-users-unknown {
+    margin: 0;
+    padding: var(--dk-space-2) var(--dk-space-4);
+    color: var(--dk-color-status-warning);
+    font-size: var(--dk-font-size-sm);
 }
 
 .images-toolbar__checked {
