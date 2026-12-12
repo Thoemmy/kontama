@@ -128,6 +128,8 @@ are configured, and showing a permanent warning banner.
 
 ### 1.9 No HTTP security headers — Low
 
+**Status: ✅ Fixed.** Content-Security-Policy with frame-ancestors 'none' (or KONTAMA_FRAME_ANCESTORS), X-Frame-Options DENY, nosniff and Referrer-Policy same-origin on every response (#68).
+
 The Express app (`kontama-server.ts:222`) sets no `X-Frame-Options` /
 `Content-Security-Policy: frame-ancestors`, `X-Content-Type-Options` or
 `Referrer-Policy`. The UI can be framed by another site (clickjacking of

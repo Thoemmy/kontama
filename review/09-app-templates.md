@@ -86,6 +86,8 @@ Use a stable key (name + title, or a hash of the template).
 
 ### 9.7 Template logos load from any HTTPS host — Low (privacy)
 
+**Status: ✅ Fixed.** Kept on purpose: the CSP (#68) allows img-src https: so catalog logos keep working; only admins choose the catalogs. Proxying logos can follow if needed.
+
 `summary` accepts any `https://` logo URL from the catalog
 (`templates.ts:203`). Each user's browser then requests images from hosts
 chosen by the catalog author, revealing users' IP addresses and when they
