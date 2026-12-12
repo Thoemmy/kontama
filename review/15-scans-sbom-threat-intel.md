@@ -109,6 +109,8 @@ block every socket for seconds and double the peak memory.
 
 ## 15.8 SBOM download links work for anyone for 5 minutes — Low
 
+**Status: ✅ Fixed.** The SBOM ticket is deleted on its first use; the route is rate-limited (#69).
+
 Same pattern as 12.11: the `/api/sbom/download/:ticket` link is not tied to a session or used up
 after one download. An SBOM is a complete package inventory of an internal image (useful
 reconnaissance), and the URL ends up in browser history and proxy logs. The ticket has 192 bits

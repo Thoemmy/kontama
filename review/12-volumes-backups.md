@@ -170,6 +170,8 @@ leftover restore-test volumes at start.
 
 ## 12.11 Download tickets can be used repeatedly and sit in URLs — Low
 
+**Status: ✅ Fixed.** Every download ticket works once (backups and volume files), so a link from history or a proxy log is useless; the routes are rate-limited (#69).
+
 Download tickets (`download`, `fileDownload`) are not used up, and they work for 5 minutes for
 anyone who has the URL, without a session. They end up in browser history, reverse-proxy access
 logs and, with agents, the main host's logs. The relay routes are also reachable without login

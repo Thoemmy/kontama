@@ -30,6 +30,8 @@ const check = (n, ok, x) => { console.log((ok ? "ok   " : "FAIL ") + n + (ok ? "
   check("download name", /^old-wiki_data-.+\.tar\.gz$/.test(dl.suggestedFilename()), dl.suggestedFilename());
   const buf = fs.readFileSync(file);
   check("download is a tar.gz", buf.length > 0 && zlib.gunzipSync(buf).subarray(257, 262).toString() === "ustar", buf.length);
+  const again = (await p.request.get(dl.url())).status();
+  check("download link works only once", again === 403, again);
 
   // upload it again under another name
   const up = S + "/my-upload.tar.gz";

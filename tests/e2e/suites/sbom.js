@@ -65,6 +65,8 @@ const CALLS = path.join(S, "scan-calls.log");
   check("ticket comes with the file name", good.ok && good.ticket && /\.spdx\.json$/.test(good.file ?? ""), good);
   const fetched = await p.evaluate(u => fetch(u).then(async r => [ r.status, r.headers.get("content-disposition"), (await r.json()).spdxVersion ]), BASE + "/api/sbom/download/" + good.ticket);
   check("ticket download: the made file", fetched[0] === 200 && (fetched[1] ?? "").includes(good.file) && !!fetched[2], fetched);
+  const again = await p.evaluate(u => fetch(u).then(r => r.status), BASE + "/api/sbom/download/" + good.ticket);
+  check("ticket download: works only once", again === 403, again);
 
   // Findings dialog: Packages tab and downloads
   await p.reload(); await p.waitForSelector(".images-table"); await p.waitForTimeout(800);
