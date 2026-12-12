@@ -6,15 +6,16 @@
  * an ID token. Kontama checks the token itself: signature against the
  * provider's published keys (JWKS), issuer, audience, expiry and the nonce
  * of this sign-in. The account is linked to the provider's subject and made
- * on first sign-in with the default role. The browser then gets Kontama's
- * own session token in the URL fragment (not sent to any server) and signs
- * in with it as with a stored session.
+ * on first sign-in with the default role. The callback then sets Kontama's
+ * own session cookie (session-cookie.ts) and sends the browser to the app,
+ * which signs in with it like after any other sign-in.
  *
  * Second factors are the provider's business: Kontama asks for none.
  * Local accounts (the first admin, accounts for remote hosts) keep working.
  */
 import { ssoLimit } from "./http-rate-limit";
 import { issueToken } from "./sessions";
+import { setSessionCookie } from "./session-cookie";
 import crypto from "crypto";
 import express from "express";
 import type { Express, Request, Response, Router as ExpressRouter } from "express";
@@ -645,14 +646,17 @@ export class OidcRouter extends Router {
                 }
                 const bean = await R.findOne("user", " id = ? ", [ user.id ]) as User;
                 // Sessions from single sign-on expire like any other (sessions.ts), and then go through the provider again
-                const { token } = await issueToken(server, bean, flow.remember === true);
+                const issued = await issueToken(server, bean, flow.remember === true);
                 log.info("oidc", `Signed in ${user.username} through single sign-on. IP=${info.ip}`);
                 recordAudit({ action: "sso_login",
                     ok: true,
                     username: user.username,
                     ...info });
-                // In the fragment: the browser keeps it to itself
-                res.redirect(302, `/#sso_token=${encodeURIComponent(token)}`);
+                // Straight into the session cookie: no token in the address (review 3.5).
+                // SameSite=Strict keeps it off this redirect from the provider's
+                // site, but the page's own socket then sends it.
+                await setSessionCookie(req, res, issued.token, issued.remember ? issued.lifetime : undefined);
+                res.redirect(302, "/");
             } catch (e) {
                 const reason = e instanceof Error ? e.message : String(e);
                 log.warn("oidc", "Single sign-on failed: " + reason);
