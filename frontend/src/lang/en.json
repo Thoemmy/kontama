@@ -634,7 +634,7 @@
     "removeNetworkMsg": "Remove the network {name}? No container uses it.",
     "removeUnusedNetworks": "Remove unused",
     "pruneNetworksMsg": "This removes {0} network no container uses: | This removes {0} networks no container uses:",
-    "pruneNetworksHint": "A stack's network is created again the next time the stack starts.",
+    "pruneNetworksHint": "A stack's network is created again the next time the stack starts. Networks made by hand or by other tools, and networks a stack uses as external, stay; remove those one by one.",
     "prunedNetworks": "Removed {0} network | Removed {0} networks",
     "networkCreated": "Network created",
     "networkRemoved": "Network removed",

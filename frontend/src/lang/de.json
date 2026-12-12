@@ -634,7 +634,7 @@
     "removeNetworkMsg": "Network {name} entfernen? Kein Container nutzt es.",
     "removeUnusedNetworks": "Unbenutzte entfernen",
     "pruneNetworksMsg": "Damit wird {0} Network entfernt, das kein Container nutzt: | Damit werden {0} Networks entfernt, die kein Container nutzt:",
-    "pruneNetworksHint": "Das Network eines Stacks wird beim nächsten Start des Stacks neu erstellt.",
+    "pruneNetworksHint": "Das Network eines Stacks wird beim nächsten Start des Stacks neu erstellt. Von Hand oder von anderen Tools erstellte Networks und Networks, die ein Stack als external nutzt, bleiben; diese kannst du einzeln entfernen.",
     "prunedNetworks": "{0} Network entfernt | {0} Networks entfernt",
     "networkCreated": "Network erstellt",
     "networkRemoved": "Network entfernt",

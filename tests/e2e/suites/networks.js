@@ -51,16 +51,26 @@ const check = (n, ok, x) => { console.log((ok ? "ok   " : "FAIL ") + n + (ok ? "
   await p.click("tr[data-network='lan-test'] button[aria-label^='Remove network']");
   await p.click(".dk-modal .modal-footer .btn-danger"); await p.waitForTimeout(1500);
   check("removed", await p.$("tr[data-network='lan-test']") === null);
-  // prune
+  // prune: only networks compose made for a stack (13.1). A hand-made network
+  // (test-net) and one a stack uses as external (edge_default) stay
+  const fs = require("fs");
+  fs.appendFileSync(S + "/networks.jsonl", JSON.stringify({ Name: "edge_default", Id: "0b".repeat(32), Created: "2026-09-20T10:00:00Z", Driver: "bridge", IPAM: [], Internal: false, Labels: { "com.docker.compose.project": "edge", "com.docker.compose.network": "default" } }) + "\n");
+  fs.mkdirSync(S + "/dk-stacks/edge-user", { recursive: true });
+  fs.writeFileSync(S + "/dk-stacks/edge-user/compose.yaml", "services:\n  app:\n    image: nginx\n    networks: [edge]\nnetworks:\n  edge:\n    external: true\n    name: ${EDGE_NET}\n");
+  fs.writeFileSync(S + "/dk-stacks/edge-user/.env", "EDGE_NET=edge_default\n");
+  await p.reload(); await p.waitForSelector(".networks-table tbody tr"); await p.waitForTimeout(500);
   await p.click("button:has-text('Remove unused')"); await p.waitForTimeout(300);
   const body = await p.innerText(".dk-modal .modal-body");
-  check("prune lists both", body.includes("old-wiki_default") && body.includes("test-net") && !body.includes("bridge"), body);
+  check("prune lists only the stack's leftover network", body.includes("old-wiki_default") && !body.includes("test-net") && !body.includes("edge_default") && !body.includes("bridge"), body);
+  check("prune hint names what stays", body.includes("external"), body);
   await p.screenshot({ path: S + "/net-prune.png" });
   await p.click(".dk-modal .modal-footer .btn-danger"); await p.waitForTimeout(1500);
   const left = await rows(p);
-  check("pruned", !left.includes("old-wiki_default") && !left.includes("test-net") && left.includes("jellyfin_default"), left);
-  check("prune toast", (await p.innerText("body")).includes("Removed 2 networks"));
+  check("pruned", !left.includes("old-wiki_default") && left.includes("test-net") && left.includes("edge_default") && left.includes("jellyfin_default"), left);
+  check("prune toast", (await p.innerText("body")).includes("Removed 1 network"));
   check("prune disabled after", await p.isDisabled("button:has-text('Remove unused')"));
+  check("hand-made network still removable one by one", await p.$("tr[data-network='test-net'] button[aria-label^='Remove network']") !== null);
+  fs.rmSync(S + "/dk-stacks/edge-user", { recursive: true, force: true });
   // palette
   await p.keyboard.press("Control+k"); await p.keyboard.type("networks"); await p.waitForTimeout(300);
   check("palette entry", (await p.innerText("body")).includes("Networks"));

@@ -500,6 +500,37 @@ async function listThroughDocker(source: string, rel: unknown): Promise<FileList
 }
 
 /**
+ * Networks that a stack in the stacks folder declares as external: shared
+ * networks (a reverse proxy's, say) that a prune must leave alone even
+ * while nothing is attached, or those stacks won't start again
+ * @param server Server
+ * @returns Network names
+ */
+export async function externalNetworkNames(server: KontamaServer): Promise<Set<string>> {
+    const names = new Set<string>();
+    const entries = await fsAsync.readdir(server.stacksDir, { withFileTypes: true }).catch(() => []);
+    for (const entry of entries) {
+        if (!entry.isDirectory()) {
+            continue;
+        }
+        const { config, env } = await readCompose(path.join(server.stacksDir, entry.name));
+        const declared = (config.networks && typeof config.networks === "object" ? config.networks : {}) as Record<string, unknown>;
+        for (const [ key, value ] of Object.entries(declared)) {
+            const def = (value && typeof value === "object" ? value : {}) as { name?: unknown; external?: unknown };
+            const external = def.external;
+            if (external !== true && (typeof external !== "object" || external === null)) {
+                continue;
+            }
+            // The old spelling: external: { name: proxy }
+            const oldName = (external as { name?: unknown }).name;
+            const name = typeof def.name === "string" && def.name ? def.name : typeof oldName === "string" && oldName ? oldName : key;
+            names.add(interpolate(name, env) ?? name);
+        }
+    }
+    return names;
+}
+
+/**
  * Host folders the compose file mounts from outside the stack folder
  * @param server Server
  * @param stackName Stack
