@@ -125,11 +125,18 @@ export function plainText(value: unknown): string {
     if (typeof value !== "string") {
         return "";
     }
-    return value
+    let text = value
         .replace(/<\s*br\s*\/?>/gi, "\n")
         .replace(/<\/\s*(p|div|li|h\d)\s*>/gi, "\n")
-        .replace(/<li[^>]*>/gi, "• ")
-        .replace(/<[^>]*>/g, "")
+        .replace(/<li[^>]*>/gi, "• ");
+    // Until no tag is left: removing one can join the text around it into
+    // another (<scr<b>ipt>)
+    let before;
+    do {
+        before = text;
+        text = text.replace(/<[^>]*>/g, "");
+    } while (text !== before);
+    return text
         .replace(/&lt;/g, "<")
         .replace(/&gt;/g, ">")
         .replace(/&quot;/g, "\"")
