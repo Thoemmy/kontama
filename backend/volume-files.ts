@@ -95,7 +95,7 @@ interface RunOptions {
     maxOutput?: number;
     /** Killed after this long; one minute by default */
     timeoutMs?: number;
-    /** With a stream as input: the timeout starts again whenever bytes arrive */
+    /** With a stream as input or output: the timeout starts again whenever bytes move */
     idleTimeout?: boolean;
 }
 
@@ -133,8 +133,18 @@ export function runInVolume(volume: string, script: string, args: string[], opti
         let stderr = "";
         const kill = () => child.kill("SIGKILL");
         let timer = setTimeout(kill, options.timeoutMs ?? TIMEOUT);
+        const restart = () => {
+            clearTimeout(timer);
+            timer = setTimeout(kill, options.timeoutMs ?? TIMEOUT);
+        };
         if (options.output) {
-            out.pipe(options.output, { end: false });
+            const output = options.output;
+            out.pipe(output, { end: false });
+            if (options.idleTimeout) {
+                out.on("data", restart);
+            }
+            // The browser went away: nobody reads the rest
+            output.on("close", kill);
         } else {
             out.on("data", (chunk: Buffer) => {
                 if (stdout.length < max) {
@@ -164,10 +174,7 @@ export function runInVolume(volume: string, script: string, args: string[], opti
             } else {
                 const input = options.input;
                 if (options.idleTimeout) {
-                    input.on("data", () => {
-                        clearTimeout(timer);
-                        timer = setTimeout(kill, options.timeoutMs ?? TIMEOUT);
-                    });
+                    input.on("data", restart);
                 }
                 // A source that breaks off (browser gone, relay failed) must
                 // not look like the end of the file: stop the helper
@@ -394,8 +401,11 @@ export async function streamVolumePath(volume: string, rel: string, type: "file"
     const script = type === "file"
         ? "cat \"/v/$1\""
         : "cd \"/v/$1\" && tar -czf - .";
+    // A big folder over a slow line takes as long as it takes: only a
+    // minute without any bytes counts as stuck
     const res = await runInVolume(volume, script, [ rel ], { readOnly: true,
-        output });
+        output,
+        idleTimeout: true });
     check(res, "read the path");
 }
 

@@ -50,6 +50,8 @@ bytes arrive).
 
 ## 12.2 Downloads are cut off after 60 seconds and the connection hangs — Medium (bug)
 
+**Status: ✅ Fixed.** File and folder downloads use an idle timeout (one minute without bytes), the helper stops when the browser goes away, and a download that fails halfway breaks the connection so the browser shows it as failed.
+
 `streamVolumePath()` (file download, or a folder as `.tar.gz`) also uses the default 60 s
 timeout. Piping to `res` applies backpressure, so a slow client slows `tar`/`cat` down and large
 downloads hit the limit. Then:

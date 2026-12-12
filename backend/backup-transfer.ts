@@ -108,6 +108,10 @@ function fail(res: Response, status: number, msg: string) {
     if (!res.headersSent) {
         res.status(status).json({ ok: false,
             msg });
+    } else {
+        // Half of the file is out already: break the connection, so the
+        // browser marks the download as failed instead of waiting
+        res.destroy();
     }
 }
 
