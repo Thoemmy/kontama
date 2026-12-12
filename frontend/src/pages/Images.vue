@@ -26,8 +26,8 @@
                     <DkMenuItem icon="trash" :disabled="danglingImages.length === 0" @click="askPrune(false)">
                         {{ $t("removeDangling") }} · {{ formatBytes(sum(danglingImages)) }}
                     </DkMenuItem>
-                    <DkMenuItem icon="trash" :disabled="unusedImages.length === 0" @click="askPrune(true)">
-                        {{ $t("removeAllUnused") }} · {{ formatBytes(sum(unusedImages)) }}
+                    <DkMenuItem icon="trash" :disabled="prunableImages.length === 0" @click="askPrune(true)">
+                        {{ $t("removeAllUnused") }} · {{ formatBytes(sum(prunableImages)) }}
                     </DkMenuItem>
                 </DkMenu>
             </header>
@@ -501,6 +501,8 @@ const sum = (list: ImageInfo[]) => list.reduce((total, image) => total + image.s
 const usedImages = computed(() => images.value.filter(image => image.users.length > 0));
 const unusedImages = computed(() => usersUnknown.value ? [] : images.value.filter(image => image.users.length === 0));
 const danglingImages = computed(() => unusedImages.value.filter(image => image.dangling));
+/** What "Remove all unused" takes: pinned images stay */
+const prunableImages = computed(() => unusedImages.value.filter(image => !image.pinned));
 const updateImages = computed(() => images.value.filter(image => image.update));
 
 const tiles = computed<FilterTile[]>(() => [
@@ -806,7 +808,7 @@ async function removeOlder() {
 
 // Prune
 const pruneAll = ref<boolean | null>(null);
-const pruneList = computed(() => (pruneAll.value ? unusedImages.value : danglingImages.value));
+const pruneList = computed(() => (pruneAll.value ? prunableImages.value : danglingImages.value));
 
 /**
  * Open the prune confirm
@@ -819,10 +821,13 @@ function askPrune(all: boolean) {
 /** Prune and tell how much space it freed */
 function prune() {
     busy.value = true;
-    root.emitAgent(endpoint.value, "pruneImages", pruneAll.value === true, (res: { ok: boolean; msg?: string; freedBytes?: number }) => {
+    root.emitAgent(endpoint.value, "pruneImages", pruneAll.value === true, (res: { ok: boolean; msg?: string; freedBytes?: number; failed?: string[] }) => {
         busy.value = false;
         if (res.ok) {
             root.toastSuccess(t("imagesPruned", [ formatBytes(res.freedBytes ?? 0) ]));
+            if (res.failed?.length) {
+                root.toastError(t("imagesPruneFailed", [ res.failed.join("; ") ]));
+            }
             pruneAll.value = null;
         } else {
             root.toastRes(res);

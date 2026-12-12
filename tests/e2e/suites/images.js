@@ -138,6 +138,19 @@ const check = (n, ok, x) => { console.log((ok ? "ok   " : "FAIL ") + n + (ok ? "
   await p.waitForSelector("dd[title*='reproducible']", { timeout: 10000 }).catch(() => {});
   const dText = (await p.locator("body").innerText()).replace(/\s+/g, " ");
   check("image page: zero creation time unknown", !/\d{3,} y ago|years ago/.test(dText) && await p.locator("dd[title*='reproducible']").count() === 1, dText.slice(0, 400));
+  // "Remove all unused" keeps pinned images (10.1): cosign is one of Kontama's own
+  fs.appendFileSync(IMAGES, '{"ID":"sha256:old9","Repository":"example/old","Tag":"1.0","Size":"50MB","CreatedAt":"2024-01-01 00:00:00 +0000 UTC"}\n');
+  await p.goto("http://localhost:5001/images"); await p.waitForSelector(".images-table tbody tr"); await p.waitForTimeout(400);
+  await p.click("button:has-text('Clean up')");
+  await p.click(".dropdown-item:has-text('Remove all unused')");
+  const am = await p.locator(".modal").innerText();
+  check("remove all unused: lists the unpinned one, not cosign", am.includes("example/old") && !am.includes("cosign"), am);
+  await p.click(".modal .btn-danger");
+  await p.waitForSelector(".Vue-Toastification__toast:has-text(\"Removed unused\")", { timeout: 8000 });
+  await p.waitForTimeout(800);
+  const left = fs.readFileSync(IMAGES, "utf-8");
+  check("remove all unused: cosign still there, the other gone", left.includes("sha256:zero1") && !left.includes("sha256:old9"), left);
+  check("remove all unused: used images stay", left.includes("sha256:aaa1") && left.includes("sha256:hhh8"), left);
   fs.writeFileSync(IMAGES, imagesBefore);
   await p.goto("http://localhost:5001/images");
   // phone

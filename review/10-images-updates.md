@@ -14,6 +14,8 @@ work that viewers can trigger.
 
 ## 10.1 "Remove all unused images" ignores the image pins — Medium
 
+**Status: ✅ Fixed.** "Remove all unused images" removes the same images as the cleanup job (removableImages: unused and not pinned) one by one instead of docker image prune -a; the dialog lists only those, and pinned images are marked in the list answer.
+
 `pruneImages(all = true)` runs `docker image prune -f -a`. That command knows nothing about
 Kontama's pins. The scheduled cleanup job (`jobs.ts → runCleanup`) does honour them, and the file
 header says:

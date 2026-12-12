@@ -19,7 +19,7 @@ import { recordActivity } from "./activity";
 import { Stack } from "./stack";
 import { volumesOfStack } from "./volumes";
 import { backupVolume, checkVolumeName, deleteBackup, HELPER_IMAGE, listBackups } from "./volume-backups";
-import { listImages, normalizeRef, removeImage } from "./images";
+import { ImageInfo, listImages, normalizeRef, removeImage } from "./images";
 import { checkImage, ImageUpdateChecker, stackImages } from "./image-updates";
 import { scanSettings, VulnScanner } from "./scans";
 import { signatureSettings, SignatureChecker } from "./signatures";
@@ -278,6 +278,47 @@ function jobFields(input: unknown): Omit<JobRow, "id" | "created_at" | "next_run
 }
 
 /** The scheduler of this host */
+
+/**
+ * Images no container uses and whose repository isn't pinned: what both the
+ * cleanup job and "Remove all unused images" may remove
+ * @returns Images
+ */
+export async function removableImages(): Promise<ImageInfo[]> {
+    const pinned = new Set((await imagePins()).map(pin => pin.repo));
+    const { images, usersUnknown } = await listImages();
+    if (usersUnknown) {
+        throw new ValidationError("Could not read which containers use the images, so nothing was removed");
+    }
+    return images.filter(image => image.users.length === 0 &&
+        !image.tags.some(tag => pinned.has(repoOf(tag))));
+}
+
+/**
+ * Remove images one by one; one that fails doesn't stop the others
+ * @param images Images
+ * @returns How many went, the bytes they took, and what failed
+ */
+export async function removeImages(images: ImageInfo[]): Promise<{ removed: number; bytes: number; failed: string[] }> {
+    let removed = 0;
+    let bytes = 0;
+    const failed: string[] = [];
+    for (const image of images) {
+        try {
+            // An image with several tags goes with its last tag
+            for (const ref of image.tags.length > 0 ? image.tags : [ image.id ]) {
+                await removeImage(ref);
+            }
+            removed++;
+            bytes += image.sizeBytes;
+        } catch (e) {
+            failed.push(`${image.tags[0] ?? image.id.slice(7, 19)}: ${e instanceof Error ? e.message : e}`);
+        }
+    }
+    return { removed,
+        bytes,
+        failed };
+}
 export class JobScheduler {
     static instance: JobScheduler;
     protected timer?: ReturnType<typeof setInterval>;
@@ -563,30 +604,9 @@ export class JobScheduler {
      * @returns What it did
      */
     protected async runCleanup(row: JobRow): Promise<RunOutcome> {
-        const pinned = new Set((await imagePins()).map(pin => pin.repo));
         const cutoff = Date.now() - row.older_than_days * 24 * 3600_000;
-        const { images, usersUnknown } = await listImages();
-        if (usersUnknown) {
-            throw new Error("Could not read which containers use the images, so nothing was removed");
-        }
-        const candidates = images.filter(image => image.users.length === 0 &&
-            Date.parse(image.createdAt) < cutoff &&
-            !image.tags.some(tag => pinned.has(repoOf(tag))));
-        let removed = 0;
-        let bytes = 0;
-        const failed: string[] = [];
-        for (const image of candidates) {
-            try {
-                // An image with several tags goes with its last tag
-                for (const ref of image.tags.length > 0 ? image.tags : [ image.id ]) {
-                    await removeImage(ref);
-                }
-                removed++;
-                bytes += image.sizeBytes;
-            } catch (e) {
-                failed.push(`${image.tags[0] ?? image.id.slice(7, 19)}: ${e instanceof Error ? e.message : e}`);
-            }
-        }
+        const candidates = (await removableImages()).filter(image => Date.parse(image.createdAt) < cutoff);
+        const { removed, bytes, failed } = await removeImages(candidates);
         if (candidates.length === 0) {
             return { result: "skipped",
                 detail: "Nothing to remove",

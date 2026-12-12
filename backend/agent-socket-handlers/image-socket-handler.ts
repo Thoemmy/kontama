@@ -2,13 +2,14 @@ import { AgentSocketHandler } from "../agent-socket-handler";
 import { KontamaServer } from "../kontama-server";
 import { callbackError, callbackResult, checkLogin, KontamaSocket, ValidationError } from "../util-server";
 import { AgentSocket } from "../../common/agent-socket";
-import { imageDetails, listImages, normalizeRef, pruneImages, pullImage, removeImage } from "../images";
+import { imageDetails, listImages, normalizeRef, pruneDanglingImages, pullImage, removeImage } from "../images";
 import { log } from "../log";
 import { findVersionTags, stackImages } from "../image-updates";
 import { Stack } from "../stack";
 import { VulnScanner } from "../scans";
 import { SignatureChecker } from "../signatures";
 import { enforcePulled, imageIdsOf } from "../enforcement";
+import { imagePins, removableImages, removeImages, repoOf } from "../jobs";
 
 /** The Images page, per host (each agent answers for its own) */
 export class ImageSocketHandler extends AgentSocketHandler {
@@ -19,9 +20,13 @@ export class ImageSocketHandler extends AgentSocketHandler {
             try {
                 checkLogin(socket);
                 const scanner = VulnScanner.instance;
+                const list = await listImages();
+                const pinned = new Set((await imagePins()).map(pin => pin.repo));
                 callbackResult({
                     ok: true,
-                    ...(await listImages()),
+                    ...list,
+                    images: list.images.map(image => ({ ...image,
+                        pinned: image.tags.some(tag => pinned.has(repoOf(tag))) })),
                     // Latest vulnerability scan of each image, and the scan queue
                     scans: scanner ? Object.fromEntries(await scanner.summaries()) : {},
                     scanStatus: scanner ? await scanner.status() : null,
@@ -139,11 +144,25 @@ export class ImageSocketHandler extends AgentSocketHandler {
         agentSocket.on("pruneImages", async (all : unknown, callback) => {
             try {
                 checkLogin(socket);
-                const freed = await pruneImages(all === true);
-                log.info("images", `Pruned ${all === true ? "unused" : "dangling"} images, freed ${freed} bytes`);
+                if (all !== true) {
+                    const freed = await pruneDanglingImages();
+                    log.info("images", `Pruned dangling images, freed ${freed} bytes`);
+                    callbackResult({ ok: true,
+                        freedBytes: freed }, callback);
+                    return;
+                }
+                // Not "docker image prune -a": that knows nothing of the pins,
+                // so it would take Kontama's own tools and the user's pinned
+                // images too. Remove what the cleanup job would remove.
+                const { removed, bytes, failed } = await removeImages(await removableImages());
+                log.info("images", `Removed ${removed} unused images, freed ${bytes} bytes` + (failed.length > 0 ? `; failed: ${failed.join("; ")}` : ""));
+                if (removed === 0 && failed.length > 0) {
+                    throw new ValidationError(failed.join("; "));
+                }
                 callbackResult({
                     ok: true,
-                    freedBytes: freed,
+                    freedBytes: bytes,
+                    failed,
                 }, callback);
             } catch (e) {
                 callbackError(e, callback);

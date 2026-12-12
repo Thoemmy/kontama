@@ -316,13 +316,13 @@ export async function pullImage(ref: string): Promise<string> {
 }
 
 /**
- * Remove images no container uses
- * @param all true: every unused image; false: only dangling ones (no tag)
+ * Remove dangling images (no tag, no container). "All unused" goes through
+ * removableImages() in jobs.ts, which keeps pinned images.
  * @returns Bytes freed
  */
-export async function pruneImages(all: boolean): Promise<number> {
+export async function pruneDanglingImages(): Promise<number> {
     try {
-        const res = await childProcessAsync.spawn("docker", [ "image", "prune", "-f", ...(all ? [ "-a" ] : []) ], {
+        const res = await childProcessAsync.spawn("docker", [ "image", "prune", "-f" ], {
             encoding: "utf-8",
         });
         return reclaimedBytes(res.stdout?.toString() ?? "");
