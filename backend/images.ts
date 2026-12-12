@@ -375,7 +375,7 @@ export function cleanStep(text: string): string {
     return text
         .replace(/^\/bin\/sh -c #\(nop\)\s*/, "")
         .replace(/^\/bin\/sh -c\s+/, "RUN ")
-        .replace(/^\|\d+ (\S+=\S* )+\/bin\/sh -c\s+/, "RUN ")
+        .replace(/^\|\d+ (?:[^\s=]+=\S* )+\/bin\/sh -c\s+/, "RUN ")
         .trim();
 }
 
