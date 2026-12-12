@@ -4,6 +4,7 @@ import { BackupTransferRouter } from "./backup-transfer";
 import { SbomRouter } from "./sbom";
 import { OidcRouter } from "./oidc";
 import { cspReportRouter, securityHeaders } from "./security-headers";
+import { originAllowed, originCheckBypassed, sessionCookieRouter } from "./session-cookie";
 import * as fs from "node:fs";
 import { PackageJson } from "type-fest";
 import { Database } from "./database";
@@ -238,6 +239,7 @@ export class KontamaServer {
         // Content-Security-Policy and friends, for every response
         this.app.use(securityHeaders());
         this.app.use(cspReportRouter());
+        this.app.use(sessionCookieRouter());
 
         // Binding Routers
         for (const router of this.routerList) {
@@ -265,40 +267,14 @@ export class KontamaServer {
         // Create Socket.io
         this.io = new socketIO.Server(this.httpServer, {
             cors,
+            // Browsers must come from Kontama's own pages (session-cookie.ts)
             allowRequest: (req, callback) => {
-                let isOriginValid = true;
-                const bypass = isDev || process.env.UPTIME_KUMA_WS_ORIGIN_CHECK === "bypass";
-
-                if (!bypass) {
-                    let host = req.headers.host;
-
-                    // If this is set, it means the request is from the browser
-                    let origin = req.headers.origin;
-
-                    // If this is from the browser, check if the origin is allowed
-                    if (origin) {
-                        try {
-                            let originURL = new URL(origin);
-
-                            if (host !== originURL.host) {
-                                isOriginValid = false;
-                                log.error("auth", `Origin (${origin}) does not match host (${host}), IP: ${req.socket.remoteAddress}`);
-                            }
-                        } catch (e) {
-                            // Invalid origin url, probably not from browser
-                            isOriginValid = false;
-                            log.error("auth", `Invalid origin url (${origin}), IP: ${req.socket.remoteAddress}`);
-                        }
-                    } else {
-                        log.info("auth", `Origin is not set, IP: ${req.socket.remoteAddress}`);
-                    }
-                } else {
-                    log.debug("auth", "Origin check is bypassed");
-                }
-
-                callback(null, isOriginValid);
+                callback(null, originAllowed(req, false));
             }
         });
+        if (originCheckBypassed() && !isDev) {
+            log.warn("auth", "The Origin check is off (KONTAMA_WS_ORIGIN_CHECK=bypass): other sites' pages can connect to the socket");
+        }
 
         this.io.on("connection", async (socket: Socket) => {
             let kontamaSocket = socket as KontamaSocket;

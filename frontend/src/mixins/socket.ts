@@ -1,11 +1,9 @@
 import { io } from "socket.io-client";
 import { Socket } from "socket.io-client";
 import { defineComponent } from "vue";
-import jwtDecode from "jwt-decode";
 import type { Terminal } from "@xterm/xterm";
 import { AgentSocket } from "../../../common/agent-socket";
 import { withManagedFlag } from "../../../common/util-common";
-import { takeSsoToken } from "../sso-handoff";
 
 let socket : Socket;
 
@@ -28,6 +26,9 @@ export default defineComponent({
 
             },
             remember: (localStorage.remember !== "0"),
+            /** The session's times (seconds), for renewal; the token itself is in an HttpOnly cookie */
+            session: { iat: 0,
+                exp: 0 },
             loggedIn: false,
             allowLoginDialog: false,
             username: null,
@@ -135,11 +136,6 @@ export default defineComponent({
         },
     },
     created() {
-        // Back from single sign-on: Kontama's session token is in the fragment
-        const ssoToken = takeSsoToken();
-        if (ssoToken) {
-            this.storage().token = ssoToken;
-        }
         this.initSocketIO();
         // Sessions expire (backend/sessions.ts): an open tab renews its token
         setInterval(() => this.renewToken(), 5 * 60 * 1000);
@@ -189,19 +185,13 @@ export default defineComponent({
             }
 
             this.socketIO.initedSocketIO = true;
-            let url : string;
-            const env = process.env.NODE_ENV || "production";
-            if (env === "development" || localStorage.dev === "dev") {
-                url = location.protocol + "//" + location.hostname + ":5001";
-            } else {
-                url = location.protocol + "//" + location.host;
-            }
-
             let connectingMsgTimeout = setTimeout(() => {
                 this.socketIO.connecting = true;
             }, 1500);
 
-            socket = io(url);
+            // Always the page's own origin: the session cookie goes along with
+            // the handshake. In development Vite passes it on to port 5001.
+            socket = io();
 
             // Handling events from agents
             let agentSocket = new AgentSocket();
@@ -218,24 +208,7 @@ export default defineComponent({
                 this.socketIO.connectCount++;
                 this.socketIO.connected = true;
                 this.socketIO.showReverseProxyGuide = false;
-                const token = this.storage().token;
-
-                if (token) {
-                    if (token !== "autoLogin") {
-                        console.log("Logging in by token");
-                        this.loginByToken(token);
-                    } else {
-                        // Timeout if it is not actually auto login
-                        setTimeout(() => {
-                            if (! this.loggedIn) {
-                                this.allowLoginDialog = true;
-                                this.storage().removeItem("token");
-                            }
-                        }, 5000);
-                    }
-                } else {
-                    this.allowLoginDialog = true;
-                }
+                this.loginByCookie();
 
                 this.socketIO.firstConnect = false;
             });
@@ -279,7 +252,6 @@ export default defineComponent({
 
             socket.on("autoLogin", () => {
                 this.loggedIn = true;
-                this.storage().token = "autoLogin";
                 this.socketIO.token = "autoLogin";
                 this.allowLoginDialog = false;
                 this.afterLogin();
@@ -346,17 +318,8 @@ export default defineComponent({
 
             // The session was logged out in another tab or browser
             socket.on("sessionEnded", () => {
-                this.storage().removeItem("token");
-                location.reload();
+                this.clearSessionCookie().finally(() => location.reload());
             });
-        },
-
-        /**
-         * The storage currently in use
-         * @returns Current storage
-         */
-        storage() : Storage {
-            return (this.remember) ? localStorage : sessionStorage;
         },
 
         getSocket() : Socket {
@@ -368,16 +331,44 @@ export default defineComponent({
         },
 
         /**
-         * Get payload of JWT cookie
-         * @returns {(object | undefined)} JWT payload
+         * Trade a sign-in ticket for the HttpOnly session cookie
+         * (backend/session-cookie.ts) and note the session's times
+         * @param res A socket answer with cookieTicket and session
+         * @returns Whether the cookie was set
          */
-        getJWTPayload() {
-            const jwtToken = this.storage().token;
-
-            if (jwtToken && jwtToken !== "autoLogin") {
-                return jwtDecode(jwtToken);
+        async applySession(res : { cookieTicket?: string, session?: { iat: number, exp: number } }) : Promise<boolean> {
+            if (res.session) {
+                this.session = res.session;
             }
-            return undefined;
+            if (!res.cookieTicket) {
+                return false;
+            }
+            try {
+                const r = await fetch("/api/session", { method: "POST",
+                    credentials: "same-origin",
+                    headers: { "content-type": "application/json" },
+                    body: JSON.stringify({ ticket: res.cookieTicket }) });
+                return r.ok;
+            } catch (e) {
+                console.error("Could not set the session cookie", e);
+                return false;
+            }
+        },
+
+        /**
+         * Remove the session cookie
+         * @returns Done
+         */
+        async clearSessionCookie() : Promise<void> {
+            // Tokens kept by older versions
+            localStorage.removeItem("token");
+            sessionStorage.removeItem("token");
+            try {
+                await fetch("/api/session", { method: "DELETE",
+                    credentials: "same-origin" });
+            } catch (e) {
+                console.error("Could not remove the session cookie", e);
+            }
         },
 
         /**
@@ -392,13 +383,10 @@ export default defineComponent({
                 username,
                 password,
                 remember: this.remember === true,
-            }, (res) => {
+            }, async (res) => {
                 if (res.ok) {
-                    this.storage().token = res.token;
-                    this.socketIO.token = res.token;
+                    await this.applySession(res);
                     this.loggedIn = true;
-                    this.username = this.getJWTPayload()?.username;
-
                     this.afterLogin();
 
                     // Trigger Chrome Save Password
@@ -410,21 +398,48 @@ export default defineComponent({
         },
 
         /**
-         * Log in using a token
+         * Sign in with the session cookie the socket's handshake carried. A
+         * token kept in storage by an older version moves into the cookie.
+         * @returns {void}
+         */
+        loginByCookie() {
+            socket.emit("loginByCookie", (res) => {
+                if (res.ok) {
+                    if (res.session) {
+                        this.session = res.session;
+                    }
+                    if (!res.autoLogin) {
+                        this.loggedIn = true;
+                        this.afterLogin();
+                        this.renewToken();
+                    }
+                    this.allowLoginDialog = true;
+                    return;
+                }
+                const stored = localStorage.token || sessionStorage.token;
+                if (stored && stored !== "autoLogin") {
+                    this.loginByToken(stored);
+                } else {
+                    this.allowLoginDialog = true;
+                }
+            });
+        },
+
+        /**
+         * Log in with a token from an older version's storage, once: the
+         * session moves into the cookie and the stored token is removed
          * @param {string} token Token to log in with
          * @returns {void}
          */
         loginByToken(token : string) {
-            socket.emit("loginByToken", token, (res) => {
+            socket.emit("loginByToken", token, async (res) => {
+                localStorage.removeItem("token");
+                sessionStorage.removeItem("token");
                 this.allowLoginDialog = true;
-
-                if (! res.ok) {
-                    this.logout();
-                } else {
+                if (res.ok) {
+                    await this.applySession(res);
                     this.loggedIn = true;
-                    this.username = this.getJWTPayload()?.username;
                     this.afterLogin();
-                    this.renewToken();
                 }
             });
         },
@@ -434,29 +449,19 @@ export default defineComponent({
          * @returns {void}
          */
         renewToken() {
-            const payload = this.getJWTPayload() as { exp?: number, iat?: number } | undefined;
-            if (!this.loggedIn || !payload?.exp || !payload.iat) {
+            const { iat, exp } = this.session;
+            if (!this.loggedIn || !exp || !iat) {
                 return;
             }
             const now = Date.now() / 1000;
-            if (payload.exp - now > (payload.exp - payload.iat) / 2) {
+            if (exp - now > (exp - iat) / 2) {
                 return;
             }
             this.getSocket().emit("renewToken", (res) => {
-                if (res.ok && res.token) {
-                    this.storeToken(res.token);
+                if (res.ok) {
+                    this.applySession(res);
                 }
             });
-        },
-
-        /**
-         * Keep a new token for this session (renewal, password change)
-         * @param {string} token The token
-         * @returns {void}
-         */
-        storeToken(token : string) {
-            this.storage().token = token;
-            this.socketIO.token = token;
         },
 
         /**
@@ -467,11 +472,12 @@ export default defineComponent({
             const wasIn = this.loggedIn;
             // Ends the session on the server, in every tab using it
             socket.emit("logout", () => {
-                if (wasIn) {
-                    location.reload();
-                }
+                this.clearSessionCookie().finally(() => {
+                    if (wasIn) {
+                        location.reload();
+                    }
+                });
             });
-            this.storage().removeItem("token");
             this.socketIO.token = null;
             this.loggedIn = false;
             this.username = null;

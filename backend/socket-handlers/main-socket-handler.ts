@@ -17,7 +17,8 @@ import {
 } from "../util-server";
 import { passwordStrength } from "check-password-strength";
 import { usernameOf } from "../activity";
-import { bindSession, issueToken, REMEMBER_DAYS, revokeSession, SESSION_HOURS, verifyToken } from "../sessions";
+import { bindSession, cookieAnswer, issueToken, REMEMBER_DAYS, revokeSession, SESSION_HOURS, verifyToken } from "../sessions";
+import { readSessionCookie } from "../session-cookie";
 import { Settings } from "../settings";
 import { IMAGE_CHECK_HOURS, ImageUpdateChecker } from "../image-updates";
 import fs, { promises as fsAsync } from "fs";
@@ -72,63 +73,28 @@ export class MainSocketHandler extends SocketHandler {
             }
         });
 
-        // Login by token
-        socket.on("loginByToken", async (token, callback) => {
-            const clientIP = await server.getClientIP(socket);
-
-            log.info("auth", `Login by token. IP=${clientIP}`);
-
-            try {
-                const decoded = await verifyToken(server, token);
-
-                log.info("auth", "Username from JWT: " + decoded.username);
-
-                const user = await R.findOne("user", " username = ? AND active = 1 ", [
-                    decoded.username,
-                ]) as User;
-
-                if (user) {
-                    // Check if the password changed
-                    if (decoded.h !== shake256(user.password, SHAKE256_LENGTH)) {
-                        throw new Error("The token is invalid due to password change or old token");
-                    }
-
-                    log.debug("auth", "afterLogin");
-                    bindSession(socket, decoded.sid, decoded.r === 1);
-                    await server.afterLogin(socket, user);
-                    log.debug("auth", "afterLogin ok");
-
-                    log.info("auth", `Successfully logged in user ${decoded.username}. IP=${clientIP}`);
-
-                    callback({
-                        ok: true,
-                    });
-                } else {
-
-                    log.info("auth", `Inactive or deleted user ${decoded.username}. IP=${clientIP}`);
-
-                    callback({
-                        ok: false,
-                        msg: "authUserInactiveOrDeleted",
-                        msgi18n: true,
-                    });
-                }
-            } catch (error) {
-                if (!(error instanceof Error)) {
-                    console.error("Unknown error:", error);
-                    return;
-                }
-                log.error("auth", `Invalid token. IP=${clientIP}`);
-                if (error.message) {
-                    log.error("auth", error.message + ` IP=${clientIP}`);
-                }
-                callback({
-                    ok: false,
-                    msg: "authInvalidToken",
-                    msgi18n: true,
-                });
+        // Sign in with the session cookie of the socket's handshake (session-cookie.ts)
+        socket.on("loginByCookie", async (callback : unknown) => {
+            // Without authentication the connection signs in by itself ("autoLogin")
+            if (await Settings.get("disableAuth")) {
+                callbackResult({ ok: true,
+                    autoLogin: true }, callback);
+                return;
             }
+            const token = readSessionCookie(socket.request.headers.cookie);
+            if (!token) {
+                callbackResult({ ok: false,
+                    msg: "authNoSession",
+                    msgi18n: true }, callback);
+                return;
+            }
+            await this.tokenLogin(server, socket, token, false, callback);
+        });
 
+        // A token kept in the browser's storage by an older version: signs in
+        // once more and moves the session into the cookie
+        socket.on("loginByToken", async (token : unknown, callback : unknown) => {
+            await this.tokenLogin(server, socket, token, true, callback);
         });
 
         // Login
@@ -172,7 +138,7 @@ export class MainSocketHandler extends SocketHandler {
 
                 callback({
                     ok: true,
-                    token: session.token,
+                    ...cookieAnswer(session),
                 });
             } else {
 
@@ -204,7 +170,7 @@ export class MainSocketHandler extends SocketHandler {
                 }
                 const session = await issueToken(server, user, socket.sessionRemember === true, socket.sessionId);
                 callbackResult({ ok: true,
-                    token: session.token }, callback);
+                    ...cookieAnswer(session) }, callback);
             } catch (e) {
                 callbackError(e, callback);
             }
@@ -266,7 +232,7 @@ export class MainSocketHandler extends SocketHandler {
                 callback({
                     ok: true,
                     msg: "Password has been updated successfully.",
-                    token: session.token,
+                    ...cookieAnswer(session),
                 });
 
             } catch (e) {
@@ -462,6 +428,57 @@ export class MainSocketHandler extends SocketHandler {
                 callbackError(e, callback);
             }
         });
+    }
+
+    /**
+     * Sign a socket in with a session token
+     * @param server Server
+     * @param socket The socket
+     * @param token The token (from the cookie, or an older version's storage)
+     * @param migrate From storage: answer with a cookie ticket so the browser
+     * moves the session into the cookie
+     * @param callback Socket callback
+     */
+    async tokenLogin(server : KontamaServer, socket : KontamaSocket, token : unknown, migrate : boolean, callback : unknown) {
+        const clientIP = await server.getClientIP(socket);
+        log.info("auth", `Login by ${migrate ? "stored token" : "session cookie"}. IP=${clientIP}`);
+        try {
+            const decoded = await verifyToken(server, token);
+            const user = await R.findOne("user", " username = ? AND active = 1 ", [
+                decoded.username,
+            ]) as User;
+
+            if (!user) {
+                log.info("auth", `Inactive or deleted user ${decoded.username}. IP=${clientIP}`);
+                callbackResult({ ok: false,
+                    msg: "authUserInactiveOrDeleted",
+                    msgi18n: true }, callback);
+                return;
+            }
+            // Check if the password changed
+            if (decoded.h !== shake256(user.password, SHAKE256_LENGTH)) {
+                throw new Error("The token is invalid due to password change or old token");
+            }
+
+            bindSession(socket, decoded.sid, decoded.r === 1);
+            await server.afterLogin(socket, user);
+            log.info("auth", `Successfully logged in user ${decoded.username}. IP=${clientIP}`);
+
+            if (migrate) {
+                const session = await issueToken(server, user, decoded.r === 1, decoded.sid);
+                callbackResult({ ok: true,
+                    ...cookieAnswer(session) }, callback);
+            } else {
+                callbackResult({ ok: true,
+                    session: { iat: decoded.iat,
+                        exp: decoded.exp } }, callback);
+            }
+        } catch (error) {
+            log.warn("auth", `Invalid session token. IP=${clientIP}` + (error instanceof Error ? ` ${error.message}` : ""));
+            callbackResult({ ok: false,
+                msg: "authInvalidToken",
+                msgi18n: true }, callback);
+        }
     }
 
     async login(username : string, password : string) : Promise<User | null> {

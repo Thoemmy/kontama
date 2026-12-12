@@ -26,3 +26,6 @@ export const transferLimit = perMinute(120);
 
 /** Single sign-on: start and callback, two requests per sign-in */
 export const ssoLimit = perMinute(60);
+
+/** Trading a sign-in ticket for the session cookie, and removing it */
+export const sessionLimit = perMinute(60);

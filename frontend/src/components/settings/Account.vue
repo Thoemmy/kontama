@@ -83,10 +83,11 @@ function savePassword() {
         invalidPassword.value = true;
         return;
     }
-    root.getSocket().emit("changePassword", { ...password }, (res: { ok: boolean, token?: string }) => {
+    root.getSocket().emit("changePassword", { ...password }, (res: { ok: boolean, msg?: string, cookieTicket?: string, session?: { iat: number, exp: number } }) => {
         root.toastRes(res);
-        if (res.ok && res.token) {
-            root.storeToken(res.token);
+        if (res.ok) {
+            // The old cookie's token carries the old password hash
+            root.applySession(res);
         }
         if (res.ok) {
             password.currentPassword = "";

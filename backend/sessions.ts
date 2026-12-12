@@ -16,6 +16,7 @@ import type { KontamaServer } from "./kontama-server";
 import type { KontamaSocket } from "./util-server";
 import type { User } from "./models/user";
 import { log } from "./log";
+import { issueCookieTicket } from "./session-cookie";
 
 export const SESSION_HOURS = [ 8, 24, 72, 168 ];
 export const REMEMBER_DAYS = [ 7, 30, 90 ];
@@ -53,16 +54,45 @@ export async function lifetime(remember: boolean): Promise<number> {
  * @param remember With "Remember me"
  * @param sid Keep this session id (renewal); a new one otherwise
  */
-export async function issueToken(server: KontamaServer, user: User, remember: boolean, sid?: string): Promise<{ token: string, sid: string }> {
+export async function issueToken(server: KontamaServer, user: User, remember: boolean, sid?: string): Promise<IssuedToken> {
     const id = sid ?? crypto.randomBytes(18).toString("base64url");
+    const seconds = await lifetime(remember);
+    const iat = Math.floor(Date.now() / 1000);
     const token = jwt.sign({
         username: user.username,
         h: shake256(user.password, SHAKE256_LENGTH),
         sid: id,
         r: remember ? 1 : 0,
-    }, server.jwtSecret, { expiresIn: await lifetime(remember) });
+        iat,
+    }, server.jwtSecret, { expiresIn: seconds });
     return { token,
-        sid: id };
+        sid: id,
+        remember,
+        lifetime: seconds,
+        iat,
+        exp: iat + seconds };
+}
+
+export interface IssuedToken {
+    token: string;
+    sid: string;
+    remember: boolean;
+    /** Seconds */
+    lifetime: number;
+    iat: number;
+    exp: number;
+}
+
+/**
+ * What a socket event that signs in answers: a ticket for the session cookie
+ * (session-cookie.ts) and the session's times, so the tab knows when to renew
+ * @param issued A new token
+ * @returns The callback fields
+ */
+export function cookieAnswer(issued: IssuedToken) {
+    return { cookieTicket: issueCookieTicket(issued.token, issued.remember, issued.lifetime),
+        session: { iat: issued.iat,
+            exp: issued.exp } };
 }
 
 /**
