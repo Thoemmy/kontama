@@ -155,6 +155,8 @@ lookup of an unset key hits the database.
 
 ### 1.12 Origin check bypass via legacy env variable — Low
 
+**Status: ✅ Fixed.** `UPTIME_KUMA_WS_ORIGIN_CHECK` is no longer read; if set, the server warns that it is ignored. The bypass is `KONTAMA_WS_ORIGIN_CHECK=bypass` now (documented, warned about at start-up), and the same Origin check guards `/api/session`, which sets the session cookie.
+
 `allowRequest` (`kontama-server.ts:265`) skips the WebSocket origin check
 when `UPTIME_KUMA_WS_ORIGIN_CHECK=bypass`. The variable is undocumented
 and named after another project; anyone who copies an old Uptime Kuma /
