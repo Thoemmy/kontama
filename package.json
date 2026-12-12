@@ -43,7 +43,6 @@
         "http-graceful-shutdown": "~3.1.14",
         "isomorphic-git": "^1.45.2",
         "jsonwebtoken": "~9.0.2",
-        "jwt-decode": "~3.1.2",
         "knex": "~2.5.1",
         "limiter-es6-compat": "~2.1.2",
         "promisify-child-process": "~4.1.2",

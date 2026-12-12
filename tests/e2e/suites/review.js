@@ -124,17 +124,23 @@ const uiLogin = async (page, user, pw) => {
     }
   };
   const claims = t => JSON.parse(Buffer.from(t.split(".")[1], "base64url").toString());
+  // Sign-ins answer with a cookie ticket (19.2): trade it for the cookie's token
+  const tok = async res => {
+    if (!res?.cookieTicket) return undefined;
+    const t = await fetch(BASE + "/api/session", { method: "POST", headers: { "content-type": "application/json", origin: BASE }, body: JSON.stringify({ ticket: res.cookieTicket }) });
+    return (t.headers.get("set-cookie") ?? "").match(/kontama_session=([^;]+)/)?.[1];
+  };
   const s1 = await sock();
   r = await ask(s1, "login", { username: "admin", password: PW, remember: false });
-  let c1 = claims(r.token);
+  let c1 = claims(await tok(r));
   check("1.1 token without remember: 24 h, with a session id", r.ok && c1.exp - c1.iat === 86400 && typeof c1.sid === "string" && c1.r === 0, c1);
   r = await ask(s1, "login", { username: "admin", password: PW, remember: true });
-  let c2 = claims(r.token);
+  let c2 = claims(await tok(r));
   check("1.1 token with remember: 30 days", r.ok && c2.exp - c2.iat === 30 * 86400 && c2.r === 1, c2);
   r = await main("setSetting", "sessionHours", 5);
   check("1.1 odd session length refused", !r.ok, r);
   r = await main("setSetting", "sessionHours", 8);
-  const t8 = (await ask(s1, "login", { username: "admin", password: PW })).token;
+  const t8 = await tok(await ask(s1, "login", { username: "admin", password: PW }));
   check("1.1 session length setting used", r.ok && claims(t8).exp - claims(t8).iat === 8 * 3600, claims(t8));
   await main("setSetting", "sessionHours", 24);
   s1.close();
@@ -152,7 +158,7 @@ const uiLogin = async (page, user, pw) => {
   const rB = await ask(sB, "loginByToken", old);
   check("1.1 valid token signs in (two tabs)", r.ok && rB.ok, [ r, rB ]);
   r = await ask(sA, "renewToken");
-  const renewed = r.token;
+  const renewed = await tok(r);
   const cr = renewed ? claims(renewed) : {};
   check("1.1 renewed token: same session, new expiry", r.ok && cr.sid === c1.sid && cr.exp - cr.iat === 86400, cr);
   // Logout ends the session on the server, in the other tab too
@@ -172,7 +178,7 @@ const uiLogin = async (page, user, pw) => {
   await ask(sV, "login", { username: "vic", password: PW + "v", remember: true });
   // 1.14 Changing the password gives this browser a fresh token
   r = await ask(sV, "changePassword", { currentPassword: PW + "v", newPassword: PW + "w" });
-  const fresh = r.token;
+  const fresh = await tok(r);
   check("1.14 password change returns a token that works", r.ok && fresh && (await tryToken(fresh)).ok && claims(fresh).r === 1, r);
   r = await ask(sV, "logout");
   const vaudit = (await main("auditPage", { category: "auth" })).entries ?? [];
@@ -229,17 +235,18 @@ const uiLogin = async (page, user, pw) => {
   execFileSync("bash", [ path.join(W, "gitreset.sh") ], { env: process.env });
 
   // ---- 19.1 Logging out in the UI ends the session on the server
-  const uiToken = await p.evaluate(() => localStorage.token);
+  const uiToken = (await p.context().cookies()).find(c => c.name === "kontama_session")?.value;
   await p.goto(BASE + "/settings/account");
   await p.click("#logout-btn");
   // Logging out reloads the page, sometimes more than once: ask until it settles
   let leftToken = "?";
   for (let i = 0; i < 40 && leftToken !== null; i++) {
     await p.waitForTimeout(250);
-    leftToken = await p.evaluate(() => document.querySelector("#floatingInput") ? (localStorage.token ?? null) : "?").catch(() => "?");
+    leftToken = await p.evaluate(() => !!document.querySelector("#floatingInput")).catch(() => false)
+      ? ((await p.context().cookies()).find(c => c.name === "kontama_session")?.value ?? null) : "?";
   }
   r = await tryToken(uiToken);
-  check("19.1 UI logout: back at sign-in, token no longer works", !r.ok && leftToken === null, [ r, leftToken ]);
+  check("19.1 UI logout: back at sign-in, cookie removed, token no longer works", uiToken && !r.ok && leftToken === null, [ r, leftToken ]);
   check("3.4 SSO link carries remember", (await p.locator("#sso-login").count()) === 0 || (await p.getAttribute("#sso-login", "href")).includes("remember="));
 
   console.log(`review: fails=${fails}`); await b.close(); process.exit(fails ? 1 : 0);

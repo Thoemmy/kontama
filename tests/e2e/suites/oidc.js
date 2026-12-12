@@ -80,12 +80,20 @@ const head = url => new Promise((resolve, reject) => {
   // ---- First sign-in: account made with the default role
   await control({ user: { sub: "u-1001", preferred_username: "alice", email: "alice@example.com", name: "Alice" }, fault: "ok" });
   const before = (await users()).length;
+  const callbacks = [];
+  // set-cookie only through headerValue: headers() leaves it out
+  a.on("response", r => { if (r.url().includes("/api/oidc/callback")) callbacks.push(r.headerValue("set-cookie").then(c => ({ status: r.status(), location: r.headers()["location"], cookie: c ?? "" }))); });
   await a.click("#sso-login");
   await a.waitForSelector(".rail__item", { timeout: 15000 });
   check("signed in through the provider", true);
-  check("token not left in the address", !a.url().includes("sso_token"), a.url());
+  // 3.5: the callback sets the session cookie and sends the browser to the app, no token in the address
+  callbacks.splice(0, callbacks.length, ...await Promise.all(callbacks));
+  check("callback: cookie set, plain redirect", callbacks.length === 1 && callbacks[0].status === 302 && callbacks[0].location === "/"
+    && /kontama_session=[^;]+;.*HttpOnly/.test(callbacks[0].cookie) && /SameSite=Strict/.test(callbacks[0].cookie), callbacks);
+  const ssoCookie = (await a.context().cookies()).find(c => c.name === "kontama_session");
+  check("token not in the address or storage", !a.url().includes("sso_token") && await a.evaluate(() => !localStorage.token && !sessionStorage.token && !document.cookie.includes("kontama_session")), a.url());
   // 3.4: an SSO session expires like any other (30 days with "Remember me", the default)
-  const ssoClaims = await a.evaluate(() => JSON.parse(atob(localStorage.token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))));
+  const ssoClaims = JSON.parse(Buffer.from(ssoCookie.value.split(".")[1], "base64url").toString());
   check("SSO session token expires", ssoClaims.exp - ssoClaims.iat === 30 * 86400 && typeof ssoClaims.sid === "string" && ssoClaims.r === 1, ssoClaims);
   const me = await a.evaluate(() => { const r = document.querySelector("#app")._vnode.component.proxy; return { name: r.username, role: r.userRole, source: r.userSource }; });
   check("as alice, editor, from SSO", me.name === "alice" && me.role === "editor" && me.source === "oidc", me);

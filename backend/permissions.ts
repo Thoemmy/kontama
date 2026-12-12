@@ -26,7 +26,7 @@ const LEVEL: Record<Role, number> = {
 };
 
 /** Events anyone may send, also before signing in */
-export const PUBLIC_EVENTS = new Set([ "setup", "login", "loginByToken", "logout", "oidcInfo" ]);
+export const PUBLIC_EVENTS = new Set([ "setup", "login", "loginByCookie", "loginByToken", "logout", "oidcInfo" ]);
 
 const VIEWER_EVENTS = [
     // Own account

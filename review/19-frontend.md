@@ -46,7 +46,7 @@ password change, also fixes 1.14. Add `logout` to `PUBLIC_EVENTS`.
 
 ## 19.2 The never-expiring token is kept in `localStorage` by default — Medium (design)
 
-**Status: 🟡 Partly fixed.** The token in `localStorage` now expires (30 days by default, adjustable down to 7) and is revoked on logout. An HttpOnly cookie was not done.
+**Status: ✅ Fixed.** The token in `localStorage` now expires (30 days by default, adjustable down to 7) and is revoked on logout. It now lives in an `HttpOnly; SameSite=Strict` cookie (`Secure` over HTTPS, also behind a trusted proxy), out of reach of page scripts: sign-ins answer with a one-time ticket that `POST /api/session` trades for the cookie (Origin checked, one use, one minute), and the socket signs in with the handshake's cookie (`loginByCookie`). Without “Remember me” it's a browser-session cookie. A token stored by an older version moves into the cookie once and is removed. Not done: “Remember me” off by default for admins. e2e: `session.js`.
 
 `remember` defaults to **on** (`localStorage.remember !== "0"`), so the JWT goes into
 `localStorage`. It has no expiry and survives browser restarts. Anything that can run script on
@@ -87,6 +87,8 @@ would limit any future XSS (no exfiltration to other hosts), stop clickjacking, 
 remote template logos (9.7) an explicit choice. Vite's build output works with `script-src 'self'`.
 
 ## 19.5 A localStorage flag redirects the socket (and the token) to port 5001 — Info
+
+**Status: ✅ Fixed.** The socket always connects to the page's own origin; `localStorage.dev` is gone. In development Vite passes `/socket.io` and `/api` on to port 5001, so the session cookie works as in production.
 
 ```ts
 if (env === "development" || localStorage.dev === "dev") {

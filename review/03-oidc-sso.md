@@ -76,6 +76,8 @@ fixed 8–24 h), after which the user must go through the provider again.
 
 ### 3.5 The long-lived session token travels in the URL — Low
 
+**Status: ✅ Fixed.** The callback sets the session cookie itself and redirects to `/`: no token in the address, the `Location` header or the history. `sso-handoff.ts` is gone.
+
 The callback redirects to `/#sso_token=<JWT>` (`oidc.ts:597`). The fragment
 is not sent to servers, and `sso-handoff.ts` removes it from history, but
 the full token is still in the `Location` header (visible to reverse

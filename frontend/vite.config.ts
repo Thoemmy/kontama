@@ -10,6 +10,15 @@ const viteCompressionFilter = /\.(js|mjs|json|css|html|svg)$/i;
 export default defineConfig({
     server: {
         port: 5000,
+        // The backend on port 5001 behind the dev server's own origin, so the
+        // socket and the session cookie work as in production
+        proxy: {
+            "/socket.io": {
+                target: "http://localhost:5001",
+                ws: true,
+            },
+            "/api": "http://localhost:5001",
+        },
     },
     define: {
         "FRONTEND_VERSION": JSON.stringify(process.env.npm_package_version),
