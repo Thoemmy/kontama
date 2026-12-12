@@ -18,7 +18,7 @@ import { ValidationError } from "./util-server";
 import { recordActivity } from "./activity";
 import { Stack } from "./stack";
 import { volumesOfStack } from "./volumes";
-import { backupVolume, checkVolumeName, deleteBackup, HELPER_IMAGE, listBackups } from "./volume-backups";
+import { backupVolume, checkVolumeName, deleteBackup, HELPER_IMAGE, listBackups, VolumeBackup } from "./volume-backups";
 import { ImageInfo, listImages, normalizeRef, removeImage } from "./images";
 import { checkImage, ImageUpdateChecker, stackImages } from "./image-updates";
 import { scanSettings, VulnScanner } from "./scans";
@@ -32,7 +32,7 @@ export const JOB_KINDS = [ "backup", "image_cleanup", "stack_update" ] as const;
 export type JobKind = typeof JOB_KINDS[number];
 export const JOB_FREQUENCIES = [ "daily", "weekly" ] as const;
 export type JobFrequency = typeof JOB_FREQUENCIES[number];
-export type JobResult = "ok" | "skipped" | "failed" | "blocked";
+export type JobResult = "ok" | "warning" | "skipped" | "failed" | "blocked";
 
 /** Reason written into a backup made by a job; retention only counts these */
 export const SCHEDULED_REASON = "scheduled";
@@ -49,6 +49,34 @@ export function isJobsBackup(backup: { job?: number }, jobId: number): boolean {
 }
 
 const TICK = 30_000;
+/** A new backup under this share of an old one looks empty or broken */
+const SHRINK_RATIO = 0.1;
+/** Old backups smaller than this are too small to judge by size */
+const SHRINK_MIN_BYTES = 1024 * 1024;
+
+/**
+ * Which old backups the retention may delete. An old backup stays while
+ * every backup that is kept is far smaller than it: a volume recreated
+ * empty (renamed project, down -v) would otherwise make "successful" empty
+ * backups until every good one is gone.
+ * @param kept The newest backups, as many as the job keeps
+ * @param older The ones beyond that
+ * @returns What to delete, and whether any were kept for their size
+ */
+export function retentionDrops(kept: { sizeBytes: number }[], older: VolumeBackup[]): { drop: VolumeBackup[]; keptForSize: boolean } {
+    const biggestKept = Math.max(0, ...kept.map(item => item.sizeBytes));
+    const drop: VolumeBackup[] = [];
+    let keptForSize = false;
+    for (const old of older) {
+        if (old.sizeBytes >= SHRINK_MIN_BYTES && biggestKept < old.sizeBytes * SHRINK_RATIO) {
+            keptForSize = true;
+        } else {
+            drop.push(old);
+        }
+    }
+    return { drop,
+        keptForSize };
+}
 const MAX_KEEP = 365;
 const MAX_DAYS = 3650;
 
@@ -106,6 +134,8 @@ export interface JobSummary {
     bytes?: number;
     /** Old backups deleted */
     dropped?: number;
+    /** Volumes whose new backups are much smaller than an old one: old ones kept */
+    keptOld?: string[];
     /** Images updated */
     images?: string[];
     /** Errors (cleanup), or the error of a failed run */
@@ -571,6 +601,7 @@ export class JobScheduler {
         let made = 0;
         let bytes = 0;
         let dropped = 0;
+        const keptOld: string[] = [];
         try {
             for (const volume of volumes) {
                 const backup = await backupVolume(this.server, undefined, terminalName, volume, SCHEDULED_REASON, stack?.name, row.id);
@@ -579,7 +610,11 @@ export class JobScheduler {
                 // Only this job's own backups: a weekly job keeps its backups however
                 // often a daily job runs. Older backups without a job count for every job.
                 const scheduled = (await listBackups(this.server, volume)).filter(item => item.reason === SCHEDULED_REASON && isJobsBackup(item, row.id));
-                for (const old of scheduled.slice(row.keep)) {
+                const { drop, keptForSize } = retentionDrops(scheduled.slice(0, row.keep), scheduled.slice(row.keep));
+                if (keptForSize) {
+                    keptOld.push(volume);
+                }
+                for (const old of drop) {
                     await deleteBackup(this.server, volume, old.id);
                     dropped++;
                 }
@@ -589,12 +624,14 @@ export class JobScheduler {
                 await Terminal.exec(this.server, undefined, terminalName, "docker", stack.getComposeOptions("start"), stack.path).catch(() => 0);
             }
         }
-        return { result: "ok",
-            detail: `${made} volume${made === 1 ? "" : "s"}, ${formatBytes(bytes)}` + (dropped > 0 ? `, ${dropped} old removed` : ""),
+        return { result: keptOld.length > 0 ? "warning" : "ok",
+            detail: `${made} volume${made === 1 ? "" : "s"}, ${formatBytes(bytes)}` + (dropped > 0 ? `, ${dropped} old removed` : "") +
+                (keptOld.length > 0 ? `; much smaller than older backups, so those were kept: ${keptOld.join(", ")}` : ""),
             summary: { key: "backup",
                 n: made,
                 bytes,
-                dropped } };
+                dropped,
+                ...(keptOld.length > 0 ? { keptOld } : {}) } };
     }
 
     /**

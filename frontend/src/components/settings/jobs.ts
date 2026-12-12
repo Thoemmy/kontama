@@ -17,7 +17,7 @@ export interface Job {
     enabled: boolean;
     nextRunAt: string | null;
     lastRunAt: string | null;
-    lastResult: "ok" | "skipped" | "failed" | "blocked" | null;
+    lastResult: "ok" | "warning" | "skipped" | "failed" | "blocked" | null;
     lastSummary: JobSummary | null;
     running: boolean;
 }
@@ -28,6 +28,8 @@ export interface JobSummary {
     n?: number;
     bytes?: number;
     dropped?: number;
+    /** Volumes whose new backups are much smaller than an old one: old ones kept */
+    keptOld?: string[];
     images?: string[];
     text?: string;
 }
