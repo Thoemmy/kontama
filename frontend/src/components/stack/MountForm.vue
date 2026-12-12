@@ -70,7 +70,7 @@ export interface VolumeOption {
 
 <script setup lang="ts">
 /** Edit one mount: a named volume or host folder, the path in the container, read-only */
-import { computed, onMounted, ref, watch } from "vue";
+import { computed, onMounted, ref, useId, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import DkButton from "../ui/DkButton.vue";
 
@@ -97,7 +97,8 @@ watch(() => model.value.source, (source) => {
         model.value.kind = "bind";
     }
 });
-const uid = `mount-${Math.random().toString(36).slice(2, 9)}`;
+// Unique per component instance, for aria and label links
+const uid = `mount-${useId()}`;
 const sourceEl = ref<HTMLInputElement | null>(null);
 
 const kinds = computed(() => [

@@ -42,7 +42,7 @@
  * `toggle` on click. Keyboard: Enter/Space/ArrowDown open, arrows/Home/End
  * move between items, Escape closes and returns focus to the trigger, Tab closes.
  */
-import { computed, nextTick, onBeforeUnmount, provide, ref, watch } from "vue";
+import { computed, nextTick, onBeforeUnmount, provide, ref, useId, watch } from "vue";
 import DkButton from "./DkButton.vue";
 import type { ButtonVariant } from "./DkButton.vue";
 import { DK_MENU_KEY } from "./menu";
@@ -79,7 +79,8 @@ const emit = defineEmits<{
 const rootEl = ref<HTMLElement | null>(null);
 const menuEl = ref<HTMLElement | null>(null);
 const isOpen = ref(false);
-const menuId = `dk-menu-${Math.random().toString(36).slice(2, 9)}`;
+// Unique per component instance, for aria and label links
+const menuId = `dk-menu-${useId()}`;
 
 const triggerAttrs = computed(() => ({
     "data-dk-menu-trigger": "",

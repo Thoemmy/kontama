@@ -1015,7 +1015,7 @@ export class SignatureChecker {
         await this.requireEnabled();
         let added = 0;
         for (const id of ids) {
-            if (/^sha256:[a-f0-9A-Za-z]+$/.test(id) && !this.queue.includes(id) && this.checking !== id) {
+            if (/^sha256:[A-Za-z0-9]+$/.test(id) && !this.queue.includes(id) && this.checking !== id) {
                 this.queue.push(id);
                 added++;
             }
