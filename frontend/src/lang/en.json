@@ -449,6 +449,7 @@
     "stackFolder": "Stack folder",
     "refresh": "Refresh",
     "leftoverNote": "{0} folder isn't used by the compose file any more. Removing a mount doesn't delete its folder: delete it here if you don't need the data. | {0} folders aren't used by the compose file any more. Removing a mount doesn't delete its folder: delete them here if you don't need the data.",
+    "stackFilesUsageUnknown": "Docker Compose couldn't read this stack's compose file, so Kontama can't tell which folders it uses. Nothing is offered for deletion until the file reads again.",
     "mountedFromElsewhere": "Mounted from elsewhere",
     "mountedFromElsewhereHint": "Host folders outside the stack folder: shown, never changed here",
     "collapseFolder": "Collapse {0}",

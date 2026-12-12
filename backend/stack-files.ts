@@ -58,6 +58,8 @@ export interface FileListing {
     entries: FileEntry[];
     /** Entries inside a mounted folder: the container's data */
     insideMount: boolean;
+    /** Docker Compose couldn't read the compose file: nothing is offered for deletion */
+    usageUnknown?: boolean;
 }
 
 export interface ExternalMount extends ComposeMount {
@@ -182,11 +184,14 @@ function hostPath(source: string, dir: string, env: Record<string, string>): str
 }
 
 /**
- * What the compose file mounts from the host, and the other paths it uses
+ * What the compose file mounts from the host, and the other paths it uses,
+ * as Kontama reads the file itself: only compose.yaml and .env, so a path
+ * that comes from global.env, an override file, include or extends is
+ * missed. Docker's own reading (effectiveCompose) is added to it.
  * @param dir Stack folder
  * @returns Mounts, and used paths with what uses them
  */
-async function composePaths(dir: string): Promise<{ mounts: ComposeMount[]; used: Map<string, string> }> {
+async function ownComposePaths(dir: string): Promise<{ mounts: ComposeMount[]; used: Map<string, string> }> {
     const { file, config, env } = await readCompose(dir);
     const mounts: ComposeMount[] = [];
     const used = new Map<string, string>([
@@ -254,10 +259,110 @@ async function composePaths(dir: string): Promise<{ mounts: ComposeMount[]; used
             use(def?.file, section);
         }
     }
+    // Files the compose file pulls in, and the override files compose reads by itself
+    for (const item of Array.isArray(config.include) ? config.include : []) {
+        const paths = typeof item === "object" && item ? (item as Record<string, unknown>).path : item;
+        for (const one of Array.isArray(paths) ? paths : [ paths ]) {
+            use(one, "compose");
+        }
+    }
+    for (const name of [ "compose.override.yaml", "compose.override.yml", "docker-compose.override.yaml", "docker-compose.override.yml" ]) {
+        use(name, "compose");
+    }
     return {
         mounts,
         used,
     };
+}
+
+/**
+ * The compose file as Docker Compose reads it, with the same --env-file
+ * options Kontama starts the stack with: variables from global.env and
+ * .env filled in, override files, include and extends merged, ~ and
+ * relative paths made absolute
+ * @param dir Stack folder
+ * @param stacksDir Stacks folder, where global.env is
+ * @returns The merged config, null when compose can't read it
+ */
+async function effectiveCompose(dir: string, stacksDir: string): Promise<Record<string, unknown> | null> {
+    const args = [ "compose" ];
+    if (fs.existsSync(path.join(stacksDir, "global.env"))) {
+        args.push("--env-file", "../global.env");
+        if (fs.existsSync(path.join(dir, ".env"))) {
+            args.push("--env-file", "./.env");
+        }
+    }
+    args.push("config", "--format", "json");
+    try {
+        const res = await childProcessAsync.spawn("docker", args, {
+            cwd: dir,
+            encoding: "utf-8",
+            timeout: 15_000,
+            maxBuffer: 16 * 1024 * 1024,
+        });
+        const config = JSON.parse(res.stdout?.toString() ?? "");
+        return config && typeof config === "object" ? config : null;
+    } catch (e) {
+        log.debug("stackFiles", `docker compose config failed in ${dir}: ${(e as { stderr?: unknown })?.stderr ?? e}`);
+        return null;
+    }
+}
+
+/**
+ * What the compose file mounts from the host, and the other paths it uses:
+ * Docker Compose's reading of it together with Kontama's own. When compose
+ * can't read the file, `known` is false: then no folder may be offered for
+ * deletion, as one used only through global.env, an override file, include
+ * or extends would look unused.
+ * @param dir Stack folder
+ * @param stacksDir Stacks folder
+ * @returns Mounts, used paths with what uses them, and whether compose read the file
+ */
+async function composePaths(dir: string, stacksDir: string): Promise<{ mounts: ComposeMount[]; used: Map<string, string>; known: boolean }> {
+    const [ own, config ] = await Promise.all([ ownComposePaths(dir), effectiveCompose(dir, stacksDir) ]);
+    const { mounts, used } = own;
+    if (!config) {
+        return { mounts,
+            used,
+            known: false };
+    }
+    const use = (value: unknown, what: string) => {
+        if (typeof value === "string" && path.isAbsolute(value) && !used.has(value)) {
+            used.set(value, what);
+        }
+    };
+    const services = (config.services && typeof config.services === "object" ? config.services : {}) as Record<string, Record<string, unknown>>;
+    for (const [ service, def ] of Object.entries(services)) {
+        if (!def || typeof def !== "object") {
+            continue;
+        }
+        for (const entry of Array.isArray(def.volumes) ? def.volumes : []) {
+            if (!entry || typeof entry !== "object" || entry.type !== "bind" || typeof entry.source !== "string" || !path.isAbsolute(entry.source)) {
+                continue;
+            }
+            const mount = { service,
+                source: path.normalize(entry.source),
+                target: String(entry.target ?? ""),
+                readOnly: entry.read_only === true };
+            if (!mounts.some(m => m.service === mount.service && m.source === mount.source && m.target === mount.target)) {
+                mounts.push(mount);
+            }
+        }
+        const build = def.build;
+        use(typeof build === "object" && build ? (build as Record<string, unknown>).context : build, "build");
+        for (const envFile of Array.isArray(def.env_file) ? def.env_file : [ def.env_file ]) {
+            use(typeof envFile === "object" && envFile ? (envFile as Record<string, unknown>).path : envFile, "env_file");
+        }
+    }
+    for (const section of [ "configs", "secrets" ]) {
+        const defs = (config[section] && typeof config[section] === "object" ? config[section] : {}) as Record<string, Record<string, unknown>>;
+        for (const def of Object.values(defs)) {
+            use(def?.file, section);
+        }
+    }
+    return { mounts,
+        used,
+        known: true };
 }
 
 /**
@@ -350,8 +455,8 @@ async function resolveInside(root: string, rel: unknown): Promise<string> {
  */
 export async function listStackFiles(server: KontamaServer, stackName: unknown, rel: unknown, root: unknown = ""): Promise<FileListing> {
     const dir = stackDir(server, stackName);
-    const [{ mounts, used }, containers ] = await Promise.all([
-        composePaths(dir),
+    const [{ mounts, used, known }, containers ] = await Promise.all([
+        composePaths(dir, server.stacksDir),
         mountsOfContainers().catch(() => ({ binds: new Map<string, MountUser[]>() })),
     ]);
     const base = checkRoot(dir, mounts, typeof root === "string" ? root : "");
@@ -390,7 +495,8 @@ export async function listStackFiles(server: KontamaServer, stackName: unknown, 
             .filter(([ source ]) => isInside(source, abs))
             .flatMap(([ , users ]) => users);
         const usedFor = [ ...used.entries() ].find(([ usedPath ]) => usedPath === abs || (type === "dir" && isInside(usedPath, abs)))?.[1] ?? "";
-        const free = own.length === 0 && !containsMounts && !usedFor && mountedBy.length === 0;
+        // Without compose's own reading of the file, nothing counts as free
+        const free = known && own.length === 0 && !containsMounts && !usedFor && mountedBy.length === 0;
         entries.push({
             name,
             path: path.relative(base, abs).split(path.sep).join("/"),
@@ -412,6 +518,7 @@ export async function listStackFiles(server: KontamaServer, stackName: unknown, 
         root: folder,
         entries,
         insideMount,
+        ...(inStack && !known ? { usageUnknown: true } : {}),
     };
 }
 
@@ -538,7 +645,7 @@ export async function externalNetworkNames(server: KontamaServer): Promise<Set<s
  */
 export async function externalMounts(server: KontamaServer, stackName: unknown): Promise<ExternalMount[]> {
     const dir = stackDir(server, stackName);
-    const { mounts } = await composePaths(dir);
+    const { mounts } = await composePaths(dir, server.stacksDir);
     const result: ExternalMount[] = [];
     for (const mount of mounts) {
         if (isInside(mount.source, dir)) {

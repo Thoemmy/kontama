@@ -19,6 +19,10 @@
                     @delete="askDelete(row.entry)"
                 />
             </ul>
+            <p v-if="usageUnknown" class="stack-files__note stack-files__unknown" role="status">
+                <font-awesome-icon icon="triangle-exclamation" aria-hidden="true" />
+                {{ $t("stackFilesUsageUnknown") }}
+            </p>
             <p v-if="leftovers > 0" class="stack-files__note">
                 <font-awesome-icon icon="circle-info" aria-hidden="true" />
                 {{ $t("leftoverNote", [ leftovers ], leftovers) }}
@@ -150,6 +154,8 @@ function volumeLink(name: string, tab?: "backups") {
 
 const rootPath = computed(() => folders[""]?.root ?? "");
 const leftovers = computed(() => (folders[""]?.entries ?? []).filter(entry => entry.leftover).length);
+/** Docker Compose couldn't read the compose file: no folder is offered for deletion */
+const usageUnknown = ref(false);
 
 /**
  * Key of a mounted folder from elsewhere
@@ -199,13 +205,14 @@ function load(key: string) {
     root.emitAgent(ctx.endpoint, "stackFiles", ctx.stack.name, {
         path: rel,
         root: base,
-    }, (res: { ok: boolean; msg?: string; root?: string; entries?: FileEntry[]; external?: ExternalMount[]; volumes?: StackVolume[] }) => {
+    }, (res: { ok: boolean; msg?: string; root?: string; entries?: FileEntry[]; external?: ExternalMount[]; volumes?: StackVolume[]; usageUnknown?: boolean }) => {
         state.loading = false;
         if (res.ok) {
             state.entries = res.entries ?? [];
             state.root = res.root ?? "";
             state.error = "";
             if (key === "") {
+                usageUnknown.value = res.usageUnknown === true;
                 external.value = res.external ?? [];
                 volumes.value = res.volumes ?? [];
             }

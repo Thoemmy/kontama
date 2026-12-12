@@ -449,6 +449,7 @@
     "stackFolder": "Ordner des Stacks",
     "refresh": "Aktualisieren",
     "leftoverNote": "{0} Ordner wird von der Compose-Datei nicht mehr verwendet. Das Entfernen einer Einbindung löscht ihren Ordner nicht: Lösche ihn hier, wenn du die Daten nicht mehr brauchst. | {0} Ordner werden von der Compose-Datei nicht mehr verwendet. Das Entfernen einer Einbindung löscht ihren Ordner nicht: Lösche sie hier, wenn du die Daten nicht mehr brauchst.",
+    "stackFilesUsageUnknown": "Docker Compose konnte die Compose-Datei dieses Stacks nicht lesen, daher weiß Kontama nicht, welche Ordner sie nutzt. Bis die Datei wieder lesbar ist, wird nichts zum Löschen angeboten.",
     "mountedFromElsewhere": "Von anderswo eingebunden",
     "mountedFromElsewhereHint": "Host-Ordner außerhalb des Stack-Ordners: werden angezeigt, hier aber nie geändert",
     "collapseFolder": "{0} zuklappen",

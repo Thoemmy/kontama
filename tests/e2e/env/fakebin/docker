@@ -1,6 +1,12 @@
 #!/bin/bash
 # Fake docker CLI for UI testing: compose ls, compose ps and stats return data.
 [[ "$1" == "compose" && ( " $* " == *" up "* || " $* " == *" stop "* ) ]] && echo "$(basename "$PWD") $*" >> $E2E_WORK/docker-calls.log
+# compose config needs no daemon: let the real compose read the file
+if [[ "$1" == "compose" && " $* " == *" config "* ]]; then
+  real=$(type -ap docker | grep -v fakebin | head -1)
+  [ -n "$real" ] && exec "$real" "$@"
+  echo "no real docker for compose config" >&2; exit 1
+fi
 if [[ "$1" == "compose" && " $* " == *" ls "* && -f $E2E_WORK/ls.json ]]; then
   cat $E2E_WORK/ls.json
 elif [[ "$1" == "compose" && " $* " == *" ls "* ]]; then
