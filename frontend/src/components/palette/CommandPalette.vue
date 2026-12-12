@@ -69,7 +69,7 @@
  *
  * Starting the query with ">" leaves out stacks.
  */
-import { computed, getCurrentInstance, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
+import { computed, getCurrentInstance, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRouter } from "vue-router";
 import DkModal from "../ui/DkModal.vue";
@@ -99,7 +99,8 @@ const isOpen = ref(false);
 const query = ref("");
 const activeIndex = ref(0);
 const listEl = ref<HTMLElement | null>(null);
-const listId = `dk-palette-${Math.random().toString(36).slice(2, 9)}`;
+// Unique per component instance, for aria and label links
+const listId = `dk-palette-${useId()}`;
 
 /** How many stacks to list before the user types */
 const STACK_LIMIT = 8;

@@ -66,7 +66,7 @@
  * backdrop click (unless `static`) all emit `cancel` and close the dialog.
  * OK emits `ok` and closes, unless `keepOpenOnOk` is set.
  */
-import { computed, nextTick, onBeforeUnmount, ref, useSlots, watch } from "vue";
+import { computed, nextTick, onBeforeUnmount, ref, useId, useSlots, watch } from "vue";
 import DkButton from "./DkButton.vue";
 import type { ButtonVariant } from "./DkButton.vue";
 import { isTopModal, pushModal, removeModal } from "./modalStack";
@@ -118,7 +118,8 @@ const emit = defineEmits<{
 
 const slots = useSlots();
 const id = Symbol("dk-modal");
-const titleId = `dk-modal-title-${Math.random().toString(36).slice(2, 9)}`;
+// Unique per component instance, for aria and label links
+const titleId = `dk-modal-title-${useId()}`;
 const dialogEl = ref<HTMLElement | null>(null);
 const zIndex = ref(1050);
 const backdropPressed = ref(false);
