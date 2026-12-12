@@ -17,6 +17,7 @@
  * browser talks to relays the request to that agent, so the browser never
  * needs to reach an agent itself.
  */
+import { transferLimit } from "./http-rate-limit";
 import crypto from "crypto";
 import fs from "fs";
 import fsAsync from "fs/promises";
@@ -116,7 +117,7 @@ export class BackupTransferRouter extends Router {
     create(_app: Express, server: KontamaServer): ExpressRouter {
         const router = express.Router();
 
-        router.get("/api/volume-backups/download/:ticket", async (req: Request, res: Response) => {
+        router.get("/api/volume-backups/download/:ticket", transferLimit, async (req: Request, res: Response) => {
             const endpoint = typeof req.query.endpoint === "string" ? req.query.endpoint : "";
             try {
                 if (endpoint) {
@@ -140,7 +141,7 @@ export class BackupTransferRouter extends Router {
             }
         });
 
-        router.put("/api/volume-backups/upload/:ticket", async (req: Request, res: Response) => {
+        router.put("/api/volume-backups/upload/:ticket", transferLimit, async (req: Request, res: Response) => {
             const endpoint = typeof req.query.endpoint === "string" ? req.query.endpoint : "";
             const fileName = typeof req.query.name === "string" ? path.basename(req.query.name) : "backup.tar.gz";
             let partial = "";
@@ -168,7 +169,7 @@ export class BackupTransferRouter extends Router {
             }
         });
 
-        router.get("/api/volume-files/download/:ticket", async (req: Request, res: Response) => {
+        router.get("/api/volume-files/download/:ticket", transferLimit, async (req: Request, res: Response) => {
             const endpoint = typeof req.query.endpoint === "string" ? req.query.endpoint : "";
             try {
                 if (endpoint) {
@@ -193,7 +194,7 @@ export class BackupTransferRouter extends Router {
             }
         });
 
-        router.put("/api/volume-files/upload/:ticket", async (req: Request, res: Response) => {
+        router.put("/api/volume-files/upload/:ticket", transferLimit, async (req: Request, res: Response) => {
             const endpoint = typeof req.query.endpoint === "string" ? req.query.endpoint : "";
             try {
                 const name = fileName(typeof req.query.name === "string" ? req.query.name : "");

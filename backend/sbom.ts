@@ -14,6 +14,7 @@
  *   with volume backups (backup-transfer.ts). Making the file first keeps
  *   the HTTP request short, so reverse proxies don't cut it off.
  */
+import { transferLimit } from "./http-rate-limit";
 import crypto from "crypto";
 import express, { Express, Request, Response, Router as ExpressRouter } from "express";
 import { R } from "redbean-node";
@@ -289,7 +290,7 @@ export function sbomFileName(name: string, format: SbomFormat): string {
 export class SbomRouter extends Router {
     create(_app: Express, _server: KontamaServer): ExpressRouter {
         const router = express.Router();
-        router.get("/api/sbom/download/:ticket", async (req: Request, res: Response) => {
+        router.get("/api/sbom/download/:ticket", transferLimit, async (req: Request, res: Response) => {
             const endpoint = typeof req.query.endpoint === "string" ? req.query.endpoint : "";
             try {
                 if (endpoint) {

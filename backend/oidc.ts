@@ -13,6 +13,7 @@
  * Second factors are the provider's business: Kontama asks for none.
  * Local accounts (the first admin, accounts for remote hosts) keep working.
  */
+import { ssoLimit } from "./http-rate-limit";
 import { issueToken } from "./sessions";
 import crypto from "crypto";
 import express from "express";
@@ -541,7 +542,7 @@ export class OidcRouter extends Router {
     create(_app: Express, server: KontamaServer): ExpressRouter {
         const router = express.Router();
 
-        router.get("/api/oidc/login", async (req: Request, res: Response) => {
+        router.get("/api/oidc/login", ssoLimit, async (req: Request, res: Response) => {
             res.setHeader("Cache-Control", "no-store");
             try {
                 const s = await oidcSettings();
@@ -576,7 +577,7 @@ export class OidcRouter extends Router {
             }
         });
 
-        router.get(CALLBACK_PATH, async (req: Request, res: Response) => {
+        router.get(CALLBACK_PATH, ssoLimit, async (req: Request, res: Response) => {
             res.setHeader("Cache-Control", "no-store");
             const info = await requestInfo(req);
             const query = req.query as Record<string, unknown>;
