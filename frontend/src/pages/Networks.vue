@@ -16,7 +16,7 @@
                     <input v-model="search" type="search" class="form-control form-control-sm" :placeholder="$t('searchNetworks')" :aria-label="$t('searchNetworks')">
                 </div>
                 <span class="networks-toolbar__spacer" />
-                <DkButton v-if="$root.can('editor')" size="sm" variant="outline-neutral" icon="broom" :disabled="removable.length === 0 || !!working" @click="showPrune = true">{{ $t("removeUnusedNetworks") }}</DkButton>
+                <DkButton v-if="$root.can('editor')" size="sm" variant="outline-neutral" icon="broom" :disabled="prunableNets.length === 0 || !!working" @click="showPrune = true">{{ $t("removeUnusedNetworks") }}</DkButton>
                 <DkButton v-if="$root.can('editor')" size="sm" variant="outline-neutral" icon="plus" @click="openCreate">{{ $t("createNetwork") }}</DkButton>
             </header>
 
@@ -118,9 +118,9 @@
 
         <!-- Remove unused -->
         <DkModal v-model="showPrune" :title="$t('removeUnusedNetworks')" :ok-title="$t('removeUnusedNetworks')" ok-variant="danger" keep-open-on-ok :busy="working === 'prune'" @ok="prune">
-            <p>{{ $t("pruneNetworksMsg", [ removable.length ], removable.length) }}</p>
+            <p>{{ $t("pruneNetworksMsg", [ prunableNets.length ], prunableNets.length) }}</p>
             <ul class="networks-prune-list">
-                <li v-for="net in removable" :key="net.id"><code class="networks-code">{{ net.name }}</code></li>
+                <li v-for="net in prunableNets" :key="net.id"><code class="networks-code">{{ net.name }}</code></li>
             </ul>
             <p class="form-text mb-0">{{ $t("pruneNetworksHint") }}</p>
         </DkModal>
@@ -202,6 +202,8 @@ function canRemove(net: NetworkInfo) {
 }
 
 const removable = computed(() => networks.value.filter(canRemove));
+/** What "Remove unused networks" takes: shared and hand-made networks stay */
+const prunableNets = computed(() => networks.value.filter(net => net.prunable === true));
 
 const tiles = computed(() => [
     {

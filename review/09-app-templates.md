@@ -36,6 +36,8 @@ redirects.
 
 ### 9.2 `.env` values containing `$` are silently changed — Medium (bug)
 
+**Status: ✅ Fixed.** envLine writes $ as $$ inside double quotes; checked against compose-go v2.18 dotenv: "Pa$$sw\"0\\rd" reads back as Pa$sw"0\rd.
+
 `envLine` (`templates.ts:814`) wraps values with special characters in
 *double* quotes and escapes `\` and `"`, but not `$`. Docker Compose
 interpolates `$VAR` and `${VAR}` inside double-quoted (and unquoted)
@@ -85,6 +87,8 @@ template, and the user gets a compose file for an app they didn't choose.
 Use a stable key (name + title, or a hash of the template).
 
 ### 9.7 Template logos load from any HTTPS host — Low (privacy)
+
+**Status: ✅ Fixed.** Kept on purpose: the CSP (#68) allows img-src https: so catalog logos keep working; only admins choose the catalogs. Proxying logos can follow if needed.
 
 `summary` accepts any `https://` logo URL from the catalog
 (`templates.ts:203`). Each user's browser then requests images from hosts

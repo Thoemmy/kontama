@@ -5,6 +5,8 @@
  */
 import childProcessAsync from "promisify-child-process";
 import { ValidationError } from "./util-server";
+import { KontamaServer } from "./kontama-server";
+import { externalNetworkNames } from "./stack-files";
 
 export interface NetworkUser {
     container: string;
@@ -35,6 +37,8 @@ export interface NetworkInfo {
     status: NetworkStatus;
     /** bridge, host, none: Docker's own, can't be removed */
     builtin: boolean;
+    /** "Remove unused networks" would take it (see prunable) */
+    prunable?: boolean;
 }
 
 const BUILTIN = [ "bridge", "host", "none" ];
@@ -208,17 +212,49 @@ export async function removeNetwork(name: unknown): Promise<void> {
 }
 
 /**
- * Remove every network no container is attached to
+ * The networks with whether "Remove unused networks" would take each
+ * @param server Server
+ * @returns Networks
+ */
+export async function listNetworksForPage(server: KontamaServer): Promise<NetworkInfo[]> {
+    const [ networks, external ] = await Promise.all([ listNetworks(), externalNetworkNames(server) ]);
+    return networks.map(net => ({ ...net,
+        prunable: prunable(net, external) }));
+}
+
+/**
+ * Whether "Remove unused networks" may take a network: compose made it for
+ * a stack, no container is attached, and no stack declares it as external.
+ * Networks made by hand or by other tools (a shared proxy network, kind,
+ * CI runners) are left alone; they can still be removed one by one.
+ * @param net Network
+ * @param external Names stacks declare as external
+ * @returns True when it may go
+ */
+export function prunable(net: NetworkInfo, external: Set<string>): boolean {
+    return !net.builtin && net.status === "unused" && net.project !== "" && !external.has(net.name);
+}
+
+/**
+ * Remove the networks prunable() allows. Not "docker network prune": that
+ * also takes shared external networks while their stacks are down.
+ * @param server Server
  * @returns Names of the removed networks
  */
-export async function pruneNetworks(): Promise<string[]> {
-    try {
-        const res = await childProcessAsync.spawn("docker", [ "network", "prune", "-f" ], {
-            encoding: "utf-8",
-        });
-        return (res.stdout?.toString() ?? "").split("\n").map(line => line.trim())
-            .filter(line => line !== "" && !/^Deleted Networks:?$/i.test(line));
-    } catch (e) {
-        throw new ValidationError(dockerError(e));
+export async function pruneNetworks(server: KontamaServer): Promise<string[]> {
+    const external = await externalNetworkNames(server);
+    const removed: string[] = [];
+    const failed: string[] = [];
+    for (const net of (await listNetworks()).filter(net => prunable(net, external))) {
+        try {
+            await removeNetwork(net.name);
+            removed.push(net.name);
+        } catch (e) {
+            failed.push(`${net.name}: ${e instanceof Error ? e.message : e}`);
+        }
     }
+    if (removed.length === 0 && failed.length > 0) {
+        throw new ValidationError(failed.join("; "));
+    }
+    return removed;
 }

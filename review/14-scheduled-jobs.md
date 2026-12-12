@@ -36,6 +36,8 @@ from before the change (no job ID) can be treated as belonging to every job (or 
 
 ## 14.2 Retention rotates out good backups even when new ones are empty or broken — Medium
 
+**Status: ✅ Fixed.** Retention keeps an old backup (over 1 MB) while every kept backup is under 10 % of its size; the run ends as "warning" and names the volumes. Restore test before rotation not added.
+
 Retention is purely by count and runs after *every* successful run. Nothing checks whether the new
 backup is plausible. If a volume gets recreated empty (a renamed compose project, `down -v`, a new
 volume name after an upgrade), the job keeps making "successful" backups of an empty volume. After

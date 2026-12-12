@@ -25,6 +25,8 @@ export interface NetworkInfo {
     status: "inUse" | "idle" | "unused";
     /** bridge, host, none */
     builtin: boolean;
+    /** "Remove unused networks" would take it: made by compose, nothing attached, no stack uses it as external */
+    prunable?: boolean;
 }
 
 /**

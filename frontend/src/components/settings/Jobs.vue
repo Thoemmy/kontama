@@ -92,6 +92,7 @@ const KIND_ICONS: Record<JobKind, string> = {
 };
 const RESULT_ICONS = {
     ok: "check",
+    warning: "triangle-exclamation",
     skipped: "circle-info",
     failed: "triangle-exclamation",
     blocked: "lock",
@@ -222,6 +223,9 @@ function summary(job: Job): string {
             size: formatBytes(sum.bytes ?? 0) }, sum.n ?? 0));
         if (sum.dropped) {
             parts.push(t("jobSumDropped", { dropped: sum.dropped }));
+        }
+        if (sum.keptOld?.length) {
+            parts.push(t("jobSumKeptOld", { volumes: sum.keptOld.join(", ") }));
         }
     } else if (sum.key === "updated") {
         parts.push(t("jobSum_updated", { images: (sum.images ?? []).join(", ") }));
@@ -416,6 +420,10 @@ function addPin() {
 
 .jobs__last--ok {
     color: var(--dk-color-status-active);
+}
+
+.jobs__last--warning {
+    color: var(--dk-color-status-warning);
 }
 
 .jobs__last--failed,

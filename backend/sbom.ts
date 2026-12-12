@@ -11,7 +11,7 @@
  *     GET /api/sbom/download/<ticket>?endpoint=<agent>
  *
  *   The Kontama the browser talks to relays the download to that agent, as
- *   with volume backups (backup-transfer.ts). Making the file first keeps
+ *   with volume backups (backup-transfer.ts). The ticket works once. Making the file first keeps
  *   the HTTP request short, so reverse proxies don't cut it off.
  */
 import { transferLimit } from "./http-rate-limit";
@@ -298,6 +298,7 @@ export class SbomRouter extends Router {
                     return;
                 }
                 const ticket = tickets.get(req.params.ticket);
+                tickets.delete(req.params.ticket);
                 if (!ticket || ticket.expires < Date.now()) {
                     res.status(403).json({ ok: false,
                         msg: "The download link has expired, please try again" });

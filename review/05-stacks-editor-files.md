@@ -68,6 +68,8 @@ socket and bind mounts outside an allow-list.
 
 ### 5.3 Files tab may offer *used* data folders for deletion — Medium (data loss)
 
+**Status: ✅ Fixed.** The Files tab adds Docker Compose's own reading (docker compose config --format json, with the same --env-file options as deploys: global.env, override files, include, extends, ${VAR:?}, $$) to Kontama's; when compose can't read the file, nothing is deletable and the tab says why. include targets and override files count as used.
+
 `composePaths` / `interpolate` (`stack-files.ts:149`, `:189`) decide which
 folders the stack uses by parsing the compose file themselves. They differ
 from Docker Compose in several ways:

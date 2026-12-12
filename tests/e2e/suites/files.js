@@ -4,7 +4,18 @@ const check = (n, ok, x) => { console.log((ok ? "ok   " : "FAIL ") + n + (ok ? "
 const fs = require("fs"); const CF = process.env.E2E_WORK + "/dk-stacks/nextcloud/compose.yaml"; const orig = fs.readFileSync(CF, "utf-8");
 fs.writeFileSync(CF, orig.replace("      - ./data:/var/www/html\n", "      - ./data:/var/www/html\n      - /srv/nextcloud/config:/var/www/html/config\n      - " + process.env.E2E_WORK + "/extshare:/share:ro\n      - /hosthidden/data:/app/data\n      - /hosthidden/missing:/m\n"));
 fs.mkdirSync(process.env.E2E_WORK + "/dk-stacks/nextcloud/dumps", { recursive: true }); fs.writeFileSync(process.env.E2E_WORK + "/dk-stacks/nextcloud/dumps/db.sql", "x".repeat(50000));
-process.on("exit", () => fs.writeFileSync(CF, orig));
+// Paths compose only knows through global.env or an override file (5.3): used, not leftovers
+const W = process.env.E2E_WORK; const NC = W + "/dk-stacks/nextcloud"; const GE = W + "/dk-stacks/global.env";
+const geOrig = fs.existsSync(GE) ? fs.readFileSync(GE, "utf-8") : null;
+fs.writeFileSync(GE, (geOrig ?? "") + "\nNC_KEEP=./keepme\n");
+fs.writeFileSync(CF, fs.readFileSync(CF, "utf-8").replace("      - ./data:/var/www/html\n", "      - ./data:/var/www/html\n      - ${NC_KEEP}:/keep\n"));
+fs.writeFileSync(NC + "/compose.override.yaml", "services:\n  app:\n    volumes:\n      - ./overdata:/over\n");
+for (const d of [ "keepme", "overdata" ]) { fs.mkdirSync(NC + "/" + d, { recursive: true }); fs.writeFileSync(NC + "/" + d + "/x.txt", "x"); }
+process.on("exit", () => {
+  fs.writeFileSync(CF, orig);
+  if (geOrig === null) { fs.rmSync(GE, { force: true }); } else { fs.writeFileSync(GE, geOrig); }
+  for (const f of [ "compose.override.yaml", "keepme", "overdata" ]) { fs.rmSync(NC + "/" + f, { recursive: true, force: true }); }
+});
 (async () => {
   const b = await chromium.launch(); const errors = [];
   const login = async (opts, url) => { const ctx = await b.newContext(opts); const p = await ctx.newPage();
@@ -21,6 +32,10 @@ process.on("exit", () => fs.writeFileSync(CF, orig));
   check("dumps leftover", rows.some(r => r.startsWith("dumps") && r.includes("not in compose")));
   check("old-config still mounted", rows.some(r => r.startsWith("old-config") && r.includes("still mounted by nextcloud-app-1")));
   check("compose labelled", rows.some(r => r.startsWith("compose.yaml") && r.includes("compose file")));
+  check("global.env path mounted, not a leftover", rows.some(r => r.startsWith("keepme") && r.includes("mounted in app → /keep")), rows.find(r => r.startsWith("keepme")));
+  check("override file path mounted", rows.some(r => r.startsWith("overdata") && r.includes("mounted in app → /over")), rows.find(r => r.startsWith("overdata")));
+  check("override file labelled", rows.some(r => r.startsWith("compose.override.yaml") && r.includes("compose file")), rows.find(r => r.startsWith("compose.override")));
+  check("no unknown-usage note", await p.locator(".stack-files__unknown").count() === 0);
   const delBtns = await p.$$eval("#stack-panel-storage button[aria-label^='Delete']", b => b.map(x => x.getAttribute("aria-label")));
   check("only free entries deletable", delBtns.join() === "Delete: dumps,Delete: README.md", delBtns);
   // expand data
@@ -47,6 +62,13 @@ process.on("exit", () => fs.writeFileSync(CF, orig));
   await p.fill("#delete-path-confirm", "dumps"); await p.click(".dk-modal .modal-footer button:has-text('Delete')"); await p.waitForTimeout(1200);
   const after = await p.$$eval("#stack-panel-storage section:first-child .file-row", r => r.map(x => x.innerText));
   check("dumps deleted", !after.some(r => r.startsWith("dumps")));
+  // Compose can't read the file: nothing is offered for deletion
+  const good = fs.readFileSync(CF, "utf-8");
+  fs.writeFileSync(CF, good.replace("${NC_KEEP}:/keep", "${NC_MISSING:?set it}:/keep"));
+  await p.click("#stack-panel-storage button[aria-label='Refresh']"); await p.waitForTimeout(1500);
+  check("unreadable compose: note shown", (await p.locator(".stack-files__unknown").innerText().catch(() => "")).includes("couldn't read"), null);
+  check("unreadable compose: nothing deletable", await p.locator("#stack-panel-storage button[aria-label^='Delete']").count() === 0);
+  fs.writeFileSync(CF, good);
   // phone
   const m = await login({ ...require("playwright").devices["iPhone 13"] }, "/compose/nextcloud?tab=files");
   await m.waitForSelector(".file-row"); await m.waitForTimeout(600);

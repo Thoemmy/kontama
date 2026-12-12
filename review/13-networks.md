@@ -11,6 +11,8 @@ remove and prune are editor-only. The findings are mostly about safety for the u
 
 ## 13.1 "Prune networks" removes shared `external` networks while their stacks are down — Medium
 
+**Status: ✅ Fixed.** "Remove unused networks" only removes networks compose made for a stack (project label) with nothing attached that no stack in the stacks folder declares as external; hand-made networks and other tools' networks stay and can be removed one by one. No more docker network prune.
+
 `pruneNetworks()` runs `docker network prune -f`, which removes **every** network with no
 *running* container attached. Networks that compose created for a stack do no harm when removed
 (compose creates them again on the next `up`). The networks that get hurt are the ones users

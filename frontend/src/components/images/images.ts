@@ -13,6 +13,8 @@ export interface ImageInfo {
     id: string;
     /** repo:tag names; empty for a dangling image */
     tags: string[];
+    /** Its repository is pinned: "Remove all unused" and the cleanup job keep it */
+    pinned?: boolean;
     repository: string;
     sizeBytes: number;
     /** ISO time */

@@ -22,6 +22,22 @@ const check = (n, ok, x) => { console.log((ok ? "ok   " : "FAIL ") + n + (ok ? "
   check("stack link", await rows().filter({ hasText: "mariadb" }).locator("a[href='/compose/nextcloud']").count() === 1, null);
   check("stopped user: hollow dot", await rows().filter({ hasText: "paperless" }).locator(".image-users__dot--running").count() === 0, null);
   check("non-compose container by name", (await rows().filter({ hasText: "portainer-ce" }).innerText()).includes("portainer"), null);
+  // A container removed between "ps" and "inspect" (10.2): the others still count
+  const W = process.env.E2E_WORK;
+  fs.writeFileSync(W + "/ps-gone", "");
+  await p.reload(); await p.waitForSelector(".images-table tbody tr"); await p.waitForTimeout(400);
+  check("vanished container: users still known", await rows().filter({ hasText: "mariadb" }).locator("a[href='/compose/nextcloud']").count() === 1 && await p.locator(".images-users-unknown").count() === 0);
+  fs.unlinkSync(W + "/ps-gone");
+  // Containers can't be read at all: no image counts as unused
+  fs.writeFileSync(W + "/ps-broken", "");
+  await p.reload(); await p.waitForSelector(".images-table tbody tr"); await p.waitForTimeout(400);
+  check("unreadable containers: hint shown", (await p.locator(".images-users-unknown").innerText().catch(() => "")).includes("can't tell which images are in use"));
+  await p.click("button:has-text('Clean up')"); await p.waitForTimeout(200);
+  const allUnused = p.locator(".dropdown-item:has-text('Remove all unused')");
+  check("unreadable containers: cleanup off", (await allUnused.getAttribute("class") ?? "").includes("disabled") && (await allUnused.innerText()).includes("0 B"), await allUnused.innerText());
+  await p.keyboard.press("Escape");
+  fs.unlinkSync(W + "/ps-broken");
+  await p.reload(); await p.waitForSelector(".images-table tbody tr"); await p.waitForTimeout(400);
   // A repository with several versions: one row, closed while nothing needs attention
   const group = p.locator(".images-group", { hasText: "nextcloud" });
   const gText = (await group.innerText()).replace(/\s+/g, " ");
@@ -122,6 +138,19 @@ const check = (n, ok, x) => { console.log((ok ? "ok   " : "FAIL ") + n + (ok ? "
   await p.waitForSelector("dd[title*='reproducible']", { timeout: 10000 }).catch(() => {});
   const dText = (await p.locator("body").innerText()).replace(/\s+/g, " ");
   check("image page: zero creation time unknown", !/\d{3,} y ago|years ago/.test(dText) && await p.locator("dd[title*='reproducible']").count() === 1, dText.slice(0, 400));
+  // "Remove all unused" keeps pinned images (10.1): cosign is one of Kontama's own
+  fs.appendFileSync(IMAGES, '{"ID":"sha256:old9","Repository":"example/old","Tag":"1.0","Size":"50MB","CreatedAt":"2024-01-01 00:00:00 +0000 UTC"}\n');
+  await p.goto("http://localhost:5001/images"); await p.waitForSelector(".images-table tbody tr"); await p.waitForTimeout(400);
+  await p.click("button:has-text('Clean up')");
+  await p.click(".dropdown-item:has-text('Remove all unused')");
+  const am = await p.locator(".modal").innerText();
+  check("remove all unused: lists the unpinned one, not cosign", am.includes("example/old") && !am.includes("cosign"), am);
+  await p.click(".modal .btn-danger");
+  await p.waitForSelector(".Vue-Toastification__toast:has-text(\"Removed unused\")", { timeout: 8000 });
+  await p.waitForTimeout(800);
+  const left = fs.readFileSync(IMAGES, "utf-8");
+  check("remove all unused: cosign still there, the other gone", left.includes("sha256:zero1") && !left.includes("sha256:old9"), left);
+  check("remove all unused: used images stay", left.includes("sha256:aaa1") && left.includes("sha256:hhh8"), left);
   fs.writeFileSync(IMAGES, imagesBefore);
   await p.goto("http://localhost:5001/images");
   // phone

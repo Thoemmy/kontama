@@ -12,8 +12,8 @@
  *   GET /api/volume-files/download/<ticket>?endpoint=<agent>   (a file, or a folder as .tar.gz)
  *   PUT /api/volume-files/upload/<ticket>?endpoint=<agent>&name=<file>
  *
- * A ticket names one volume (and backup or path), lasts a few minutes, and
- * an upload ticket works once. With an endpoint, the Kontama the
+ * A ticket names one volume (and backup or path), lasts a few minutes and
+ * works once, so a link copied from history or a log is useless. With an endpoint, the Kontama the
  * browser talks to relays the request to that agent, so the browser never
  * needs to reach an agent itself.
  */
@@ -74,7 +74,7 @@ export function createTicket(kind: Ticket["kind"], volume: string, id?: string, 
 }
 
 /**
- * A valid ticket of that kind; an upload ticket is used up
+ * A valid ticket of that kind; every ticket works once
  * @param key Ticket
  * @param kind Kind
  * @returns Ticket, or undefined
@@ -84,9 +84,7 @@ function useTicket(key: string, kind: Ticket["kind"]): Ticket | undefined {
     if (!ticket || ticket.kind !== kind || ticket.expires < Date.now()) {
         return undefined;
     }
-    if (kind === "upload" || kind === "fileUpload") {
-        tickets.delete(key);
-    }
+    tickets.delete(key);
     return ticket;
 }
 
@@ -110,6 +108,10 @@ function fail(res: Response, status: number, msg: string) {
     if (!res.headersSent) {
         res.status(status).json({ ok: false,
             msg });
+    } else {
+        // Half of the file is out already: break the connection, so the
+        // browser marks the download as failed instead of waiting
+        res.destroy();
     }
 }
 

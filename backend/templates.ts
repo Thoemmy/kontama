@@ -813,14 +813,19 @@ function containerCompose(t: RawTemplate, service: string, ports: Record<string,
 }
 
 /**
- * A .env line, quoted when needed
+ * A .env line, quoted when needed. Compose reads double-quoted values with
+ * \\, \" and $$ as escapes, so a typed "Pa$sw0rd" stays as typed instead
+ * of being interpolated.
  * @param name Name
  * @param value Value
  * @returns Line
  */
 function envLine(name: string, value: string): string {
     const clean = value.replace(/\r?\n/g, " ");
-    return /^[\w./:@%+,-]*$/.test(clean) ? `${name}=${clean}` : `${name}="${clean.replace(/\\/g, "\\\\").replace(/"/g, "\\\"")}"`;
+    if (/^[\w./:@%+,-]*$/.test(clean)) {
+        return `${name}=${clean}`;
+    }
+    return `${name}="${clean.replace(/\\/g, "\\\\").replace(/"/g, "\\\"").replace(/\$/g, "$$$$")}"`;
 }
 
 export interface BuildInput {
