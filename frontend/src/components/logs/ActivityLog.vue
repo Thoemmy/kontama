@@ -40,7 +40,7 @@
                 <DkButton size="sm" variant="outline-neutral" @click="clearFilters">{{ $t("clearFilters") }}</DkButton>
             </DkEmptyState>
             <DkEmptyState v-else-if="entries.length === 0" class="logs-empty" icon="list" :title="$t('activityEmptyTitle')" :text="$t('activityEmptyText')" />
-            <div v-else class="logs-table" :class="{ 'logs-table--host': showHost }" role="table" :aria-label="$t('activityLog')">
+            <div v-else class="logs-table" :class="{ 'logs-table--host': showHost, 'logs-table--compact': density === 'compact' }" role="table" :aria-label="$t('activityLog')">
                 <div class="logs-table__head" role="row">
                     <span role="columnheader">{{ $t("activityColTime") }} <span v-if="zone" class="logs-table__zone">{{ zone }}</span></span>
                     <span role="columnheader">{{ $t("activityColEvent") }}</span>
@@ -106,6 +106,7 @@ import { computed, getCurrentInstance, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { useI18n } from "vue-i18n";
 import DkButton from "../ui/DkButton.vue";
+import { density } from "../ui/dataTable";
 import type { ActivityEntry } from "../dashboard/ActivityList.vue";
 import { actionWords, iconOf, kindOf, showsDetail, toneOf } from "../dashboard/activityText";
 import type { ActivityKind } from "../dashboard/activityText";

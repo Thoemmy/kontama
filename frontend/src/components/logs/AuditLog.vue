@@ -37,7 +37,7 @@
                 <DkButton size="sm" variant="outline-neutral" @click="clearFilters">{{ $t("clearFilters") }}</DkButton>
             </DkEmptyState>
             <DkEmptyState v-else-if="entries.length === 0" class="logs-empty" icon="key" :title="$t('auditEmptyTitle')" />
-            <div v-else class="logs-table logs-table--audit" :class="{ 'logs-table--host': showHost }" role="table" :aria-label="$t('auditLog')">
+            <div v-else class="logs-table logs-table--audit" :class="{ 'logs-table--host': showHost, 'logs-table--compact': density === 'compact' }" role="table" :aria-label="$t('auditLog')">
                 <div class="logs-table__head" role="row">
                     <span role="columnheader">{{ $t("activityColTime") }} <span v-if="zone" class="logs-table__zone">{{ zone }}</span></span>
                     <span role="columnheader">{{ $t("activityColEvent") }}</span>
@@ -122,6 +122,7 @@ import { computed, getCurrentInstance, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { useI18n } from "vue-i18n";
 import DkButton from "../ui/DkButton.vue";
+import { density } from "../ui/dataTable";
 import { dayGroups, localZone, pad, utcText } from "./logTime";
 
 type Category = "auth" | "settings" | "hosts" | "security" | "jobs" | "git" | "access" | "data";

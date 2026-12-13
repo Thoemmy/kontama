@@ -149,9 +149,11 @@
 }
 
 .logs-table__head {
+    min-height: 40px;
     padding-top: var(--dk-space-2);
     padding-bottom: var(--dk-space-2);
     border-bottom: 1px solid var(--dk-color-border);
+    background: var(--dk-color-surface-header);
     color: var(--dk-color-text-muted);
     font-size: var(--dk-font-size-xs);
     font-weight: 600;
@@ -217,6 +219,21 @@
 
     &--warning {
         border-left-color: var(--dk-color-warning);
+    }
+}
+
+// Compact rows, the setting all tables share (My profile, or a table's density menu)
+.logs-table--compact {
+    .logs-row {
+        min-height: 32px;
+        padding-top: 2px;
+        padding-bottom: 2px;
+    }
+
+    .logs-row__icon {
+        width: 20px;
+        height: 20px;
+        font-size: 0.62rem;
     }
 }
 

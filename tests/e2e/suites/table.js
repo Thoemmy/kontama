@@ -73,6 +73,12 @@ const check = (n, ok, x) => { console.log((ok ? "ok   " : "FAIL ") + n + (ok ? "
   await p.click(".dk-table__bulk-clear");
   check("selection cleared", await p.$(".dk-table__bulk") === null);
 
+  // The logs follow the same density
+  await p.goto("http://localhost:5001/logs/audit");
+  await p.waitForSelector(".audit-row", { timeout: 15000 });
+  const logH = await p.$eval(".audit-row", r => Math.round(r.getBoundingClientRect().height));
+  check("audit log rows compact too (two-line user cell)", logH < 40, logH);
+
   // Profile setting shares the same density
   await p.goto("http://localhost:5001/settings/account");
   await p.waitForSelector(".settings-density");
