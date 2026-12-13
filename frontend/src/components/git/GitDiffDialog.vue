@@ -1,7 +1,7 @@
 <template>
     <DkModal :model-value="true" :title="$t('gitChangesTitle')" size="lg" hide-footer @update:model-value="!$event && emit('close')">
         <p class="git-diff__intro">{{ $t("gitChangesIntro") }}</p>
-        <p v-if="loading" class="git-diff__empty">{{ $t("loading") }}</p>
+        <DkSkeleton v-if="loading" variant="lines" :rows="6" />
         <DkErrorState v-else-if="error" :message="error" />
         <p v-else-if="files.length === 0" class="git-diff__empty">{{ $t("gitNoChanges") }}</p>
         <template v-else>
@@ -17,6 +17,7 @@
 /**
  * What a sync would change: each file as on the host (before) against Git (after)
  */
+import DkSkeleton from "../ui/DkSkeleton.vue";
 import DkErrorState from "../ui/DkErrorState.vue";
 import { computed, getCurrentInstance, ref } from "vue";
 import { useI18n } from "vue-i18n";

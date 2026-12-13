@@ -23,7 +23,7 @@
             <template #actions>
                 <DkButton id="sig-rule-add" size="sm" variant="primary" icon="plus" :disabled="!status" @click="dialog = { rule: undefined }">{{ $t("sigRuleAdd") }}</DkButton>
             </template>
-            <p v-if="!status" class="sig-rules__empty">{{ $t("loading") }}</p>
+            <DkSkeleton v-if="!status" :rows="3" />
             <DkEmptyState v-else-if="status.rules.length === 0" compact class="sig-rules__empty" :title="$t('sigRulesEmptyTitle')" :text="$t('sigRulesEmptyText')" />
             <ul v-else class="sig-rules">
                 <li v-for="rule in status.rules" :key="rule.id" class="sig-rules__item sig-rule" :data-rule="rule.pattern">
@@ -71,6 +71,7 @@
  * the trust rules (who must have signed which images), the cosign image,
  * and check all now.
  */
+import DkSkeleton from "../ui/DkSkeleton.vue";
 import DkEmptyState from "../ui/DkEmptyState.vue";
 import { computed, getCurrentInstance, onBeforeUnmount, ref, watch } from "vue";
 import { useRoute } from "vue-router";

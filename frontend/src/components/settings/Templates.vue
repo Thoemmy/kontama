@@ -1,6 +1,6 @@
 <template>
     <SettingsCard :title="$t('catalogListTitle')" :description="$t('catalogListDesc')" flush>
-        <p v-if="!loaded" class="catalogs__empty">{{ $t("loading") }}</p>
+        <DkSkeleton v-if="!loaded" :rows="2" />
         <ul v-else class="catalogs">
             <li v-for="item in catalogs" :key="item.url" class="catalogs__item catalog-list__item" :data-catalog="item.url">
                 <span class="catalogs__text">
@@ -33,6 +33,7 @@
  * Settings → Template catalogs: the Portainer or Arcane catalogs the
  * templates page can show, which one it shows, and adding or removing one.
  */
+import DkSkeleton from "../ui/DkSkeleton.vue";
 import { getCurrentInstance, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import DkButton from "../ui/DkButton.vue";
@@ -134,12 +135,6 @@ function add() {
     margin: 0;
     padding: 0;
     list-style: none;
-}
-
-.catalogs__empty {
-    margin: 0;
-    padding: var(--dk-space-4);
-    color: var(--dk-color-text-muted);
 }
 
 .catalogs__item {

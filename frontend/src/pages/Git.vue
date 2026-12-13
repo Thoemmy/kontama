@@ -11,7 +11,7 @@
 
         <p v-if="!inSettings" class="git-page__intro">{{ $t("gitIntro") }}</p>
 
-        <p v-if="loading && repos.length === 0" class="dk-panel dk-panel__empty">{{ $t("loading") }}</p>
+        <DkSkeleton v-if="loading && repos.length === 0" class="dk-panel" variant="lines" :rows="3" />
         <p v-else-if="error" class="dk-panel dk-panel__empty">{{ error }}</p>
         <div v-else-if="repos.length === 0" class="dk-panel git-empty">
             <font-awesome-icon icon="code-branch" class="git-empty__icon" aria-hidden="true" />
@@ -74,6 +74,7 @@
  * Git repositories of a host, and the stacks loaded from each. Add a
  * repository, check it for new commits now, create stacks from its folders.
  */
+import DkSkeleton from "../components/ui/DkSkeleton.vue";
 import { computed, getCurrentInstance, onBeforeUnmount, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRoute } from "vue-router";

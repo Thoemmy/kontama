@@ -22,7 +22,7 @@
             </div>
         </div>
 
-        <p v-if="loading" class="template-loading">{{ $t("loading") }}</p>
+        <DkSkeleton v-if="loading" variant="lines" :rows="4" />
         <p v-else-if="error" class="template-error" role="alert">{{ error }}</p>
         <form v-else-if="detail" class="template-form" @submit.prevent="openInEditor">
             <ul v-if="detail.warnings.length > 0" class="template-warnings" role="note">
@@ -92,6 +92,7 @@
  * template's variables (secrets generated), then the editor to review
  * and deploy.
  */
+import DkSkeleton from "../ui/DkSkeleton.vue";
 import { computed, getCurrentInstance, reactive, ref } from "vue";
 import { useRouter } from "vue-router";
 import { useI18n } from "vue-i18n";
@@ -249,13 +250,8 @@ function openInEditor() {
     font-family: var(--dk-font-mono);
 }
 
-.template-loading,
 .template-error {
     margin: 0;
-    color: var(--dk-color-text-muted);
-}
-
-.template-error {
     color: var(--dk-color-danger, #dc3545);
 }
 

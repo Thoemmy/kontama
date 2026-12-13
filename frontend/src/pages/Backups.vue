@@ -51,7 +51,7 @@
             </template>
 
             <template v-else>
-                <p v-if="loading && groups.length === 0 && !loaded" class="dk-panel__empty">{{ $t("loading") }}</p>
+                <DkSkeleton v-if="loading && groups.length === 0 && !loaded" :rows="4" />
                 <DkEmptyState v-else-if="backups.length === 0" class="dk-panel__state" icon="box-archive" :title="$t('noBackupsTitle')" :text="$t('noBackupsText')">
                     <DkButton to="/volumes" size="sm" variant="outline-neutral" icon="hard-drive">{{ $t("volumes") }}</DkButton>
                 </DkEmptyState>
@@ -135,6 +135,7 @@
  * space backups use on each host's disk; a filter shows volumes that have no
  * backup at all.
  */
+import DkSkeleton from "../components/ui/DkSkeleton.vue";
 import DkEmptyState from "../components/ui/DkEmptyState.vue";
 import DkPageHeader from "../components/ui/DkPageHeader.vue";
 import { computed, getCurrentInstance, onMounted, ref, watch } from "vue";

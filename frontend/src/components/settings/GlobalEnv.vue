@@ -1,7 +1,7 @@
 <template>
     <SettingsCard :title="$t('GlobalEnv')" :description="$t('globalEnvCardDesc')">
         <form class="global-env" autocomplete="off" @submit.prevent="saveGeneral">
-            <p v-if="!settingsLoaded" class="global-env__loading">{{ $t("loading") }}</p>
+            <DkSkeleton v-if="!settingsLoaded" variant="lines" :rows="4" />
             <div v-else class="editor-box edit-mode global-env__editor">
                 <code-mirror
                     ref="editor"
@@ -23,6 +23,7 @@
 </template>
 
 <script>
+import DkSkeleton from "../ui/DkSkeleton.vue";
 import { SETTINGS_CONTEXT } from "./context";
 import SettingsCard from "./SettingsCard.vue";
 import DkButton from "../ui/DkButton.vue";
@@ -35,6 +36,7 @@ import { ref } from "vue";
 export default {
     name: "GlobalEnv",
     components: {
+        DkSkeleton,
         CodeMirror,
         SettingsCard,
         DkButton,
@@ -90,11 +92,6 @@ export default {
 <style scoped lang="scss">
 .global-env {
     padding: var(--dk-space-4) 0;
-}
-
-.global-env__loading {
-    margin: 0;
-    color: var(--dk-color-text-muted);
 }
 
 .global-env__editor {

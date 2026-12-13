@@ -351,15 +351,6 @@
     }
 }
 
-// Loading line; the empty states themselves are DkEmptyState
-p.logs-empty {
-    margin: 0;
-    padding: 2.5rem var(--dk-space-4);
-    color: var(--dk-color-text-muted);
-    font-size: var(--dk-font-size-sm);
-    text-align: center;
-}
-
 .logs-end {
     margin: 0;
     padding: var(--dk-space-3) var(--dk-space-4);

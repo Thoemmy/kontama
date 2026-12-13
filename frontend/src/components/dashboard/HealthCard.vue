@@ -51,7 +51,7 @@
             <font-awesome-icon icon="check-circle" aria-hidden="true" />
             {{ $t("healthNothing") }}
         </p>
-        <p v-else class="health__empty health__empty--loading">{{ $t("loading") }}</p>
+        <DkSkeleton v-else :rows="3" />
 
         <p class="health__rules">{{ $t("healthRules", [ thresholds.restarts, Math.round(thresholds.memory * 100) ]) }}</p>
     </DashPanel>
@@ -64,6 +64,7 @@
  * from each online host's containerHealth. Fixed thresholds, set on the
  * host; only shown here, no notifications.
  */
+import DkSkeleton from "../ui/DkSkeleton.vue";
 import { computed, getCurrentInstance, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import DashPanel from "./DashPanel.vue";

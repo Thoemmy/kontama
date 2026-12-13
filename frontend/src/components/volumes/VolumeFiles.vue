@@ -30,7 +30,7 @@
                     <div class="volume-files__bar"><span :style="{ width: uploading.percent + '%' }" /></div>
                 </div>
 
-                <p v-if="!folders[''] || (folders[''].loading && !folders[''].entries)" class="dk-panel__empty">{{ $t("loading") }}</p>
+                <DkSkeleton v-if="!folders[''] || (folders[''].loading && !folders[''].entries)" :rows="4" />
                 <DkErrorState v-else-if="folders[''].error" class="dk-panel__state" :message="folders[''].error" retry @retry="loadFolder('')" />
                 <p v-else-if="folders[''].entries?.length === 0" class="dk-panel__empty">{{ $t("volumeEmpty") }}</p>
                 <ul v-else class="vf-tree" role="tree" :aria-label="$t('volumeFiles')">
@@ -94,7 +94,7 @@
                             </template>
                         </span>
                     </header>
-                    <p v-if="editor.loading" class="dk-panel__empty">{{ $t("loading") }}</p>
+                    <DkSkeleton v-if="editor.loading" variant="lines" :rows="6" />
                     <p v-else-if="editor.error" class="dk-panel__empty">{{ editor.error }}</p>
                     <div v-else-if="editor.info && (editor.info.binary || editor.info.tooLarge)" class="dk-panel__empty volume-files__nopreview">
                         <p>{{ $t(editor.info.binary ? "fileIsBinary" : "fileTooLargeToEdit") }}</p>
@@ -141,6 +141,7 @@
  * into the chosen folder; an editor for text files. Everything runs on the
  * volume's host through a helper container (backend/volume-files.ts).
  */
+import DkSkeleton from "../ui/DkSkeleton.vue";
 import DkErrorState from "../ui/DkErrorState.vue";
 import { computed, getCurrentInstance, nextTick, reactive, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";

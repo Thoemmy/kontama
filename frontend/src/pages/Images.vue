@@ -34,7 +34,7 @@
             <p v-if="usersUnknown" class="images-users-unknown" role="status">
                 <font-awesome-icon icon="triangle-exclamation" aria-hidden="true" /> {{ $t("imageUsersUnknown") }}
             </p>
-            <p v-if="loading && images.length === 0" class="dk-panel__empty">{{ $t("loading") }}</p>
+            <DkSkeleton v-if="loading && images.length === 0" :rows="6" />
             <DkErrorState v-else-if="error" class="dk-panel__state" :title="$t('imagesLoadFailed')" :message="error" retry @retry="load" />
             <DkEmptyState v-else-if="images.length === 0" class="dk-panel__state" icon="cubes" :title="$t('noImagesTitle')" :text="$t('noImagesText')" />
             <DkEmptyState v-else-if="shown.length === 0" compact class="dk-panel__state" :title="$t('noMatchTitle')" :text="$t('noMatchText')">
@@ -295,6 +295,7 @@
  * newer one is out. Versions of one repository are grouped. Each row has
  * the same actions: Update when there is one, the rest in its ⋯ menu.
  */
+import DkSkeleton from "../components/ui/DkSkeleton.vue";
 import DkEmptyState from "../components/ui/DkEmptyState.vue";
 import DkErrorState from "../components/ui/DkErrorState.vue";
 import DkPageHeader from "../components/ui/DkPageHeader.vue";

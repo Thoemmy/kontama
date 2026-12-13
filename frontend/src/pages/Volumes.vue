@@ -23,7 +23,7 @@
                 <DkButton v-if="$root.can('editor')" size="sm" variant="outline-neutral" icon="plus" @click="openCreate">{{ $t("createVolume") }}</DkButton>
             </header>
 
-            <p v-if="loading && volumes.length === 0" class="dk-panel__empty">{{ $t("loading") }}</p>
+            <DkSkeleton v-if="loading && volumes.length === 0" :rows="5" />
             <DkErrorState v-else-if="error" class="dk-panel__state" :title="$t('volumesLoadFailed')" :message="error" retry @retry="load(true)" />
             <DkEmptyState v-else-if="volumes.length === 0" class="dk-panel__state" icon="hard-drive" :title="$t('noVolumesTitle')" :text="$t('noVolumesText')" />
             <DkEmptyState v-else-if="shown.length === 0" compact class="dk-panel__state" :title="$t('noMatchTitle')" :text="$t('noMatchText')">
@@ -197,6 +197,7 @@
  * that mount them, their backups; creating, backing up and deleting
  * volumes. Below, the host folders containers mount.
  */
+import DkSkeleton from "../components/ui/DkSkeleton.vue";
 import DkEmptyState from "../components/ui/DkEmptyState.vue";
 import DkErrorState from "../components/ui/DkErrorState.vue";
 import DkPageHeader from "../components/ui/DkPageHeader.vue";

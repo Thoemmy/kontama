@@ -18,7 +18,7 @@
             </div>
         </header>
 
-        <p v-if="!details.loaded" class="dk-panel__empty">{{ $t("loading") }}</p>
+        <DkSkeleton v-if="!details.loaded" :rows="3" />
         <p v-else-if="!hasData" class="dk-panel__empty">
             <template v-if="range !== '1h'">{{ $t("noStatsForRange") }}</template>
             <template v-else>{{ ctx.active ? $t("noSamplesYet", [ details.interval ]) : $t("noSamplesStopped") }}</template>
@@ -84,6 +84,7 @@
  * ranges show 5-minute or hourly averages; their peaks come from every
  * sample.
  */
+import DkSkeleton from "../ui/DkSkeleton.vue";
 import { computed, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import ResourceChart from "./ResourceChart.vue";

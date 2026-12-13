@@ -1,6 +1,6 @@
 <template>
     <SettingsCard :title="$t('ssoTitle')" :description="$t('ssoDesc')">
-        <p v-if="!loaded" class="sso__muted">{{ $t("loading") }}</p>
+        <DkSkeleton v-if="!loaded" variant="lines" :rows="3" />
         <form v-else id="sso-form" class="sso" @submit.prevent="save">
             <SettingsRow v-slot="{ labelId, hintId }" :label="$t('ssoEnable')" :hint="$t('ssoEnableHint')">
                 <DkSwitch id="sso-enabled" v-model="form.enabled" :labelledby="labelId" :describedby="hintId" />
@@ -76,6 +76,7 @@
  * register there, which claim becomes the username, and the role of accounts
  * made on first sign-in. The client secret is never sent back to the page.
  */
+import DkSkeleton from "../ui/DkSkeleton.vue";
 import { getCurrentInstance, onMounted, reactive, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import SettingsCard from "./SettingsCard.vue";

@@ -30,6 +30,7 @@ declare module 'vue' {
     DkMenuItem: typeof import('./src/components/ui/DkMenuItem.vue')['default']
     DkModal: typeof import('./src/components/ui/DkModal.vue')['default']
     DkPageHeader: typeof import('./src/components/ui/DkPageHeader.vue')['default']
+    DkSkeleton: typeof import('./src/components/ui/DkSkeleton.vue')['default']
     DkStatus: typeof import('./src/components/ui/DkStatus.vue')['default']
     DkSwitch: typeof import('./src/components/ui/DkSwitch.vue')['default']
     DockerRunCard: typeof import('./src/components/dashboard/DockerRunCard.vue')['default']

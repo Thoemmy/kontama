@@ -28,7 +28,7 @@
         </header>
 
         <p v-if="error" class="dk-panel dk-panel__empty">{{ error }}</p>
-        <p v-else-if="!image" class="dk-panel dk-panel__empty">{{ $t("loading") }}</p>
+        <DkSkeleton v-else-if="!image" class="dk-panel" variant="lines" :rows="4" />
         <template v-else>
             <PageTabs v-model="tab" :tabs="tabs" id-prefix="image" :aria-label="$t('imageSections')" />
 
@@ -462,7 +462,7 @@
                     <router-link :to="{ path: '/security', query: endpoint ? { host: endpoint } : {} }" class="image-page__link image-scan__link">{{ $t("securityOpen") }}</router-link>
                     <DkButton v-if="$root.can('editor')" id="image-scan" size="sm" variant="outline-neutral" icon="shield-halved" :loading="scanning" :disabled="scanning" @click="scanNow">{{ $t("scanAgain") }}</DkButton>
                 </div>
-                <p v-if="!fullScan" class="dk-panel__empty">{{ $t("loading") }}</p>
+                <DkSkeleton v-if="!fullScan" :rows="4" />
                 <ScanFindings v-else v-model:layer="layerFilter" :scan="fullScan" :layers="numberedLayers" fill @open-layer="openLayer" />
             </section>
 
@@ -471,7 +471,7 @@
                     <span class="image-scan__meta">{{ $t("imageSbomHint") }}</span>
                     <SbomMenu :endpoint="endpoint" :image-id="image.id" />
                 </div>
-                <p v-if="!fullScan" class="dk-panel__empty">{{ $t("loading") }}</p>
+                <DkSkeleton v-if="!fullScan" :rows="4" />
                 <ScanPackages v-else :endpoint="endpoint" :image-id="image.id" :count="fullScan.packages" :scanned-at="fullScan.scannedAt" fill />
             </section>
         </template>
@@ -502,6 +502,7 @@
  * layers (docker image history), and, once scanned, vulnerabilities and
  * packages with the SBOM download.
  */
+import DkSkeleton from "../components/ui/DkSkeleton.vue";
 import { handleBlocked } from "../components/enforcement/enforcement";
 import { computed, getCurrentInstance, nextTick, onBeforeUnmount, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";

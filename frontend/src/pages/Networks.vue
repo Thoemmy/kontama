@@ -19,7 +19,7 @@
                 <DkButton v-if="$root.can('editor')" size="sm" variant="outline-neutral" icon="plus" @click="openCreate">{{ $t("createNetwork") }}</DkButton>
             </header>
 
-            <p v-if="loading && networks.length === 0" class="dk-panel__empty">{{ $t("loading") }}</p>
+            <DkSkeleton v-if="loading && networks.length === 0" :rows="5" />
             <DkErrorState v-else-if="error" class="dk-panel__state" :title="$t('networksLoadFailed')" :message="error" retry @retry="load" />
             <DkEmptyState v-else-if="shown.length === 0" compact class="dk-panel__state" :title="$t('noMatchTitle')" :text="$t('noMatchText')">
                 <DkButton size="sm" variant="outline-neutral" @click="clearFilters">{{ $t("clearFilters") }}</DkButton>
@@ -133,6 +133,7 @@
  * The networks of a host: driver, subnet, whether running containers use
  * them and which; creating, removing and pruning networks.
  */
+import DkSkeleton from "../components/ui/DkSkeleton.vue";
 import DkEmptyState from "../components/ui/DkEmptyState.vue";
 import DkErrorState from "../components/ui/DkErrorState.vue";
 import DkPageHeader from "../components/ui/DkPageHeader.vue";

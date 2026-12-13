@@ -35,7 +35,7 @@
                 </div>
             </div>
 
-            <p v-if="loading && entries.length === 0" class="logs-empty">{{ $t("loading") }}</p>
+            <DkSkeleton v-if="loading && entries.length === 0" :rows="6" />
             <DkEmptyState v-else-if="entries.length === 0 && filtered" compact class="logs-empty" :title="$t('noMatchTitle')" :text="$t('activityNoMatch')">
                 <DkButton size="sm" variant="outline-neutral" @click="clearFilters">{{ $t("clearFilters") }}</DkButton>
             </DkEmptyState>
@@ -100,6 +100,7 @@
  * host) and "load more". The filters are kept in the address, so other pages
  * can link to a stack's log.
  */
+import DkSkeleton from "../ui/DkSkeleton.vue";
 import DkEmptyState from "../ui/DkEmptyState.vue";
 import { computed, getCurrentInstance, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";

@@ -33,7 +33,7 @@
                 </div>
             </div>
 
-            <p v-if="loading && lines.length === 0" class="logs-empty">{{ $t("loading") }}</p>
+            <DkSkeleton v-if="loading && lines.length === 0" variant="lines" :rows="8" />
             <DkEmptyState v-else-if="lines.length === 0 && filtered" compact class="logs-empty" :title="$t('noMatchTitle')" :text="$t('activityNoMatch')">
                 <DkButton size="sm" variant="outline-neutral" @click="clearFilters">{{ $t("clearFilters") }}</DkButton>
             </DkEmptyState>
@@ -69,6 +69,7 @@
  * memory): newest first, live while "Live" is on, filtered by the lowest
  * level, module and text (kept in the address), and downloadable as text.
  */
+import DkSkeleton from "../ui/DkSkeleton.vue";
 import DkEmptyState from "../ui/DkEmptyState.vue";
 import { computed, getCurrentInstance, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";

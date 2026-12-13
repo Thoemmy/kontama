@@ -7,7 +7,7 @@
                 <DkButton size="sm" variant="outline-neutral" icon="rotate" class="ms-auto" :title="$t('refresh')" :aria-label="$t('refresh')" @click="reload" />
             </header>
 
-            <p v-if="!folders[''] || folders[''].loading && !folders[''].entries" class="dk-panel__empty">{{ $t("loading") }}</p>
+            <DkSkeleton v-if="!folders[''] || folders[''].loading && !folders[''].entries" :rows="4" />
             <DkErrorState v-else-if="folders[''].error" class="dk-panel__state" :message="folders[''].error" retry @retry="load('')" />
             <ul v-else class="file-tree">
                 <FileRow
@@ -121,6 +121,7 @@
  * time, with what the compose file mounts or uses, leftovers it no longer
  * uses (which can be deleted), and the host folders mounted from elsewhere.
  */
+import DkSkeleton from "../ui/DkSkeleton.vue";
 import DkErrorState from "../ui/DkErrorState.vue";
 import { computed, getCurrentInstance, reactive, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";

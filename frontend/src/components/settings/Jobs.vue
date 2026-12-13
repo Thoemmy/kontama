@@ -6,7 +6,7 @@
             <template #actions>
                 <DkButton id="job-add" size="sm" variant="primary" icon="plus" @click="dialog = { job: undefined }">{{ $t("jobAdd") }}</DkButton>
             </template>
-            <p v-if="!loaded" class="jobs__empty">{{ $t("loading") }}</p>
+            <DkSkeleton v-if="!loaded" :rows="3" />
             <DkErrorState v-else-if="error" :message="error" retry @retry="load" />
             <DkEmptyState v-else-if="jobs.length === 0" compact class="jobs__empty" :title="$t('jobsEmptyTitle')" :text="$t('jobsEmptyText')" />
             <ul v-else class="jobs">
@@ -71,6 +71,7 @@
  * unused images and updating stacks, daily or weekly, per host (?host=).
  * Also the images the cleanup never removes.
  */
+import DkSkeleton from "../ui/DkSkeleton.vue";
 import DkEmptyState from "../ui/DkEmptyState.vue";
 import DkErrorState from "../ui/DkErrorState.vue";
 import { computed, getCurrentInstance, onBeforeUnmount, ref, watch } from "vue";

@@ -23,7 +23,7 @@
         </DkPageHeader>
 
         <DkErrorState v-if="error" class="dk-panel" :title="$t('securityLoadFailed')" :message="error" retry @retry="load" />
-        <p v-else-if="!overview" class="dk-panel dk-panel__empty">{{ $t("loading") }}</p>
+        <DkSkeleton v-else-if="!overview" class="dk-panel" variant="lines" :rows="4" />
 
         <!-- Scans off: nothing to show -->
         <DkEmptyState v-else-if="!overview.enabled" class="dk-panel security-empty" icon="shield-halved" :title="$t('securityOffTitle')" :text="$t('securityOffText')">
@@ -264,7 +264,7 @@
                     </div>
                 </header>
                 <p v-if="!pkgQuery.trim()" class="dk-panel__empty">{{ $t("sbomSearchEmpty") }}</p>
-                <p v-else-if="pkgSearching && pkgResults.length === 0" class="dk-panel__empty">{{ $t("loading") }}</p>
+                <DkSkeleton v-else-if="pkgSearching && pkgResults.length === 0" :rows="4" />
                 <p v-else-if="pkgResults.length === 0" class="dk-panel__empty">{{ $t("sbomNoMatch") }}</p>
                 <template v-else>
                     <p class="security-count">
@@ -321,6 +321,7 @@
  * first: severity, known exploitation (CISA KEV), the likelihood of it
  * (FIRST EPSS) and whether a running container uses the image.
  */
+import DkSkeleton from "../components/ui/DkSkeleton.vue";
 import DkEmptyState from "../components/ui/DkEmptyState.vue";
 import DkErrorState from "../components/ui/DkErrorState.vue";
 import DkPageHeader from "../components/ui/DkPageHeader.vue";

@@ -29,7 +29,7 @@
                 <DkButton size="sm" variant="outline-neutral" icon="rotate" class="ms-auto" :disabled="loading" :title="$t('reloadCatalog')" :aria-label="$t('reloadCatalog')" @click="load(true)" />
             </header>
 
-            <p v-if="loading && !catalog" class="dk-panel__empty">{{ $t("loadingTemplates") }}</p>
+            <DkSkeleton v-if="loading && !catalog" :rows="4" :label="$t('loadingTemplates')" />
             <DkErrorState v-else-if="error && !catalog" class="dk-panel__state templates-error" :title="$t('templatesLoadFailed')" :message="error" retry @retry="load(true)">
                 <DkButton size="sm" variant="outline-neutral" to="/settings/templates">{{ $t("manageCatalogs") }}</DkButton>
                 <DkButton v-if="active !== DEFAULT_CATALOG" size="sm" variant="outline-neutral" :disabled="switching" @click="active = DEFAULT_CATALOG; switchCatalog()">{{ $t("useDefaultCatalog") }}</DkButton>
@@ -68,6 +68,7 @@
  * App templates from a catalog in the Portainer format: filter by group,
  * search, pick one, fill in the short form, review it in the editor.
  */
+import DkSkeleton from "../components/ui/DkSkeleton.vue";
 import DkEmptyState from "../components/ui/DkEmptyState.vue";
 import DkErrorState from "../components/ui/DkErrorState.vue";
 import DkPageHeader from "../components/ui/DkPageHeader.vue";
