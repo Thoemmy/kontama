@@ -1684,5 +1684,12 @@
     "audit_sso_login_failed": "Single sign-on failed",
     "audit_sso_user_created": "Account made on first single sign-on",
     "audit_sso_settings": "Single sign-on settings changed",
-    "enforceAnywayAdminOnly": "Only an admin can go ahead anyway."
+    "enforceAnywayAdminOnly": "Only an admin can go ahead anyway.",
+    "navOperate": "Operate",
+    "navResources": "Resources",
+    "navGovernance": "Governance",
+    "navAdministration": "Administration",
+    "navCollapse": "Collapse sidebar",
+    "navExpand": "Expand sidebar",
+    "navStackProblems": "{0} stacks stopped or degraded"
 }

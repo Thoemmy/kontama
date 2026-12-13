@@ -168,7 +168,7 @@ export default {
                     ...(settingsPage ? [{ label: this.$t(settingsPage.title) }] : []),
                 ];
             }
-            return [{ label: this.$t("home") }];
+            return [{ label: this.$t("overview") }];
         },
 
         hasNewVersion() {

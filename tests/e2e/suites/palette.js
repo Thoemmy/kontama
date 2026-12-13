@@ -126,7 +126,7 @@ const check = (name, ok, extra = "") => {
     check("sidebar stopped chip", exited === "paperless", exited);
     check("host group heading", /this host/i.test(await p.locator(".host-group__head").first().innerText()));
     await p.goto(BASE + "/"); await p.waitForTimeout(1000);
-    check("breadcrumb on home", (await p.locator(".topbar__crumbs").innerText()).trim() === "Home");
+    check("breadcrumb on home", (await p.locator(".topbar__crumbs").innerText()).trim() === "Overview");
     await p.goto(BASE + "/compose/nextcloud"); await p.waitForTimeout(1200);
     check("breadcrumb on stack", (await p.locator(".topbar__crumbs li").allInnerTexts()).join("/") === "Stacks/nextcloud");
     check("rail Stacks active on stack page", await p.locator(".rail__item.active").count() === 1 && (await p.locator(".rail__item.active").getAttribute("aria-label")) === "Stacks");

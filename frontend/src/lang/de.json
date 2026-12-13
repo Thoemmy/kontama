@@ -1684,5 +1684,12 @@
     "audit_sso_login_failed": "Single Sign-on fehlgeschlagen",
     "audit_sso_user_created": "Konto bei der ersten Anmeldung per Single Sign-on angelegt",
     "audit_sso_settings": "Single-Sign-on-Einstellungen geändert",
-    "enforceAnywayAdminOnly": "Nur ein Admin kann trotzdem fortfahren."
+    "enforceAnywayAdminOnly": "Nur ein Admin kann trotzdem fortfahren.",
+    "navOperate": "Betrieb",
+    "navResources": "Ressourcen",
+    "navGovernance": "Kontrolle",
+    "navAdministration": "Administration",
+    "navCollapse": "Seitenleiste einklappen",
+    "navExpand": "Seitenleiste ausklappen",
+    "navStackProblems": "{0} Stacks gestoppt oder eingeschränkt"
 }
