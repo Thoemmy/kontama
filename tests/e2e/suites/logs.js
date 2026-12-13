@@ -18,7 +18,9 @@ const SECRET = "Sup3rSecret!x9";
   p.on("console", m => m.type() === "error" && (m.location().url ?? "").startsWith(BASE) && errors.push(`${m.text()} ${m.location().url}`));
 
   // A failed sign-in, from another browser
-  const other = await b.newContext({ userAgent: "AuditTestBrowser/1.0" });
+  // Behind one trusted proxy (KONTAMA_TRUST_PROXY=1 in run.sh): the proxy's
+  // entry on the right counts, not the one the client made up on the left (1.3)
+  const other = await b.newContext({ userAgent: "AuditTestBrowser/1.0", extraHTTPHeaders: { "X-Forwarded-For": "6.6.6.6, 203.0.113.9" } });
   const o = await other.newPage();
   await o.goto(BASE + "/");
   await o.fill("#floatingInput", "admin"); await o.fill("#floatingPassword", "wrong-password-1"); await o.click("button[type=submit]");
@@ -35,6 +37,7 @@ const SECRET = "Sup3rSecret!x9";
   let r = await main("auditPage", { category: "auth" });
   const failed = (r.entries ?? []).find(e => e.action === "login_failed");
   check("failed sign-in recorded, with user, address and browser", failed && failed.username === "admin" && failed.result === "failed" && !!failed.ip && /AuditTestBrowser/.test(failed.userAgent ?? ""), failed);
+  check("address: the trusted proxy's entry, not the client's", failed?.ip === "203.0.113.9", failed?.ip);
   check("sign-in recorded", (r.entries ?? []).some(e => e.action === "login" && e.result === "ok" && e.username === "admin"));
 
   const before = (await main("getSettings")).data?.imageUpdateHours ?? 6;
@@ -78,7 +81,7 @@ const SECRET = "Sup3rSecret!x9";
   await failedRow.click();
   await p.waitForSelector(".audit-detail", { timeout: 3000 }).catch(() => {});
   const detail = await p.locator(".audit-detail").innerText().catch(() => "");
-  check("row opens: address and browser", /AuditTestBrowser/.test(detail) && /address/i.test(detail) && /127\.0\.0\.1|::1/.test(detail), detail.slice(0, 300));
+  check("row opens: address and browser", /AuditTestBrowser/.test(detail) && /address/i.test(detail) && /203\.0\.113\.9/.test(detail), detail.slice(0, 300));
   await p.waitForTimeout(600); await p.screenshot({ path: path.join(S, "logs-audit.png") });
 
   await p.click("#audit-kind-auth");

@@ -18,7 +18,7 @@ import type { IncomingHttpHeaders, IncomingMessage } from "http";
 import { log } from "./log";
 import { envSetting } from "./env";
 import { isDev } from "../common/util-common";
-import { Settings } from "./settings";
+import { proxyHops } from "./client-ip";
 import { sessionLimit } from "./http-rate-limit";
 
 export const COOKIE_NAME = "kontama_session";
@@ -139,7 +139,7 @@ export function originAllowed(req: IncomingMessage, requireOrigin: boolean): boo
 
 /**
  * Whether the browser reached Kontama over HTTPS, directly or through a
- * trusted reverse proxy (Settings → Security → trust proxy)
+ * trusted reverse proxy (KONTAMA_TRUST_PROXY, see client-ip.ts)
  * @param secure The connection itself is TLS
  * @param headers Request headers
  * @returns HTTPS
@@ -149,7 +149,7 @@ async function overHttps(secure: boolean, headers: IncomingHttpHeaders): Promise
         return true;
     }
     const proto = headers["x-forwarded-proto"];
-    return typeof proto === "string" && proto.split(",")[0].trim() === "https" && Boolean(await Settings.get("trustProxy"));
+    return typeof proto === "string" && proto.split(",")[0].trim() === "https" && await proxyHops() > 0;
 }
 
 /**

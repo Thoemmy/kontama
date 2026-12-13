@@ -56,6 +56,8 @@ failures, and add exponential backoff per account.
 
 ### 1.3 `X-Forwarded-For` taken from the left — Medium
 
+**Status: ✅ Fixed.** One function (client-ip.ts) for sockets and HTTP: with KONTAMA_TRUST_PROXY=n the address is the entry n places from the right of X-Forwarded-For; 0 (default) uses the TCP peer. The old trustProxy setting counts as one hop.
+
 `getClientIP` (`backend/kontama-server.ts:561`) returns the *first* entry
 of `X-Forwarded-For` when `trustProxy` is set. The left-most value is
 whatever the client sent; a proxy appends the real address on the right.

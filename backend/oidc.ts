@@ -22,6 +22,7 @@ import type { Express, Request, Response, Router as ExpressRouter } from "expres
 import { R } from "redbean-node";
 import { log } from "./log";
 import { Settings } from "./settings";
+import { requestAddress } from "./client-ip";
 import { Router } from "./router";
 import type { KontamaServer } from "./kontama-server";
 import { User } from "./models/user";
@@ -453,16 +454,7 @@ function pruneFlows() {
  * @returns ip and userAgent
  */
 async function requestInfo(req: Request): Promise<{ ip: string; userAgent: string }> {
-    let ip = req.socket.remoteAddress ?? "";
-    if (await Settings.get("trustProxy")) {
-        const forwarded = req.headers["x-forwarded-for"];
-        if (typeof forwarded === "string") {
-            ip = forwarded.split(",")[0].trim();
-        } else if (typeof req.headers["x-real-ip"] === "string") {
-            ip = req.headers["x-real-ip"];
-        }
-    }
-    return { ip,
+    return { ip: await requestAddress(req),
         userAgent: String(req.headers["user-agent"] ?? "") };
 }
 

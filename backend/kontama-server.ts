@@ -20,6 +20,7 @@ import { Socket } from "socket.io";
 import { MainSocketHandler } from "./socket-handlers/main-socket-handler";
 import { SocketHandler } from "./socket-handler";
 import { Settings } from "./settings";
+import { clientAddress, proxyHops } from "./client-ip";
 import checkVersion from "./check-version";
 import dayjs from "dayjs";
 import { R } from "redbean-node";
@@ -543,22 +544,7 @@ export class KontamaServer {
      * @returns IP of client
      */
     async getClientIP(socket : Socket) : Promise<string> {
-        let clientIP = socket.client.conn.remoteAddress;
-
-        if (clientIP === undefined) {
-            clientIP = "";
-        }
-
-        if (await Settings.get("trustProxy")) {
-            const forwardedFor = socket.client.conn.request.headers["x-forwarded-for"];
-
-            if (typeof forwardedFor === "string") {
-                return forwardedFor.split(",")[0].trim();
-            } else if (typeof socket.client.conn.request.headers["x-real-ip"] === "string") {
-                return socket.client.conn.request.headers["x-real-ip"];
-            }
-        }
-        return clientIP.replace(/^::ffff:/, "");
+        return clientAddress(socket.client.conn.remoteAddress, socket.client.conn.request.headers, await proxyHops());
     }
 
     /**
