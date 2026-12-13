@@ -123,6 +123,8 @@ const BASE = "http://localhost:5001";
   const navBox = await p.locator(".settings__nav").boundingBox();
   const barBottom = (await p.locator(".topbar").boundingBox()).y + (await p.locator(".topbar").boundingBox()).height;
   check("settings nav below the top bar and inside the window", navBox.y >= barBottom && navBox.y + navBox.height <= 600, [ navBox, barBottom ]);
+  const titleBox = await p.locator(".settings__title").boundingBox();
+  check("settings title stays above the nav", titleBox.y >= barBottom && titleBox.y + titleBox.height <= navBox.y, [ titleBox, navBox ]);
   check("settings nav scrolls on its own", await p.locator(".settings__nav").evaluate(n => n.scrollHeight > n.clientHeight && getComputedStyle(n).overflowY === "auto"));
   await p.setViewportSize({ width: 1440, height: 1000 });
   await p.click(".settings__link[href='/settings/templates']"); await p.waitForTimeout(1200);
