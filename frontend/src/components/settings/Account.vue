@@ -17,6 +17,32 @@
             </SettingsRow>
         </SettingsCard>
 
+        <SettingsCard :title="$t('settingsInterface')" :description="$t('settingsInterfaceDesc')">
+            <SettingsRow :label="$t('Language')" html-for="settings-language">
+                <select id="settings-language" v-model="$root.language" class="form-select settings-select">
+                    <option v-for="lang in $i18n.availableLocales" :key="lang" :value="lang">
+                        {{ $i18n.messages[lang].languageName }}
+                    </option>
+                </select>
+            </SettingsRow>
+            <SettingsRow v-slot="{ labelId }" :label="$t('Theme')">
+                <div class="segmented settings-theme" role="radiogroup" :aria-labelledby="labelId">
+                    <button
+                        v-for="option in themes"
+                        :key="option.value"
+                        type="button"
+                        role="radio"
+                        class="segmented__item"
+                        :class="{ active: $root.userTheme === option.value }"
+                        :aria-checked="$root.userTheme === option.value"
+                        @click="$root.userTheme = option.value"
+                    >
+                        <font-awesome-icon :icon="option.icon" aria-hidden="true" /> {{ $t(option.label) }}
+                    </button>
+                </div>
+            </SettingsRow>
+        </SettingsCard>
+
         <SettingsCard v-if="!autoLogin && $root.userSource !== 'oidc'" :title="$t('Change Password')" :description="$t('changePasswordDesc')">
             <form class="account-password" autocomplete="off" @submit.prevent="savePassword">
                 <SettingsRow :label="$t('Current Password')" html-for="current-password">
@@ -64,6 +90,18 @@ import DkBadge from "../ui/DkBadge.vue";
 const root = getCurrentInstance()?.proxy?.$root as any;
 
 /** Sign-in is turned off: everybody is the first admin, there is no password to change */
+const themes = [
+    { value: "light",
+        label: "Light",
+        icon: "sun" },
+    { value: "dark",
+        label: "Dark",
+        icon: "moon" },
+    { value: "auto",
+        label: "Auto",
+        icon: "circle-half-stroke" },
+];
+
 const autoLogin = computed(() => root.socketIO.token === "autoLogin");
 
 const invalidPassword = ref(false);
@@ -99,6 +137,20 @@ function savePassword() {
 </script>
 
 <style scoped lang="scss">
+.settings-select {
+    width: 220px;
+    max-width: 100%;
+}
+
+.settings-theme {
+    min-width: 260px;
+}
+
+.settings-theme .segmented__item {
+    padding: 5px var(--dk-space-2);
+    font-size: var(--dk-font-size-sm);
+}
+
 .account-user {
     display: inline-flex;
     align-items: center;

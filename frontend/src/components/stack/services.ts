@@ -8,6 +8,8 @@
  * - dockerStats: `docker stats` per container name (CPUPerc, MemUsage, ...)
  */
 
+import { dockerSize } from "../hostData";
+
 export interface ContainerStatus {
     name: string;
     status: string;
@@ -83,10 +85,12 @@ export function cpuPercent(stats: ContainerStats[]): number | undefined {
 }
 
 /**
- * Memory in use, the part before the slash of MemUsage ("842MiB / 15.5GiB")
+ * Memory in use, the part before the slash of MemUsage ("842MiB / 15.5GiB"),
+ * in the app's format ("883 MB")
  * @param stat Stats of one container
  * @returns Memory in use
  */
 export function memoryUsed(stat: ContainerStats): string {
-    return stat.MemUsage?.split("/")[0].trim() ?? "";
+    const used = stat.MemUsage?.split("/")[0].trim() ?? "";
+    return used ? dockerSize(used) : "";
 }

@@ -1,27 +1,34 @@
 <template>
     <div class="settings">
-        <header v-if="!$root.isMobile || !page" class="dk-page-head">
-            <h1 class="dk-page-title">{{ $t("Settings") }}</h1>
-        </header>
-        <router-link v-else to="/settings" class="settings__back">
-            <font-awesome-icon icon="chevron-left" aria-hidden="true" /> {{ $t("Settings") }}
-        </router-link>
+        <!-- Phones: the title over the list, or a back link on a page -->
+        <template v-if="$root.isMobile">
+            <header v-if="!page" class="dk-page-head">
+                <h1 class="dk-page-title">{{ $t("Settings") }}</h1>
+            </header>
+            <router-link v-else to="/settings" class="settings__back">
+                <font-awesome-icon icon="chevron-left" aria-hidden="true" /> {{ $t("Settings") }}
+            </router-link>
+        </template>
 
         <div class="settings__layout">
-            <nav v-if="!$root.isMobile || !page" class="settings__nav" :aria-label="$t('Settings')">
-                <div v-for="group in visibleGroups" :key="group.group" class="settings__group">
-                    <h2 v-if="group.group" class="settings__group-title">{{ $t(group.group) }}</h2>
-                    <router-link v-for="item in group.pages" :key="item.key" :to="`/settings/${item.key}`" class="settings__link">
-                        <font-awesome-icon :icon="item.icon" fixed-width aria-hidden="true" class="settings__icon" />
-                        <span>{{ $t(item.title) }}</span>
-                        <font-awesome-icon v-if="$root.isMobile" icon="chevron-right" aria-hidden="true" class="settings__chevron" />
-                    </router-link>
-                </div>
-                <button v-if="$root.isMobile && $root.loggedIn && $root.socketIO.token !== 'autoLogin'" type="button" class="settings__link settings__logout" @click="$root.logout">
-                    <font-awesome-icon icon="sign-out-alt" fixed-width aria-hidden="true" class="settings__icon" />
-                    <span>{{ $t("Logout") }}</span>
-                </button>
-            </nav>
+            <!-- Computers: title and menu stay in view together while the page scrolls -->
+            <div v-if="!$root.isMobile || !page" class="settings__side">
+                <h1 v-if="!$root.isMobile" class="dk-page-title settings__title">{{ $t("Settings") }}</h1>
+                <nav class="settings__nav" :aria-label="$t('Settings')">
+                    <div v-for="group in visibleGroups" :key="group.group" class="settings__group">
+                        <h2 v-if="group.group" class="settings__group-title">{{ $t(group.group) }}</h2>
+                        <router-link v-for="item in group.pages" :key="item.key" :to="`/settings/${item.key}`" class="settings__link">
+                            <font-awesome-icon :icon="item.icon" fixed-width aria-hidden="true" class="settings__icon" />
+                            <span>{{ $t(item.title) }}</span>
+                            <font-awesome-icon v-if="$root.isMobile" icon="chevron-right" aria-hidden="true" class="settings__chevron" />
+                        </router-link>
+                    </div>
+                    <button v-if="$root.isMobile && $root.loggedIn && $root.socketIO.token !== 'autoLogin'" type="button" class="settings__link settings__logout" @click="$root.logout">
+                        <font-awesome-icon icon="sign-out-alt" fixed-width aria-hidden="true" class="settings__icon" />
+                        <span>{{ $t("Logout") }}</span>
+                    </button>
+                </nav>
+            </div>
 
             <main v-if="page && $root.can(pageRole(page))" class="settings__content">
                 <header class="settings__page-head">
@@ -66,11 +73,11 @@ export default {
             return SETTINGS_PAGES.flatMap(group => group.pages).find(item => item.key === key) ?? null;
         },
 
-        /** The pages this user's role may open */
+        /** The pages in the menu: those this user's role may open; My profile only on phones */
         visibleGroups() {
             return SETTINGS_PAGES.map(group => ({
                 ...group,
-                pages: group.pages.filter(item => this.$root.can(pageRole(item))),
+                pages: group.pages.filter(item => this.$root.can(pageRole(item)) && (this.$root.isMobile || !("phoneOnly" in item))),
             })).filter(group => group.pages.length > 0);
         },
     },
@@ -99,7 +106,8 @@ export default {
         /** On a computer /settings opens the first page; on a phone it shows the list */
         openFirstPage() {
             if (!this.page && !this.$root.isMobile && this.$route.path.replace(/\/$/, "") === "/settings") {
-                this.$router.replace("/settings/general");
+                // Admins start at the server settings, everyone else at their profile
+                this.$router.replace(this.$root.can("admin") ? "/settings/general" : "/settings/account");
             }
         },
 
@@ -182,9 +190,25 @@ export default {
     align-items: start;
 }
 
-.settings__nav {
+// Title and menu stay in view under the top bar; the menu scrolls on its own when taller than the window
+.settings__side {
     position: sticky;
-    top: var(--dk-space-4);
+    top: calc(56px + var(--dk-space-4));
+    display: flex;
+    flex-direction: column;
+    max-height: calc(100vh - 56px - 2 * var(--dk-space-4));
+}
+
+.settings__title {
+    flex: none;
+    margin-bottom: var(--dk-space-4);
+    padding: 0 var(--dk-space-3);
+}
+
+.settings__nav {
+    min-height: 0;
+    overflow-y: auto;
+    scrollbar-width: thin;
 }
 
 .settings__group + .settings__group {
@@ -197,8 +221,6 @@ export default {
     color: var(--dk-color-text-muted);
     font-size: var(--dk-font-size-xs);
     font-weight: 600;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
 }
 
 .settings__link {
@@ -225,7 +247,7 @@ export default {
         font-weight: 500;
 
         .settings__icon {
-            color: var(--dk-color-accent);
+            color: var(--dk-color-action);
         }
     }
 }
@@ -250,7 +272,6 @@ export default {
 
 .settings__content {
     min-width: 0;
-    max-width: 880px;
 }
 
 .settings__page-head {
@@ -274,8 +295,12 @@ export default {
     display: block;
 }
 
-.mobile .settings__nav {
+.mobile .settings__side {
     position: static;
+    max-height: none;
+}
+
+.mobile .settings__nav {
     border: 1px solid var(--dk-color-border);
     border-radius: var(--dk-radius-md);
     background: var(--dk-color-surface);

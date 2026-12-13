@@ -338,8 +338,8 @@ defineExpose({
     }
 
     &.active {
-        border-color: var(--dk-color-accent);
-        background-color: color-mix(in srgb, var(--dk-color-accent) 14%, transparent);
+        border-color: var(--dk-color-action);
+        background-color: color-mix(in srgb, var(--dk-color-action) 14%, transparent);
         color: var(--dk-color-text-strong);
     }
 }
@@ -383,7 +383,7 @@ defineExpose({
     font-size: var(--dk-font-size-xs);
 
     &:focus {
-        border-color: var(--dk-color-accent);
+        border-color: var(--dk-color-action);
         outline: none;
     }
 }
@@ -424,7 +424,7 @@ defineExpose({
     line-height: 1.7;
 
     &:focus-visible {
-        outline: 2px solid var(--dk-color-accent);
+        outline: 2px solid var(--dk-color-action);
         outline-offset: -2px;
     }
 
@@ -504,8 +504,8 @@ defineExpose({
     padding: 6px 12px;
     border: 0;
     border-radius: var(--dk-radius-xs);
-    background-color: var(--dk-color-accent);
-    color: var(--dk-color-text-on-accent);
+    background-color: var(--dk-color-action);
+    color: var(--dk-color-text-on-action);
     font-size: var(--dk-font-size-xs);
     font-weight: 600;
     box-shadow: 0 4px 14px rgb(0 0 0 / 30%);

@@ -432,7 +432,7 @@ function confirmDelete() {
     text-decoration: none;
 
     &:hover {
-        color: var(--dk-color-accent-text);
+        color: var(--dk-color-action-text);
         text-decoration: underline;
     }
 }
@@ -449,7 +449,7 @@ function confirmDelete() {
 }
 
 .stack-volume__backups {
-    color: var(--dk-color-accent-text);
+    color: var(--dk-color-action-text);
     text-decoration: none;
 
     &:hover {
@@ -468,8 +468,8 @@ function confirmDelete() {
 }
 
 .file-badge--mount {
-    background: color-mix(in srgb, var(--dk-color-accent) 18%, transparent);
-    color: var(--dk-color-accent-text);
+    background: color-mix(in srgb, var(--dk-color-action) 18%, transparent);
+    color: var(--dk-color-action-text);
 }
 
 .file-badge--leftover {

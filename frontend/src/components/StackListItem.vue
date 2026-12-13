@@ -114,7 +114,7 @@ export default {
 
     // The open stack: an accent tint, the name in bold
     &.active {
-        background-color: color-mix(in srgb, var(--dk-color-accent) 14%, transparent);
+        background-color: color-mix(in srgb, var(--dk-color-action) 14%, transparent);
         color: var(--dk-color-text-strong);
 
         .item__name {
@@ -160,7 +160,6 @@ export default {
 .item__meta {
     flex: 0 0 auto;
     color: var(--dk-color-text-muted);
-    font-family: var(--dk-font-mono);
     font-size: var(--dk-font-size-xs);
     font-variant-numeric: tabular-nums;
 }

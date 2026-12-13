@@ -1,7 +1,7 @@
 <template>
     <div v-if="$route.name === 'DashboardHome'" class="home">
         <header class="home__intro">
-            <h1 class="home__greeting">{{ greeting }}</h1>
+            <h1 class="home__title">{{ $t("overview") }}</h1>
             <p class="home__summary">{{ summary }}</p>
         </header>
 
@@ -217,13 +217,6 @@ const stacksPerHost = computed(() => {
         counts[stack.endpoint ?? ""] = (counts[stack.endpoint ?? ""] ?? 0) + 1;
     }
     return counts;
-});
-
-// Greeting
-const greeting = computed(() => {
-    const hour = new Date().getHours();
-    const key = hour < 5 ? "goodEvening" : hour < 12 ? "goodMorning" : hour < 18 ? "goodAfternoon" : "goodEvening";
-    return root.username ? t(`${key}Name`, [ root.username ]) : t(key);
 });
 
 /**
@@ -446,7 +439,7 @@ onBeforeUnmount(() => {
     gap: var(--dk-space-6);
 }
 
-.home__greeting {
+.home__title {
     margin: 0 0 var(--dk-space-1);
     color: var(--dk-color-text-strong);
     font-size: 24px;
@@ -483,7 +476,7 @@ onBeforeUnmount(() => {
     padding: 0;
     border: 0;
     background: transparent;
-    color: var(--dk-color-accent-text);
+    color: var(--dk-color-action-text);
     font-size: inherit;
 
     &:hover {
@@ -506,7 +499,7 @@ onBeforeUnmount(() => {
         gap: var(--dk-space-4);
     }
 
-    .home__greeting {
+    .home__title {
         font-size: 20px;
     }
 

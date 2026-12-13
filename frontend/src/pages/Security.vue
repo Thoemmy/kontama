@@ -943,7 +943,7 @@ onBeforeUnmount(() => clearTimeout(pkgTimer));
     text-align: left;
 
     &:not(:disabled):hover {
-        border-color: var(--dk-color-accent);
+        border-color: var(--dk-color-action);
     }
 
     &:disabled {
@@ -1110,7 +1110,7 @@ onBeforeUnmount(() => clearTimeout(pkgTimer));
     padding: 0;
     border: 0;
     background: none;
-    color: var(--dk-color-accent);
+    color: var(--dk-color-action);
     font-size: var(--dk-font-size-sm);
     text-decoration: none;
 
@@ -1126,7 +1126,7 @@ onBeforeUnmount(() => clearTimeout(pkgTimer));
     border: 0;
     border-top: 1px solid var(--dk-color-border);
     background: none;
-    color: var(--dk-color-accent);
+    color: var(--dk-color-action);
     font-size: var(--dk-font-size-sm);
 
     &:hover {
@@ -1230,8 +1230,8 @@ onBeforeUnmount(() => clearTimeout(pkgTimer));
     }
 
     &.active {
-        border-color: var(--dk-color-accent);
-        background: color-mix(in srgb, var(--dk-color-accent) 15%, transparent);
+        border-color: var(--dk-color-action);
+        background: color-mix(in srgb, var(--dk-color-action) 15%, transparent);
         color: var(--dk-color-text-strong);
     }
 }
@@ -1496,7 +1496,7 @@ onBeforeUnmount(() => clearTimeout(pkgTimer));
     word-break: break-all;
 
     &:hover {
-        border-color: var(--dk-color-accent);
+        border-color: var(--dk-color-action);
     }
 }
 </style>

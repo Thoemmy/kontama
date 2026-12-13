@@ -38,7 +38,7 @@ const tags = computed(() => props.image.tags.map(tag => tag.slice(tag.lastIndexO
     text-decoration: none;
 
     &:hover {
-        color: var(--dk-color-accent-text);
+        color: var(--dk-color-action-text);
         text-decoration: underline;
     }
 }
@@ -88,7 +88,7 @@ const tags = computed(() => props.image.tags.map(tag => tag.slice(tag.lastIndexO
 }
 
 .image-badge--update {
-    background: color-mix(in srgb, var(--dk-color-accent) 18%, transparent);
-    color: var(--dk-color-accent-text);
+    background: color-mix(in srgb, var(--dk-color-action) 18%, transparent);
+    color: var(--dk-color-action-text);
 }
 </style>

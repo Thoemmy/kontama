@@ -234,7 +234,7 @@ function openInEditor() {
     font-size: var(--dk-font-size-xs);
 
     a {
-        color: var(--dk-color-accent-text);
+        color: var(--dk-color-action-text);
     }
 }
 

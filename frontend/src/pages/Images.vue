@@ -539,7 +539,7 @@ const tiles = computed<FilterTile[]>(() => [
         label: t("updatesAvailable"),
         count: updateImages.value.length,
         sub: t("stackCount", [ stacksWithUpdates.value ], stacksWithUpdates.value),
-        tone: updateImages.value.length > 0 ? "accent" : "",
+        tone: updateImages.value.length > 0 ? "attention" : "",
     },
 ]);
 
@@ -906,7 +906,7 @@ function prune() {
     padding: 0;
     border: 0;
     background: none;
-    color: var(--dk-color-accent-text);
+    color: var(--dk-color-action-text);
 
     &:hover {
         text-decoration: underline;

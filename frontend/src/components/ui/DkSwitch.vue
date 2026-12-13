@@ -39,8 +39,8 @@ const emit = defineEmits<{ "update:modelValue": [ value: boolean ] }>();
     transition: background-color 0.15s, border-color 0.15s;
 
     &[aria-checked="true"] {
-        border-color: var(--dk-color-accent);
-        background: var(--dk-color-accent);
+        border-color: var(--dk-color-action);
+        background: var(--dk-color-action);
     }
 
     &:disabled {
@@ -48,7 +48,7 @@ const emit = defineEmits<{ "update:modelValue": [ value: boolean ] }>();
     }
 
     &:focus-visible {
-        outline: 2px solid var(--dk-color-accent);
+        outline: 2px solid var(--dk-color-action);
         outline-offset: 2px;
     }
 }
@@ -65,7 +65,7 @@ const emit = defineEmits<{ "update:modelValue": [ value: boolean ] }>();
 
     [aria-checked="true"] > & {
         transform: translateX(18px);
-        background: var(--dk-color-text-on-accent);
+        background: var(--dk-color-text-on-action);
     }
 }
 </style>

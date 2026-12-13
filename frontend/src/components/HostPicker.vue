@@ -85,8 +85,8 @@ export function hostFromRoute(value: unknown): string {
     }
 
     &.active {
-        border-color: var(--dk-color-accent);
-        background: color-mix(in srgb, var(--dk-color-accent) 14%, transparent);
+        border-color: var(--dk-color-action);
+        background: color-mix(in srgb, var(--dk-color-action) 14%, transparent);
         color: var(--dk-color-text-strong);
     }
 

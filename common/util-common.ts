@@ -297,3 +297,6 @@ export function withManagedFlag<T>(stack: T): T {
     }
     return stack;
 }
+
+/** Colours an admin can give the instance label (Settings → General) */
+export const ENVIRONMENT_COLORS = [ "red", "amber", "green", "blue", "grey" ];

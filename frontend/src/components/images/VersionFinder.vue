@@ -140,7 +140,7 @@ watch(() => [ props.endpoint, props.imageId, props.imageRef ], () => {
 }
 
 .ver-find__pin {
-    color: var(--dk-color-accent-text);
+    color: var(--dk-color-action-text);
     font-size: var(--dk-font-size-sm);
     text-decoration: none;
 

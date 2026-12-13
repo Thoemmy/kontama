@@ -28,7 +28,7 @@ export interface FilterTile {
     count: number | string;
     sub?: string;
     /** Colours the figure when it needs a look */
-    tone?: "" | "warning" | "accent";
+    tone?: "" | "warning" | "attention";
 }
 
 defineProps<{
@@ -88,8 +88,8 @@ const emit = defineEmits<{
     }
 
     &.active {
-        border-color: var(--dk-color-accent);
-        box-shadow: inset 0 0 0 1px var(--dk-color-accent);
+        border-color: var(--dk-color-action);
+        box-shadow: inset 0 0 0 1px var(--dk-color-action);
     }
 }
 
@@ -103,7 +103,13 @@ const emit = defineEmits<{
 }
 
 .tile__label {
+    display: block;
     font-weight: 500;
+
+    // Status words are lowercase so they read well inside sentences
+    &::first-letter {
+        text-transform: uppercase;
+    }
 }
 
 .tile__value {
@@ -118,8 +124,8 @@ const emit = defineEmits<{
     color: var(--dk-color-status-warning);
 }
 
-.tile--accent .tile__value {
-    color: var(--dk-color-accent-text);
+.tile--attention .tile__value {
+    color: var(--dk-color-danger);
 }
 
 </style>

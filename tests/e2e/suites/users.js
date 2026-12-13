@@ -149,7 +149,7 @@ const denied = r => r && r.ok === false && r.msg === "permissionDenied";
   check("users page lists them, by name", names.join() === "admin,eddi,vera", names);
   check("own row: role and switch locked, no remove", await p.locator(".user-row[data-user=admin] .user-role").isDisabled() && await p.locator(".user-row[data-user=admin] .user-delete").count() === 0);
   check("roles explained", /Sees stacks, logs, images/.test(await p.innerText(".users__roles")));
-  check("account and users in the nav", await p.locator(".settings__link[href='/settings/users']").count() === 1 && await p.locator(".settings__link[href='/settings/account']").count() === 1);
+  check("users in the nav, profile only in the user menu", await p.locator(".settings__link[href='/settings/users']").count() === 1 && await p.locator(".settings__link[href='/settings/account']").count() === 0);
   await p.screenshot({ path: S + "/users-page.png", fullPage: true });
 
   await p.click("#user-add");
@@ -188,14 +188,18 @@ const denied = r => r && r.ok === false && r.msg === "permissionDenied";
   await v.waitForSelector("#stack-panel-overview", { timeout: 10000 });
   await sleep(500);
   check("viewer: no stack actions", await v.locator(".stack-toolbar").count() === 0);
+  check("viewer: read-only banner", /read-only access/.test(await v.locator(".banners .readonly-banner").innerText().catch(() => "")));
   check("viewer: no terminal tab", await v.locator("#stack-tab-terminal").count() === 0);
   await v.goto(BASE + "/compose/demo?edit");
   await sleep(800);
   check("viewer: ?edit does not open the editor", await v.locator(".stack-editor, .editor-nav").count() === 0);
-  await v.goto(BASE + "/settings/general");
+  await v.goto(BASE + "/settings");
   await v.waitForSelector(".settings__nav", { timeout: 10000 });
+  await sleep(500);
+  check("viewer: /settings opens the profile", v.url().endsWith("/settings/account"), v.url());
   const links = await v.locator(".settings__link").evaluateAll(xs => xs.map(x => x.getAttribute("href")).filter(Boolean));
-  check("viewer: settings shows account, general, about", links.join() === "/settings/account,/settings/general,/settings/about", links);
+  check("viewer: settings menu shows only about", links.join() === "/settings/about", links);
+  check("viewer: language and theme on the profile", await v.locator("#settings-language").count() === 1 && await v.locator(".settings-theme").count() === 1);
   await v.goto(BASE + "/settings/users");
   await sleep(800);
   check("viewer: users page not shown", await v.locator(".user-row, #user-add").count() === 0);
@@ -215,7 +219,7 @@ const denied = r => r && r.ok === false && r.msg === "permissionDenied";
   await v.evaluate(() => localStorage.setItem("locale", "de"));
   await v.goto(BASE + "/settings/account");
   await v.waitForSelector("#account-role", { timeout: 10000 });
-  check("German", /Leser/.test(await v.innerText("#account-role")) && /Mein Konto/.test(await v.innerText(".settings__content")), await v.innerText(".settings__content"));
+  check("German", /Leser/.test(await v.innerText("#account-role")) && /Mein Profil/.test(await v.innerText(".settings__content")), await v.innerText(".settings__content"));
   await v.evaluate(() => localStorage.setItem("locale", "en"));
 
   // Phone, as the admin

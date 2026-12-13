@@ -84,7 +84,7 @@ const RESTART_POLICY_KEYS: Record<string, string> = {
 };
 
 /**
- * A restart policy in words: "unless-stopped" → "Unless Stopped"
+ * A restart policy in words: "unless-stopped" → "Unless stopped"
  * @param policy As compose writes it
  * @returns Label
  */
@@ -162,7 +162,7 @@ const items = computed(() => {
 }
 
 .stack-images__ref {
-    color: var(--dk-color-accent-text);
+    color: var(--dk-color-action-text);
     font-family: var(--dk-font-mono);
     text-decoration: none;
     overflow-wrap: anywhere;

@@ -35,6 +35,21 @@ const S = process.env.E2E_WORK;
   await p.screenshot({ path: S + "/area-stack.png" });
   await p.goto("http://localhost:5001/images"); await p.waitForTimeout(800);
   check("images: no sidebar", await p.$(".sidebar") === null);
+
+  // The sidebar: labelled groups, a counter on Stacks, folds to icons and stays folded
+  const groups = await p.locator(".rail__group-title").allInnerTexts();
+  check("sidebar groups", groups.join(",") === "Operate,Resources,Governance,Administration", groups);
+  check("stacks label", (await p.locator(".rail a[href='/stacks'] .rail__label").innerText()).trim() === "Stacks");
+  check("stacks counter", /^\d+$/.test((await p.locator(".rail a[href='/stacks'] .rail__count").innerText().catch(() => "")).trim()));
+  const wide = (await p.locator(".rail").boundingBox()).width;
+  await p.click(".rail__collapse"); await p.waitForTimeout(300);
+  const narrow = (await p.locator(".rail").boundingBox()).width;
+  check("collapses to icons", wide === 232 && narrow === 64 && await p.locator(".rail__label").count() === 0, [ wide, narrow ]);
+  check("page follows", Math.round((await p.locator("main").boundingBox()).x) === 64);
+  await p.reload(); await p.waitForSelector(".rail"); await p.waitForTimeout(800);
+  check("stays collapsed after reload", (await p.locator(".rail").boundingBox()).width === 64);
+  await p.click(".rail__collapse"); await p.waitForTimeout(300);
+  check("expands again", (await p.locator(".rail").boundingBox()).width === 232);
   check("no page errors", errors.length === 0, errors);
   await b.close(); console.log(fails ? `${fails} FAILED` : "ALL PASS");
 })();

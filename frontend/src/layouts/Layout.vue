@@ -1,49 +1,39 @@
 <template>
     <div :class="classes">
-        <div v-if="! $root.socketIO.connected && ! $root.socketIO.firstConnect" class="lost-connection">
-            <div class="container-fluid">
-                {{ $root.socketIO.connectionErrorMsg }}
-                <div v-if="$root.socketIO.showReverseProxyGuide">
-                    {{ $t("reverseProxyMsg1") }} <a href="https://github.com/louislam/uptime-kuma/wiki/Reverse-Proxy" target="_blank">{{ $t("reverseProxyMsg2") }}</a>
+        <!-- Before sign-in; once signed in the banner sits under the top bar (pages/Dashboard.vue) -->
+        <DkBanner v-if="! $root.socketIO.connected && ! $root.socketIO.firstConnect && ! $root.loggedIn" tone="danger" icon="plug" class="lost-connection lost-connection--fixed">
+            {{ $root.socketIO.connectionErrorMsg }}
+            <div v-if="$root.socketIO.showReverseProxyGuide">
+                {{ $t("reverseProxyMsg1") }} <a href="https://github.com/louislam/uptime-kuma/wiki/Reverse-Proxy" target="_blank">{{ $t("reverseProxyMsg2") }}</a>
+            </div>
+        </DkBanner>
+
+        <!-- Desktop: labelled sidebar, grouped; folds to an icon rail -->
+        <nav v-if="! $root.isMobile && $root.loggedIn" class="rail" :class="{ 'rail--collapsed': navCollapsed }" :aria-label="$t('Navigation')">
+            <router-link to="/" class="rail__logo" :title="'Kontama'">
+                <img width="28" height="28" src="/icon.svg" alt="" aria-hidden="true">
+                <span class="rail__brand" :class="{ 'visually-hidden': navCollapsed }">
+                    Kontama
+                    <EnvChip v-if="! navCollapsed" :name="$root.info.environmentName" :color="$root.info.environmentColor" class="rail__env" />
+                </span>
+                <EnvChip v-if="navCollapsed" :name="$root.info.environmentName" :color="$root.info.environmentColor" dot class="rail__env" />
+            </router-link>
+
+            <div class="rail__scroll">
+                <div v-for="group in navGroups" :key="group.key" class="rail__group">
+                    <p v-if="! navCollapsed" class="rail__group-title">{{ group.label }}</p>
+                    <router-link v-for="item in group.items" :key="item.to" :to="item.to" class="rail__item" active-class="" exact-active-class="" :class="{ active: item.active }" :title="navCollapsed ? item.label : undefined" :aria-label="item.label" :aria-current="item.active ? 'page' : undefined">
+                        <font-awesome-icon :icon="item.icon" fixed-width aria-hidden="true" class="rail__icon" />
+                        <span v-if="! navCollapsed" class="rail__label">{{ item.label }}</span>
+                        <span v-if="item.count" class="rail__count" :title="item.countTitle" aria-hidden="true">{{ item.count }}</span>
+                    </router-link>
                 </div>
             </div>
-        </div>
 
-        <!-- Desktop: icon rail -->
-        <nav v-if="! $root.isMobile && $root.loggedIn" class="rail" :aria-label="$t('Navigation')">
-            <router-link to="/" class="rail__logo" :title="'Kontama'">
-                <img width="32" height="32" src="/icon.svg" alt="" aria-hidden="true">
-                <span class="visually-hidden">Kontama</span>
-            </router-link>
-
-            <router-link v-for="item in railItems" :key="item.to" :to="item.to" class="rail__item" active-class="" exact-active-class="" :class="{ active: item.active }" :title="item.label" :aria-label="item.label" :aria-current="item.active ? 'page' : undefined">
-                <font-awesome-icon :icon="item.icon" aria-hidden="true" />
-            </router-link>
-
-            <DkMenu class="rail__account" menu-class="rail__menu" :aria-label="$t('account')">
-                <template #trigger="{ attrs, toggle }">
-                    <button type="button" class="rail__avatar" v-bind="attrs" :title="$root.username ?? $t('account')" :aria-label="$root.username ?? $t('account')" @click="toggle">
-                        {{ $root.usernameFirstChar }}
-                    </button>
-                </template>
-
-                <li role="none">
-                    <i18n-t v-if="$root.username != null" tag="span" keypath="signedInDisp" class="dropdown-item-text">
-                        <strong>{{ $root.username }}</strong>
-                    </i18n-t>
-                    <span v-if="$root.username == null" class="dropdown-item-text">{{ $t("signedInDispDisabled") }}</span>
-                </li>
-
-                <DkMenuDivider />
-
-                <DkMenuItem to="/settings/general" icon="cog">
-                    {{ $t("Settings") }}
-                </DkMenuItem>
-
-                <DkMenuItem icon="sign-out-alt" @click="$root.logout">
-                    {{ $t("Logout") }}
-                </DkMenuItem>
-            </DkMenu>
+            <button type="button" class="rail__collapse" :aria-label="navCollapsed ? $t('navExpand') : $t('navCollapse')" :title="navCollapsed ? $t('navExpand') : undefined" :aria-expanded="! navCollapsed" @click="toggleNav">
+                <font-awesome-icon :icon="navCollapsed ? 'angles-right' : 'angles-left'" fixed-width aria-hidden="true" class="rail__icon" />
+                <span v-if="! navCollapsed" class="rail__label">{{ $t("navCollapse") }}</span>
+            </button>
         </nav>
 
         <!-- Mobile header -->
@@ -51,13 +41,14 @@
             <router-link to="/" class="mobile-header__brand text-decoration-none">
                 <img width="28" height="28" src="/icon.svg" alt="" aria-hidden="true">
                 <span class="title">Kontama</span>
+                <EnvChip :name="$root.info.environmentName" :color="$root.info.environmentColor" />
             </router-link>
             <button v-if="$root.loggedIn" type="button" class="mobile-header__search" :aria-label="$t('commandPalette')" @click="openPalette">
                 <font-awesome-icon icon="search" />
             </button>
         </header>
 
-        <main :class="{ 'with-rail': ! $root.isMobile && $root.loggedIn }">
+        <main :class="{ 'with-rail': ! $root.isMobile && $root.loggedIn, 'with-rail--collapsed': navCollapsed }">
             <div v-if="$root.socketIO.connecting" class="container mt-5">
                 <h4>{{ $t("connecting...") }}</h4>
             </div>
@@ -102,23 +93,25 @@
 <script>
 import Login from "../components/Login.vue";
 import CommandPalette from "../components/palette/CommandPalette.vue";
-import DkMenu from "../components/ui/DkMenu.vue";
-import DkMenuItem from "../components/ui/DkMenuItem.vue";
-import DkMenuDivider from "../components/ui/DkMenuDivider.vue";
+import DkBanner from "../components/ui/DkBanner.vue";
+import EnvChip from "../components/ui/EnvChip.vue";
+import { stackSummary } from "../components/hostData";
+import { EXITED, RUNNING } from "../../../common/util-common";
+
+const NAV_KEY = "navCollapsed";
 
 export default {
 
     components: {
         Login,
         CommandPalette,
-        DkMenu,
-        DkMenuItem,
-        DkMenuDivider,
+        DkBanner,
+        EnvChip,
     },
 
     data() {
         return {
-
+            navCollapsed: localStorage.getItem(NAV_KEY) === "1",
         };
     },
 
@@ -142,70 +135,71 @@ export default {
             return this.$route.path.startsWith("/compose");
         },
 
-        /** Pages in the desktop icon rail */
-        railItems() {
+        /**
+         * Stacks that are stopped or only partly up, for the counter on "Stacks"
+         * @returns {number} Count
+         */
+        stackProblems() {
+            return Object.values(this.$root.completeStackList ?? {}).filter((stack) => {
+                if (stack.status === EXITED) {
+                    return true;
+                }
+                const summary = stackSummary(stack);
+                return stack.status === RUNNING && !!summary && summary.up < summary.containers;
+            }).length;
+        },
+
+        /**
+         * The desktop sidebar: pages in groups
+         * @returns {{key: string, label: string, items: object[]}[]} Groups
+         */
+        navGroups() {
             const path = this.$route.path;
+            const item = (to, icon, label, active, extra = {}) => ({
+                to,
+                icon,
+                label,
+                active,
+                ...extra,
+            });
             return [
                 {
-                    to: "/",
-                    icon: "home",
-                    label: this.$t("home"),
-                    active: path === "/",
+                    key: "operate",
+                    label: this.$t("navOperate"),
+                    items: [
+                        item("/", "home", this.$t("overview"), path === "/"),
+                        item("/stacks", "layer-group", this.$t("stacks"), path === "/stacks" || path.startsWith("/compose") || path.startsWith("/terminal") || path.startsWith("/templates"), {
+                            count: this.stackProblems,
+                            countTitle: this.$t("navStackProblems", [ this.stackProblems ]),
+                        }),
+                        // The host's own shell: admins only
+                        ...(this.$root.can("admin") ? [ item("/console", "terminal", this.$t("console"), path.startsWith("/console")) ] : []),
+                    ],
                 },
                 {
-                    to: "/stacks",
-                    icon: "layer-group",
-                    label: this.$t("stacks"),
-                    active: path === "/stacks" || path.startsWith("/compose") || path.startsWith("/terminal") || path.startsWith("/templates"),
+                    key: "resources",
+                    label: this.$t("navResources"),
+                    items: [
+                        item("/images", "cubes", this.$t("images"), path.startsWith("/images")),
+                        item("/volumes", "hard-drive", this.$t("volumes"), path.startsWith("/volumes")),
+                        item("/networks", "network-wired", this.$t("networks"), path.startsWith("/networks")),
+                        item("/backups", "box-archive", this.$t("backups"), path.startsWith("/backups")),
+                    ],
                 },
                 {
-                    to: "/images",
-                    icon: "cubes",
-                    label: this.$t("images"),
-                    active: path.startsWith("/images"),
+                    key: "governance",
+                    label: this.$t("navGovernance"),
+                    items: [
+                        item("/security", "shield-halved", this.$t("Security"), path.startsWith("/security")),
+                        item("/logs", "list", this.$t("logsTitle"), path.startsWith("/logs")),
+                    ],
                 },
                 {
-                    to: "/volumes",
-                    icon: "hard-drive",
-                    label: this.$t("volumes"),
-                    active: path.startsWith("/volumes"),
-                },
-                {
-                    to: "/networks",
-                    icon: "network-wired",
-                    label: this.$t("networks"),
-                    active: path.startsWith("/networks"),
-                },
-                {
-                    to: "/backups",
-                    icon: "box-archive",
-                    label: this.$t("backups"),
-                    active: path.startsWith("/backups"),
-                },
-                {
-                    to: "/security",
-                    icon: "shield-halved",
-                    label: this.$t("Security"),
-                    active: path.startsWith("/security"),
-                },
-                {
-                    to: "/logs",
-                    icon: "list",
-                    label: this.$t("logsTitle"),
-                    active: path.startsWith("/logs"),
-                },
-                // The host's own shell: admins only
-                ...(this.$root.can("admin") ? [{
-                    to: "/console",
-                    icon: "terminal",
-                    label: this.$t("console"),
-                    active: path.startsWith("/console"),
-                }] : []),
-                {
-                    to: "/settings/general",
-                    icon: "cog",
-                    label: this.$t("Settings"),
-                    active: path.startsWith("/settings"),
+                    key: "administration",
+                    label: this.$t("navAdministration"),
+                    items: [
+                        item("/settings", "cog", this.$t("Settings"), path.startsWith("/settings")),
+                    ],
                 },
             ];
         },
@@ -225,6 +219,12 @@ export default {
     },
 
     methods: {
+        /** Fold the sidebar to icons or open it again; remembered in this browser */
+        toggleNav() {
+            this.navCollapsed = !this.navCollapsed;
+            localStorage.setItem(NAV_KEY, this.navCollapsed ? "1" : "0");
+        },
+
         openPalette() {
             this.$refs.palette?.open();
         },
@@ -234,7 +234,8 @@ export default {
 </script>
 
 <style lang="scss" scoped>
-// Desktop: a fixed icon rail on the left, the page beside it
+// Desktop: a fixed sidebar on the left, the page beside it. It folds to an icon rail.
+$nav-width: 232px;
 $rail-width: 64px;
 
 .rail {
@@ -243,32 +244,119 @@ $rail-width: 64px;
     inset: 0 auto 0 0;
     display: flex;
     flex-direction: column;
-    align-items: center;
-    gap: var(--dk-space-2);
-    width: $rail-width;
-    padding: var(--dk-space-3) 0;
+    width: $nav-width;
+    padding: var(--dk-space-3) var(--dk-space-3) var(--dk-space-2);
     border-right: 1px solid var(--dk-color-rail-border);
     background-color: var(--dk-color-rail-bg);
+    color: var(--dk-color-rail-icon);
+
+    &--collapsed {
+        align-items: center;
+        width: $rail-width;
+        padding-inline: 0;
+    }
 }
 
 .rail__logo {
     display: flex;
+    align-items: center;
+    gap: var(--dk-space-3);
+    min-height: 40px;
     margin-bottom: var(--dk-space-3);
+    padding: 0 var(--dk-space-2);
+    color: var(--dk-color-rail-icon-strong);
+    font-size: var(--dk-font-size-lg);
+    font-weight: 650;
+    text-decoration: none;
 
     img {
+        flex: none;
         pointer-events: none;
+    }
+
+    .rail--collapsed & {
+        position: relative;
+        padding: 0;
     }
 }
 
-.rail__item {
+.rail__brand {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    min-width: 0;
+    line-height: 1.2;
+}
+
+.rail__env {
+    .rail--collapsed & {
+        position: absolute;
+        top: 6px;
+        right: -4px;
+    }
+}
+
+.rail__scroll {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    scrollbar-width: thin;
+
+    .rail--collapsed & {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: var(--dk-space-2);
+    }
+}
+
+.rail__group {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+
+    & + & {
+        margin-top: var(--dk-space-4);
+    }
+
+    .rail--collapsed & {
+        align-items: center;
+        gap: var(--dk-space-2);
+
+        & + .rail__group {
+            margin-top: 0;
+            padding-top: var(--dk-space-2);
+            border-top: 1px solid var(--dk-color-rail-hover);
+        }
+    }
+}
+
+.rail__group-title {
+    margin: 0 0 var(--dk-space-1);
+    padding: 0 var(--dk-space-2);
+    color: var(--dk-color-rail-icon);
+    font-size: var(--dk-font-size-xs);
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    opacity: 0.8;
+}
+
+.rail__item,
+.rail__collapse {
+    position: relative;
     display: flex;
     align-items: center;
-    justify-content: center;
-    width: 40px;
-    height: 40px;
+    gap: var(--dk-space-3);
+    height: 36px;
+    padding: 0 var(--dk-space-2);
+    border: 0;
     border-radius: var(--dk-radius-sm);
+    background: none;
     color: var(--dk-color-rail-icon);
-    font-size: 18px;
+    font-size: var(--dk-font-size-md);
+    text-align: left;
+    text-decoration: none;
     transition: background-color var(--dk-duration-fast), color var(--dk-duration-fast);
 
     &:hover {
@@ -276,65 +364,79 @@ $rail-width: 64px;
         color: var(--dk-color-rail-icon-strong);
     }
 
-    &.active {
-        background-color: var(--dk-color-rail-active);
-        color: var(--dk-color-accent);
+    .rail--collapsed & {
+        justify-content: center;
+        width: 40px;
+        height: 40px;
+        padding: 0;
     }
 }
 
-.rail__account {
-    margin-top: auto;
-}
-
-.rail__avatar {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 32px;
-    height: 32px;
-    border: 1px solid #2a3d58;
-    border-radius: 50%;
-    background-color: var(--dk-color-rail-hover);
+.rail__item.active {
+    background-color: var(--dk-color-rail-active);
     color: var(--dk-color-rail-icon-strong);
-    font-size: var(--dk-font-size-sm);
-    font-weight: 600;
+    font-weight: 500;
 
-    &:hover,
-    &[aria-expanded="true"] {
-        border-color: var(--dk-color-accent);
+    .rail__icon {
+        color: var(--dk-color-rail-icon-active);
     }
 }
 
-// The account menu opens to the right of the avatar, bottom-aligned
-.rail__account :deep(.rail__menu[data-bs-popper]) {
-    top: auto;
-    bottom: 0;
-    left: calc(100% + var(--dk-space-3));
-    margin: 0;
-    border-radius: var(--dk-radius-md);
+.rail__icon {
+    flex: none;
+    font-size: 16px;
+
+    .rail--collapsed & {
+        font-size: 18px;
+    }
+}
+
+.rail__label {
+    flex: 1;
+    min-width: 0;
     overflow: hidden;
-    padding: 0;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
 
-    .dropdown-divider {
-        margin: 0;
-    }
+.rail__count {
+    min-width: 20px;
+    padding: 0 6px;
+    border-radius: 999px;
+    background-color: var(--dk-color-danger);
+    color: #fff;
+    font-size: var(--dk-font-size-xs);
+    font-weight: 600;
+    line-height: 18px;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
 
-    .dropdown-item-text {
-        display: block;
-        padding: 0.7rem 1rem;
-        font-size: var(--dk-font-size-md);
-        white-space: nowrap;
+    // On the rail: a small badge on the icon's corner
+    .rail--collapsed & {
+        position: absolute;
+        top: 1px;
+        right: 1px;
+        min-width: 16px;
+        padding: 0 4px;
+        font-size: 10px;
+        line-height: 16px;
     }
+}
 
-    .dropdown-item {
-        padding: 0.6rem 1rem;
-    }
+.rail__collapse {
+    width: 100%;
+    margin-top: auto;
+    font-size: var(--dk-font-size-sm);
 }
 
 main {
     min-height: 100vh;
 
     &.with-rail {
+        margin-left: $nav-width;
+    }
+
+    &.with-rail.with-rail--collapsed {
         margin-left: $rail-width;
     }
 
@@ -372,7 +474,7 @@ main {
         text-decoration: none;
 
         &.router-link-exact-active, &.active {
-            color: var(--dk-color-accent);
+            color: var(--dk-color-action);
             font-weight: bold;
         }
 
@@ -416,12 +518,9 @@ main {
     color: var(--dk-color-text);
 }
 
-.lost-connection {
-    padding: 5px;
-    background-color: var(--dk-color-connection-lost);
-    color: white;
+.lost-connection--fixed {
     position: fixed;
-    width: 100%;
     z-index: var(--dk-z-banner);
+    width: 100%;
 }
 </style>

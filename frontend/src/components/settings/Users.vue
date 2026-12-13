@@ -306,8 +306,6 @@ onMounted(load);
     color: var(--dk-color-text-muted);
     font-size: var(--dk-font-size-xs);
     font-weight: 600;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
 }
 
 .users__row--off .users__username {

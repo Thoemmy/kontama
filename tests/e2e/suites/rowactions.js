@@ -70,6 +70,13 @@ const TMP = S + "/dk-stacks/rowtest";
   await row("demo").locator(".stacks-table__actions").click({ position: { x: 2, y: 2 } }); await p.waitForTimeout(400);
   check("action cell doesn't navigate", p.url().endsWith("/stacks"));
 
+  // Scan stacks folder sits in the page's ⋯ menu, not in the global top bar
+  check("no scan button in top bar", await p.locator(".topbar button", { hasText: "Scan stacks folder" }).count() === 0);
+  await p.click(".stacks-head__more .dropdown-toggle");
+  await p.click(".stacks-head__more [role=menuitem]:has-text('Scan stacks folder')");
+  const toast = await p.waitForSelector(".Vue-Toastification__toast--success", { timeout: 10000 }).then(() => true).catch(() => false);
+  check("scan from the ⋯ menu answers", toast);
+
   fs.rmSync(TMP, { recursive: true, force: true });
   check("no page errors", errors.length === 0, errors);
   await b.close(); console.log(`rowactions: fails=${fails}`); process.exit(fails ? 1 : 0);

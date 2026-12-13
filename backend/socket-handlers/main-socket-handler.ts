@@ -21,6 +21,7 @@ import {
 import { passwordStrength } from "check-password-strength";
 import { usernameOf } from "../activity";
 import { bindSession, cookieAnswer, issueToken, REMEMBER_DAYS, revokeSession, SESSION_HOURS, verifyToken } from "../sessions";
+import { ENVIRONMENT_COLORS } from "../../common/util-common";
 import { readSessionCookie } from "../session-cookie";
 import { Settings } from "../settings";
 import { IMAGE_CHECK_HOURS, ImageUpdateChecker } from "../image-updates";
@@ -290,6 +291,8 @@ export class MainSocketHandler extends SocketHandler {
                     checkUpdate: v => typeof v === "boolean",
                     checkBeta: v => typeof v === "boolean",
                     primaryHostname: v => typeof v === "string" && v.length <= 255,
+                    environmentName: v => typeof v === "string" && v.trim().length <= 24,
+                    environmentColor: v => typeof v === "string" && ENVIRONMENT_COLORS.includes(v),
                     imageUpdateCheck: v => typeof v === "boolean",
                     imageUpdateHours: v => typeof v === "number" && IMAGE_CHECK_HOURS.includes(v),
                     auditRetentionDays: v => typeof v === "number" && AUDIT_RETENTION_DAYS.includes(v),
@@ -313,6 +316,9 @@ export class MainSocketHandler extends SocketHandler {
                 }
                 if (key === "checkUpdate" || key === "checkBeta") {
                     server.sendInfo(socket);
+                }
+                if (key === "environmentName" || key === "environmentColor") {
+                    await server.sendInfoToAll();
                 }
                 callbackResult({ ok: true }, callback);
             } catch (e) {

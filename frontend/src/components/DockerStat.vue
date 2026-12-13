@@ -17,7 +17,7 @@
                     {{ $t('memory') }}
                 </div>
                 <div>
-                    {{ stat.MemUsage }} ({{ stat.MemPerc }})
+                    {{ dockerSizes(stat.MemUsage) }} ({{ stat.MemPerc }})
                 </div>
             </div>
             <div class="stat">
@@ -25,7 +25,7 @@
                     {{ $t('networkIO') }}
                 </div>
                 <div>
-                    {{ stat.NetIO }}
+                    {{ dockerSizes(stat.NetIO) }}
                 </div>
             </div>
             <div class="stat">
@@ -33,7 +33,7 @@
                     {{ $t('blockIO') }}
                 </div>
                 <div>
-                    {{ stat.BlockIO }}
+                    {{ dockerSizes(stat.BlockIO) }}
                 </div>
             </div>
         </div>
@@ -41,12 +41,17 @@
 </template>
 
 <script>
+import { dockerSizes } from "./hostData";
+
 export default {
     props: {
         stat: {
             type: Object,
             required: true
         }
+    },
+    methods: {
+        dockerSizes,
     },
 };
 </script>

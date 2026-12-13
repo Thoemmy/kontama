@@ -17,8 +17,8 @@ const check = (name, ok, extra = "") => results.push(`${ok ? "PASS" : "FAIL"}  $
     await p.goto(BASE + "/compose/demo"); await p.waitForTimeout(1500);
     // Delete is in the "more actions" menu
     const del = { click: async () => {
-        await p.locator("main [data-dk-menu-trigger]").first().click(); await p.waitForTimeout(150);
-        await p.locator("main [role=menuitem]:has-text('Delete')").click();
+        await p.locator(".page__body [data-dk-menu-trigger]").first().click(); await p.waitForTimeout(150);
+        await p.locator(".page__body [role=menuitem]:has-text('Delete')").click();
     } };
     await del.click(); await p.waitForTimeout(400);
     const dialog = p.locator("[role=dialog]");
@@ -55,8 +55,8 @@ const check = (name, ok, extra = "") => results.push(`${ok ? "PASS" : "FAIL"}  $
     check("stack not deleted", (await p.locator("main h1:has-text('demo')").count()) === 1);
 
     // ---------- Menu (Compose "more actions") ----------
-    const trig = p.locator("main [data-dk-menu-trigger]").first();
-    const menu = p.locator("main [role=menu]").first();
+    const trig = p.locator(".page__body [data-dk-menu-trigger]").first();
+    const menu = p.locator(".page__body [role=menu]").first();
     check("menu trigger has aria-haspopup", (await trig.getAttribute("aria-haspopup")) === "menu");
     await trig.click(); await p.waitForTimeout(150);
     check("click opens menu", await menu.isVisible());
@@ -75,19 +75,24 @@ const check = (name, ok, extra = "") => results.push(`${ok ? "PASS" : "FAIL"}  $
     check("Tab closes menu", !(await menu.isVisible()));
 
     // ---------- Profile menu ----------
-    const ptrig = p.locator(".rail [data-dk-menu-trigger]");
+    const ptrig = p.locator(".topbar__user [data-dk-menu-trigger]");
     await ptrig.click(); await p.waitForTimeout(150);
-    const pmenu = p.locator(".rail [role=menu]");
+    const pmenu = p.locator(".topbar__user [role=menu]");
     check("profile menu opens", await pmenu.isVisible());
-    const items = await p.locator(".rail [role=menuitem]").allTextContents();
-    check("account menu has 2 items", items.length === 2, items.map(s => s.trim()).join(" | "));
-    await p.keyboard.press("ArrowDown"); await p.keyboard.press("ArrowDown"); await p.keyboard.press("ArrowDown");
+    check("menu shows name and role", (await p.locator(".topbar__who").innerText()).replace(/\s+/g, " ").trim() === "admin Admin", await p.locator(".topbar__who").innerText());
+    const items = await p.locator(".topbar__user [role=menuitem]").allTextContents();
+    check("account menu items", items.map(s => s.trim()).join(" | ") === "My profile | Settings | Logout", items.map(s => s.trim()).join(" | "));
+    await p.keyboard.press("ArrowDown"); await p.keyboard.press("ArrowDown"); await p.keyboard.press("ArrowDown"); await p.keyboard.press("ArrowDown");
     const focused = await p.evaluate(() => document.activeElement?.textContent.trim());
-    check("arrow keys wrap around items", focused.includes("Settings"), focused);
+    check("arrow keys wrap around items", focused.includes("My profile"), focused);
     await p.keyboard.press("End");
     check("End focuses last item", (await p.evaluate(() => document.activeElement?.textContent.trim())).includes("Logout"));
-    await p.locator(".rail [role=menuitem]:has-text('Settings')").click(); await p.waitForTimeout(800);
+    await p.locator(".topbar__user [role=menuitem]:has-text('Settings')").click(); await p.waitForTimeout(800);
     check("menu item navigates to settings", p.url().includes("/settings/general"));
+    await p.goto("http://localhost:5001/settings/account"); await p.waitForSelector(".settings-card"); await p.waitForTimeout(300);
+    await ptrig.click(); await p.waitForTimeout(150);
+    check("no menu item marked active on My profile", await p.locator(".topbar__user .dropdown-item.active").count() === 0);
+    await p.keyboard.press("Escape");
     check("menu closes after selection", !(await pmenu.isVisible()));
 
     // ---------- Confirm (Disable Auth) ----------
@@ -97,6 +102,14 @@ const check = (name, ok, extra = "") => results.push(`${ok ? "PASS" : "FAIL"}  $
     await p.locator("[role=dialog] button:has-text('Leave')").click(); await p.waitForTimeout(450);
     check("confirm 'No' closes dialog", await p.locator("[role=dialog]").count() === 0);
     check("auth still enabled", await p.locator("button:has-text('Disable Auth')").isVisible());
+
+    // ---------- System banner: lost connection ----------
+    check("no banner while connected", await p.locator(".banners .lost-connection").count() === 0);
+    await p.evaluate(() => document.querySelector("#app")._vnode.component.proxy.getSocket().disconnect()); await p.waitForTimeout(400);
+    const lost = p.locator(".banners .lost-connection");
+    check("lost connection shows as a banner under the top bar", await lost.isVisible() && (await lost.getAttribute("role")) === "alert" && /Lost connection/.test(await lost.innerText()));
+    await p.evaluate(() => document.querySelector("#app")._vnode.component.proxy.getSocket().connect()); await p.waitForTimeout(1500);
+    check("banner goes when connected again", await lost.count() === 0);
 
     console.log(results.join("\n"));
     const relevant = errors.filter(e => !/i18n|Not found|docker/i.test(e));

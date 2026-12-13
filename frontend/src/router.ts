@@ -147,9 +147,9 @@ const routes = [
                                 component: General,
                             },
                             {
-                                // Language and theme are on the general page now
+                                // Language and theme are on the profile page now
                                 path: "appearance",
-                                redirect: "/settings/general",
+                                redirect: "/settings/account",
                             },
                             {
                                 path: "account",

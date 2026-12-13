@@ -706,7 +706,7 @@ function backup(volume: VolumeInfo) {
 }
 
 .volumes-table__backups {
-    color: var(--dk-color-accent-text);
+    color: var(--dk-color-action-text);
     font-size: var(--dk-font-size-sm);
     text-decoration: none;
     white-space: nowrap;

@@ -217,7 +217,7 @@ const tiles = computed(() => {
             label: t("needsAttention"),
             count: count(needsLook),
             sub: t("needsAttentionSub"),
-            tone: count(needsLook) > 0 ? "accent" as const : "" as const },
+            tone: count(needsLook) > 0 ? "attention" as const : "" as const },
     ];
 });
 
@@ -408,8 +408,8 @@ function open(row: Row, event: MouseEvent) {
 }
 
 .stacks-table__mono {
-    font-family: var(--dk-font-mono);
     font-size: var(--dk-font-size-sm);
+    font-variant-numeric: tabular-nums;
 }
 
 .stacks-table__none {
@@ -419,8 +419,8 @@ function open(row: Row, event: MouseEvent) {
 .stacks-table__updates {
     padding: 1px 8px;
     border-radius: var(--dk-radius-pill);
-    background: color-mix(in srgb, var(--dk-color-accent) 18%, transparent);
-    color: var(--dk-color-accent-text);
+    background: color-mix(in srgb, var(--dk-color-action) 18%, transparent);
+    color: var(--dk-color-action-text);
     font-size: var(--dk-font-size-xs);
     font-weight: 500;
 }

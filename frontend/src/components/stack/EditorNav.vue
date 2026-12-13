@@ -243,7 +243,7 @@ function addService() {
 }
 
 .editor-nav__item--add {
-    color: var(--dk-color-accent);
+    color: var(--dk-color-action);
 }
 
 .editor-nav__name {

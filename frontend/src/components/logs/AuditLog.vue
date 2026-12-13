@@ -395,7 +395,7 @@ function exportCsv() {
     cursor: pointer;
 
     &:focus-visible {
-        outline: 2px solid var(--dk-color-accent);
+        outline: 2px solid var(--dk-color-action);
         outline-offset: -2px;
     }
 

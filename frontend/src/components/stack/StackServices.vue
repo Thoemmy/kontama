@@ -340,8 +340,8 @@ const ServiceActions = defineComponent({
     max-width: 32ch;
     overflow: hidden;
     color: var(--dk-color-text-muted);
-    font-family: var(--dk-font-mono);
     font-size: var(--dk-font-size-xs);
+    font-variant-numeric: tabular-nums;
     text-overflow: ellipsis;
     white-space: nowrap;
 }
@@ -413,8 +413,8 @@ const ServiceActions = defineComponent({
     display: flex;
     align-items: center;
     gap: var(--dk-space-2);
-    font-family: var(--dk-font-mono);
     font-size: var(--dk-font-size-sm);
+    font-variant-numeric: tabular-nums;
     white-space: nowrap;
 }
 

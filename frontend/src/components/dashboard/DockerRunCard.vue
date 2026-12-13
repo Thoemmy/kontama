@@ -81,8 +81,8 @@ function convert() {
     resize: vertical;
 
     &:focus {
-        border-color: var(--dk-color-accent);
-        outline: 2px solid color-mix(in srgb, var(--dk-color-accent) 35%, transparent);
+        border-color: var(--dk-color-action);
+        outline: 2px solid color-mix(in srgb, var(--dk-color-action) 35%, transparent);
     }
 }
 

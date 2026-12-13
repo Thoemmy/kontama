@@ -73,7 +73,10 @@ const head = (url, headers = {}) => new Promise((resolve, reject) => {
   await a.goto(BASE + "/");
   await a.waitForSelector("#sso-login", { timeout: 10000 });
   check("button with its label", (await a.innerText("#sso-login")).trim() === "Sign in with Test IdP");
-  check("local sign-in still there", await a.locator("#floatingInput").count() === 1 && /or with a local account/.test(await a.innerText(".form")));
+  check("local form folded away while SSO is on", await a.locator("#floatingInput").count() === 0 && await a.locator("#show-local-login").count() === 1);
+  await a.click("#show-local-login");
+  check("one click shows the local form", await a.locator("#floatingInput").isVisible() && await a.locator("button[type=submit]").isVisible());
+  check("local sign-in still there", /or with a local account/.test(await a.innerText(".login__card")));
   check("no 2FA token field", await a.locator("#otp").count() === 0);
   await a.screenshot({ path: S + "/oidc-login.png" });
 

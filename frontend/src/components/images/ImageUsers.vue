@@ -85,7 +85,7 @@ const groups = computed(() => {
     text-decoration: none;
 
     &:hover {
-        color: var(--dk-color-accent-text);
+        color: var(--dk-color-action-text);
         text-decoration: underline;
     }
 }

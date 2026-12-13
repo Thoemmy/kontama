@@ -30,7 +30,7 @@
                     @click="statusFilter = item.value"
                 >
                     <DkStatus v-if="item.status !== undefined" :status="item.status" decorative />
-                    {{ item.label }} <span class="status-chip__count">{{ item.count }}</span>
+                    <span class="status-chip__label">{{ item.label }}</span> <span class="status-chip__count">{{ item.count }}</span>
                 </button>
             </div>
         </div>
@@ -288,7 +288,7 @@ export default {
     transition: border-color var(--dk-duration-fast);
 
     &:focus-within {
-        border-color: var(--dk-color-accent);
+        border-color: var(--dk-color-action);
     }
 
     .page-mode & {
@@ -369,8 +369,17 @@ export default {
 
     &.active {
         background: var(--dk-color-selected);
-        border-color: var(--dk-color-accent);
+        border-color: var(--dk-color-action);
         color: var(--dk-color-text-strong);
+    }
+}
+
+// Status words are lowercase so they read well inside sentences
+.status-chip__label {
+    display: inline-block;
+
+    &::first-letter {
+        text-transform: uppercase;
     }
 }
 
@@ -407,9 +416,7 @@ export default {
     color: var(--dk-color-text-muted);
     font-size: var(--dk-font-size-xs);
     font-weight: 600;
-    letter-spacing: 0.06em;
     text-align: left;
-    text-transform: uppercase;
 }
 
 .host-group__chevron {

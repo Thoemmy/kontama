@@ -354,8 +354,8 @@ function remove(item: VolumeBackup) {
 
 .volume-backup__reason--before-update,
 .volume-backup__reason--before-deploy {
-    background: color-mix(in srgb, var(--dk-color-accent) 18%, transparent);
-    color: var(--dk-color-accent-text);
+    background: color-mix(in srgb, var(--dk-color-action) 18%, transparent);
+    color: var(--dk-color-action-text);
 }
 
 .volume-backup__actions {
