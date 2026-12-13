@@ -40,7 +40,7 @@ const check = (name, ok, extra = "") => { console.log(`${ok ? "PASS" : "FAIL"}  
 
     // details
     const details = (await p.locator(".details").innerText()).replace(/\s+/g, " ");
-    check("details panel", details.includes("1 bind · 0 named") && details.includes("Unless Stopped") && details.includes("default"), details);
+    check("details panel", details.includes("1 bind · 0 named") && details.includes("Unless stopped") && details.includes("default"), details);
 
     // tabs: address, keyboard, no remount
     await p.evaluate(() => { window.__logs = document.querySelector("#stack-panel-logs"); });

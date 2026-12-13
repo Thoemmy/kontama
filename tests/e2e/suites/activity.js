@@ -58,7 +58,7 @@ const BASE = "http://localhost:5001";
   const iso = await first.locator(".logs-row__utc").getAttribute("datetime");
   check("UTC column: date and time in UTC", /^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d$/.test(utc) && iso.replace("T", " ").slice(0, 19) === utc, { utc, iso });
   check("local time with seconds", /\d\d:\d\d:\d\d/.test(await first.locator(".logs-row__time").innerText()));
-  check("columns: time, event, user, UTC", (await p.innerText(".logs-table__head")).replace(/\s+/g, " ").includes("EVENT USER UTC"), await p.innerText(".logs-table__head"));
+  check("columns: time, event, user, UTC", (await p.innerText(".logs-table__head")).replace(/\s+/g, " ").includes("Event User UTC"), await p.innerText(".logs-table__head"));
   check("user and icon shown", (await first.locator(".logs-row__user").innerText()).includes("admin") && await first.locator(".logs-row__icon svg").count() === 1);
   check("started is marked as success", await p.locator(".logs-row[data-action='start'] .logs-row__icon--success").count() > 0);
 

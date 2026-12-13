@@ -41,7 +41,7 @@ const check = (name, ok, extra = "") => { console.log(`${ok ? "PASS" : "FAIL"}  
     await p.goto(BASE + "/compose/nextcloud"); await p.waitForTimeout(2000);
     await p.click(".mobile-top .dropdown-toggle"); await p.waitForTimeout(200);
     const more = (await p.locator(".mobile-top [role=menuitem]").allInnerTexts()).map(s => s.trim()).join(",");
-    check("top menu", more === "Edit,Stop & Inactive,Link to Git,Delete", more);
+    check("top menu", more === "Edit,Stop & set inactive,Link to Git,Delete", more);
     await p.click(".mobile-top [role=menuitem] >> text=Delete"); await p.waitForTimeout(300);
     check("delete dialog", await p.locator(".modal.show, [role=dialog]").first().isVisible());
     await p.keyboard.press("Escape"); await p.waitForTimeout(300);

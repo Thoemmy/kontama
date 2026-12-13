@@ -70,7 +70,7 @@ const BASE = "http://localhost:5001";
   await p.screenshot({ path: S + "/set-git.png", fullPage: true });
 
   // pages render
-  for (const [path, text, shot] of [["account", "Change Password", "set-account"], ["security", "Disable Auth", "set-security"], ["hosts", "This host", "set-hosts"], ["templates", "Add a catalog", "set-templates"], ["imageUpdates", "Check on its own", "set-images"], ["globalEnv", "global.env", "set-env"], ["about", "Frontend Version", "set-about"]]) {
+  for (const [path, text, shot] of [["account", "Change password", "set-account"], ["security", "Disable auth", "set-security"], ["hosts", "This host", "set-hosts"], ["templates", "Add a catalog", "set-templates"], ["imageUpdates", "Check on its own", "set-images"], ["globalEnv", "global.env", "set-env"], ["about", "Frontend version", "set-about"]]) {
     await p.click(`.settings__link[href='/settings/${path}']`); await p.waitForTimeout(1200);
     check(`${path} renders`, (await p.innerText(".settings__content")).includes(text), (await p.innerText(".settings__content")).slice(0, 200));
     await p.screenshot({ path: `${S}/${shot}.png`, fullPage: true });

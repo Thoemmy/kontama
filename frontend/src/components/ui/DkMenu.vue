@@ -33,7 +33,7 @@
  * Dropdown menu. Replaces Bootstrap's dropdown JS and bootstrap-vue-next's BDropdown.
  *
  *   <DkMenu aria-label="More actions" align="end">
- *       <DkMenuItem icon="stop" @click="down">Stop & Inactive</DkMenuItem>
+ *       <DkMenuItem icon="stop" @click="down">Stop & set inactive</DkMenuItem>
  *       <DkMenuDivider />
  *       <DkMenuItem to="/settings">Settings</DkMenuItem>
  *   </DkMenu>

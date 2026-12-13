@@ -84,7 +84,7 @@ const RESTART_POLICY_KEYS: Record<string, string> = {
 };
 
 /**
- * A restart policy in words: "unless-stopped" → "Unless Stopped"
+ * A restart policy in words: "unless-stopped" → "Unless stopped"
  * @param policy As compose writes it
  * @returns Label
  */

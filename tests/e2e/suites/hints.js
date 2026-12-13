@@ -62,7 +62,7 @@ const BASE = "http://localhost:5001";
   check(":latest too", (await ids()).includes("latest:web"));
   await p.fill("#image-web", "nginx:1.27-alpine"); await p.waitForTimeout(400);
   check("pinned version: no latest hint", !(await ids()).includes("latest:web"));
-  await p.click(".segmented__item >> text=Unless Stopped"); await p.waitForTimeout(400);
+  await p.click(".segmented__item >> text=Unless stopped"); await p.waitForTimeout(400);
   check("restart policy set: hint gone", !(await ids()).includes("restart:web") && /3 hints/.test(await p.innerText("#compose-hints-chip")));
 
   // Hide one: kept on the host, compose.yaml unchanged
