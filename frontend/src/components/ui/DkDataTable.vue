@@ -233,11 +233,16 @@ const last = computed(() => Math.min(props.table.rows.value.length, (props.table
 .dk-table table > * > tr > .dk-table__check {
     width: 48px;
     padding-right: 0;
+    padding-left: 0;
     overflow: visible;
+    text-align: center;
     text-overflow: clip;
+    vertical-align: middle;
 
     .form-check-input {
-        margin: 0;
+        display: block;
+        float: none;
+        margin: 0 auto;
     }
 }
 
