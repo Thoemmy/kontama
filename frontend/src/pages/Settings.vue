@@ -99,7 +99,8 @@ export default {
         /** On a computer /settings opens the first page; on a phone it shows the list */
         openFirstPage() {
             if (!this.page && !this.$root.isMobile && this.$route.path.replace(/\/$/, "") === "/settings") {
-                this.$router.replace("/settings/general");
+                // Admins start at the server settings, everyone else at their profile
+                this.$router.replace(this.$root.can("admin") ? "/settings/general" : "/settings/account");
             }
         },
 
@@ -197,8 +198,6 @@ export default {
     color: var(--dk-color-text-muted);
     font-size: var(--dk-font-size-xs);
     font-weight: 600;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
 }
 
 .settings__link {

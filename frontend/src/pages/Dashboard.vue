@@ -58,8 +58,8 @@
                         <span v-if="$root.userRole" class="topbar__role">{{ $t(`role_${$root.userRole}`) }}</span>
                     </li>
                     <DkMenuDivider />
-                    <DkMenuItem to="/settings/account" icon="user">{{ $t("myAccount") }}</DkMenuItem>
-                    <DkMenuItem to="/settings/general" icon="cog">{{ $t("Settings") }}</DkMenuItem>
+                    <DkMenuItem to="/settings/account" icon="user">{{ $t("myProfile") }}</DkMenuItem>
+                    <DkMenuItem to="/settings" icon="cog">{{ $t("Settings") }}</DkMenuItem>
                     <DkMenuDivider />
                     <DkMenuItem icon="sign-out-alt" @click="$root.logout">{{ $t("Logout") }}</DkMenuItem>
                 </DkMenu>

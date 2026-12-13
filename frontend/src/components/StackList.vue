@@ -416,9 +416,7 @@ export default {
     color: var(--dk-color-text-muted);
     font-size: var(--dk-font-size-xs);
     font-weight: 600;
-    letter-spacing: 0.06em;
     text-align: left;
-    text-transform: uppercase;
 }
 
 .host-group__chevron {

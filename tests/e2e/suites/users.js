@@ -192,10 +192,13 @@ const denied = r => r && r.ok === false && r.msg === "permissionDenied";
   await v.goto(BASE + "/compose/demo?edit");
   await sleep(800);
   check("viewer: ?edit does not open the editor", await v.locator(".stack-editor, .editor-nav").count() === 0);
-  await v.goto(BASE + "/settings/general");
+  await v.goto(BASE + "/settings");
   await v.waitForSelector(".settings__nav", { timeout: 10000 });
+  await sleep(500);
+  check("viewer: /settings opens the profile", v.url().endsWith("/settings/account"), v.url());
   const links = await v.locator(".settings__link").evaluateAll(xs => xs.map(x => x.getAttribute("href")).filter(Boolean));
-  check("viewer: settings shows account, general, about", links.join() === "/settings/account,/settings/general,/settings/about", links);
+  check("viewer: settings shows profile and about", links.join() === "/settings/account,/settings/about", links);
+  check("viewer: language and theme on the profile", await v.locator("#settings-language").count() === 1 && await v.locator(".settings-theme").count() === 1);
   await v.goto(BASE + "/settings/users");
   await sleep(800);
   check("viewer: users page not shown", await v.locator(".user-row, #user-add").count() === 0);
@@ -215,7 +218,7 @@ const denied = r => r && r.ok === false && r.msg === "permissionDenied";
   await v.evaluate(() => localStorage.setItem("locale", "de"));
   await v.goto(BASE + "/settings/account");
   await v.waitForSelector("#account-role", { timeout: 10000 });
-  check("German", /Leser/.test(await v.innerText("#account-role")) && /Mein Konto/.test(await v.innerText(".settings__content")), await v.innerText(".settings__content"));
+  check("German", /Leser/.test(await v.innerText("#account-role")) && /Mein Profil/.test(await v.innerText(".settings__content")), await v.innerText(".settings__content"));
   await v.evaluate(() => localStorage.setItem("locale", "en"));
 
   // Phone, as the admin

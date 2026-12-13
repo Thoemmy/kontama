@@ -67,7 +67,7 @@ const check = (name, ok, extra = "") => {
     await p.keyboard.press("Control+k"); await p.waitForTimeout(400);
     await p.keyboard.type("appearance");
     await p.locator(".dk-palette__item").first().click(); await p.waitForTimeout(1200);
-    check("click runs go-to", p.url().endsWith("/settings/general"), p.url());
+    check("click runs go-to", p.url().endsWith("/settings/account"), p.url());
 
     // edit mode actions
     await p.goto(BASE + "/compose/demo"); await p.waitForTimeout(1500);

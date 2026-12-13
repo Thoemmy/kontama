@@ -21,7 +21,10 @@ const BASE = "http://localhost:5001";
   check("/settings opens general on desktop", p.url().endsWith("/settings/general"), p.url());
   await p.waitForSelector(".settings-card"); await p.waitForTimeout(800);
   const nav = await p.locator(".settings__link").allInnerTexts();
-  check("nav lists all pages", ["General", "Security", "Hosts & agents", "Git repositories", "Template catalogs", "Image updates", "Global .env", "About"].every(x => nav.some(n => n.includes(x))), nav);
+  check("nav lists all pages", ["My profile", "Users", "Sign-in & SSO", "Hosts & agents", "Git repositories", "Template catalogs", "Image updates", "Global .env", "General", "About"].every(x => nav.some(n => n.includes(x))), nav);
+  const groups = await p.locator(".settings__group-title").allInnerTexts();
+  check("nav groups", groups.join(",") === "Personal,Organisation,Infrastructure,Security & compliance,Automation,System", groups);
+  check("general has no language or theme", await p.locator("#settings-language, .settings-theme").count() === 0);
   check("active page marked", (await p.locator(".settings__link[aria-current=page]").innerText()).includes("General"));
   check("breadcrumb has page", (await p.innerText(".topbar__crumbs")).includes("General"));
   check("rail has no Git item", await p.$(".rail a[href='/git']") === null);
@@ -38,13 +41,15 @@ const BASE = "http://localhost:5001";
   await sw.click(); await p.waitForTimeout(800);
   check("switched back", ((await getSettings(p)).checkUpdate !== false) === before);
 
-  // theme radiogroup
+  // theme radiogroup: on the profile page
+  await p.click(".settings__link[href='/settings/account']"); await p.waitForSelector(".settings-theme");
   await p.click(".settings-theme [role=radio]:has-text('Light')"); await p.waitForTimeout(300);
   check("theme light", (await p.evaluate(() => document.body.className)).includes("light"));
   await p.click(".settings-theme [role=radio]:has-text('Dark')"); await p.waitForTimeout(300);
   check("theme dark", (await p.evaluate(() => document.body.className)).includes("dark"));
 
   // hostname: Save only when changed
+  await p.click(".settings__link[href='/settings/general']"); await p.waitForSelector("#settings-hostname");
   const save = p.locator(".settings-inline-form button[type=submit]");
   check("hostname save off until changed", await save.isDisabled());
   await p.fill("#settings-hostname", "nas.example"); check("hostname save on", await save.isEnabled());
@@ -55,7 +60,7 @@ const BASE = "http://localhost:5001";
 
   // old routes
   // Only complete languages; a language chosen before that is gone falls back to English
-  await p.goto(BASE + "/settings/general"); await p.waitForSelector("#settings-language", { timeout: 10000 });
+  await p.goto(BASE + "/settings/account"); await p.waitForSelector("#settings-language", { timeout: 10000 });
   const langs = await p.$$eval("#settings-language option", o => o.map(x => x.value));
   check("languages: English and German", JSON.stringify(langs.sort()) === JSON.stringify([ "de", "en" ]), langs);
   await p.evaluate(() => localStorage.setItem("locale", "fr"));
@@ -63,7 +68,7 @@ const BASE = "http://localhost:5001";
   check("a removed language falls back to English", await p.inputValue("#settings-language") === "en" && await p.getAttribute("html", "lang") === "en");
   await p.evaluate(() => localStorage.setItem("locale", "en"));
   await p.goto(BASE + "/settings/appearance"); await p.waitForTimeout(1000);
-  check("appearance -> general", p.url().endsWith("/settings/general"), p.url());
+  check("appearance -> profile", p.url().endsWith("/settings/account"), p.url());
   await p.goto(BASE + "/git"); await p.waitForTimeout(1200);
   check("/git -> settings", p.url().endsWith("/settings/git"), p.url());
   check("git page embedded without h1", await p.locator(".git-page").isVisible() && await p.locator(".git-page__title").count() === 0);

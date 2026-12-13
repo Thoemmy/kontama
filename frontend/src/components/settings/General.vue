@@ -1,32 +1,6 @@
 <template>
     <div>
-        <SettingsCard :title="$t('settingsInterface')" :description="$t('settingsInterfaceDesc')">
-            <SettingsRow :label="$t('Language')" html-for="settings-language">
-                <select id="settings-language" v-model="$root.language" class="form-select settings-select">
-                    <option v-for="lang in $i18n.availableLocales" :key="lang" :value="lang">
-                        {{ $i18n.messages[lang].languageName }}
-                    </option>
-                </select>
-            </SettingsRow>
-            <SettingsRow v-slot="{ labelId }" :label="$t('Theme')">
-                <div class="segmented settings-theme" role="radiogroup" :aria-labelledby="labelId">
-                    <button
-                        v-for="option in themes"
-                        :key="option.value"
-                        type="button"
-                        role="radio"
-                        class="segmented__item"
-                        :class="{ active: $root.userTheme === option.value }"
-                        :aria-checked="$root.userTheme === option.value"
-                        @click="$root.userTheme = option.value"
-                    >
-                        <font-awesome-icon :icon="option.icon" aria-hidden="true" /> {{ $t(option.label) }}
-                    </button>
-                </div>
-            </SettingsRow>
-        </SettingsCard>
-
-        <SettingsCard v-if="$root.can('admin')" :title="$t('settingsAddress')">
+        <SettingsCard :title="$t('settingsAddress')">
             <SettingsRow :label="$t('primaryHostname')" :hint="$t('primaryHostnameHint')" html-for="settings-hostname" stacked>
                 <form class="settings-inline-form" autocomplete="off" @submit.prevent="saveHostname">
                     <input
@@ -43,7 +17,7 @@
             </SettingsRow>
         </SettingsCard>
 
-        <SettingsCard v-if="$root.can('admin')" :title="$t('settingsKontamaUpdates')">
+        <SettingsCard :title="$t('settingsKontamaUpdates')">
             <SettingsRow v-slot="{ labelId, hintId }" :label="$t('Show update if available')" :hint="$t('showUpdateHint')">
                 <DkSwitch :model-value="!!settings.checkUpdate" :labelledby="labelId" :describedby="hintId" :disabled="!settingsLoaded" @update:model-value="saveSetting('checkUpdate', $event)" />
             </SettingsRow>
@@ -55,7 +29,7 @@
 </template>
 
 <script setup lang="ts">
-/** Settings → General: language and theme (this browser), address, update notices */
+/** Settings → General: the server's address and update notices (admins) */
 import { computed, inject, ref, watch } from "vue";
 import { SETTINGS_CONTEXT } from "./context";
 import SettingsCard from "./SettingsCard.vue";
@@ -68,17 +42,6 @@ const settings = computed(() => ctx.settings);
 const settingsLoaded = computed(() => ctx.settingsLoaded);
 const saveSetting = (key: string, value: boolean | number | string) => ctx.saveSetting(key, value);
 
-const themes = [
-    { value: "light",
-        label: "Light",
-        icon: "sun" },
-    { value: "dark",
-        label: "Dark",
-        icon: "moon" },
-    { value: "auto",
-        label: "Auto",
-        icon: "circle-half-stroke" },
-];
 
 const currentHost = location.hostname;
 const hostname = ref("");
@@ -96,20 +59,6 @@ function saveHostname() {
 </script>
 
 <style scoped lang="scss">
-.settings-select {
-    width: 220px;
-    max-width: 100%;
-}
-
-.settings-theme {
-    min-width: 260px;
-}
-
-.settings-theme .segmented__item {
-    padding: 5px var(--dk-space-2);
-    font-size: var(--dk-font-size-sm);
-}
-
 .settings-inline-form {
     display: flex;
     flex-wrap: wrap;

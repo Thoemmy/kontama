@@ -81,10 +81,10 @@ const check = (name, ok, extra = "") => results.push(`${ok ? "PASS" : "FAIL"}  $
     check("profile menu opens", await pmenu.isVisible());
     check("menu shows name and role", (await p.locator(".topbar__who").innerText()).replace(/\s+/g, " ").trim() === "admin Admin", await p.locator(".topbar__who").innerText());
     const items = await p.locator(".topbar__user [role=menuitem]").allTextContents();
-    check("account menu items", items.map(s => s.trim()).join(" | ") === "My account | Settings | Logout", items.map(s => s.trim()).join(" | "));
+    check("account menu items", items.map(s => s.trim()).join(" | ") === "My profile | Settings | Logout", items.map(s => s.trim()).join(" | "));
     await p.keyboard.press("ArrowDown"); await p.keyboard.press("ArrowDown"); await p.keyboard.press("ArrowDown"); await p.keyboard.press("ArrowDown");
     const focused = await p.evaluate(() => document.activeElement?.textContent.trim());
-    check("arrow keys wrap around items", focused.includes("My account"), focused);
+    check("arrow keys wrap around items", focused.includes("My profile"), focused);
     await p.keyboard.press("End");
     check("End focuses last item", (await p.evaluate(() => document.activeElement?.textContent.trim())).includes("Logout"));
     await p.locator(".topbar__user [role=menuitem]:has-text('Settings')").click(); await p.waitForTimeout(800);

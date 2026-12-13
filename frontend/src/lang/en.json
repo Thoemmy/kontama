@@ -777,7 +777,7 @@
     "Frontend Version do not match backend version!": "The frontend version doesn't match the backend version!",
     "settingsGroupPreferences": "Preferences",
     "settingsGroupServer": "Server",
-    "settingsGeneralDesc": "Language, theme, the address of this host and update notices.",
+    "settingsGeneralDesc": "The address of this host and update notices.",
     "settingsSecurityDesc": "Single sign-on, whether a login is needed, and the audit log.",
     "settingsHostsDesc": "Other Kontama hosts this one connects to. Their stacks show in the same lists.",
     "settingsTemplatesDesc": "Where the app templates come from.",
@@ -1584,7 +1584,7 @@
     "healthNothing": "No container is unhealthy, keeps restarting or is near its memory limit.",
     "healthRules": "Checked: failing healthchecks, {0} or more restarts in the last hour, {1} % or more of a memory limit.",
     "myAccount": "My account",
-    "settingsAccountDesc": "Your user name, role and password.",
+    "settingsAccountDesc": "Your user name, role, password, language and theme.",
     "users": "Users",
     "settingsUsersDesc": "Local accounts and their roles.",
     "usersDesc": "Everyone who can sign in to Kontama with a local account. Each account has a role that decides what it can do.",
@@ -1696,5 +1696,13 @@
     "help": "Help",
     "documentation": "Documentation",
     "reportIssue": "Report an issue",
-    "aboutKontama": "About Kontama"
+    "aboutKontama": "About Kontama",
+    "myProfile": "My profile",
+    "signInSso": "Sign-in & SSO",
+    "settingsGroupProfile": "Personal",
+    "settingsGroupOrganisation": "Organisation",
+    "settingsGroupInfrastructure": "Infrastructure",
+    "settingsGroupCompliance": "Security & compliance",
+    "settingsGroupAutomation": "Automation",
+    "settingsGroupSystem": "System"
 }

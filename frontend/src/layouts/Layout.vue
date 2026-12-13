@@ -190,7 +190,7 @@ export default {
                     key: "administration",
                     label: this.$t("navAdministration"),
                     items: [
-                        item("/settings/general", "cog", this.$t("Settings"), path.startsWith("/settings")),
+                        item("/settings", "cog", this.$t("Settings"), path.startsWith("/settings")),
                     ],
                 },
             ];

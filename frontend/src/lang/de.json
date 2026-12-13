@@ -777,7 +777,7 @@
     "Frontend Version do not match backend version!": "Die Frontend-Version passt nicht zur Backend-Version!",
     "settingsGroupPreferences": "Persönlich",
     "settingsGroupServer": "Server",
-    "settingsGeneralDesc": "Sprache, Design, die Adresse dieses Hosts und Update-Hinweise.",
+    "settingsGeneralDesc": "Die Adresse dieses Hosts und Update-Hinweise.",
     "settingsSecurityDesc": "Single Sign-on, ob eine Anmeldung nötig ist, und das Audit-Log.",
     "settingsHostsDesc": "Andere Kontama-Hosts, mit denen sich dieser verbindet. Ihre Stacks erscheinen in denselben Listen.",
     "settingsTemplatesDesc": "Woher die App-Vorlagen kommen.",
@@ -1584,7 +1584,7 @@
     "healthNothing": "Kein Container ist ungesund, startet ständig neu oder läuft nahe an seiner Speichergrenze.",
     "healthRules": "Geprüft: fehlschlagende Healthchecks, ab {0} Neustarts in der letzten Stunde, ab {1} % einer Speichergrenze.",
     "myAccount": "Mein Konto",
-    "settingsAccountDesc": "Dein Benutzername, deine Rolle und dein Passwort.",
+    "settingsAccountDesc": "Dein Benutzername, deine Rolle, dein Passwort, Sprache und Design.",
     "users": "Benutzer",
     "settingsUsersDesc": "Lokale Konten und ihre Rollen.",
     "usersDesc": "Alle, die sich mit einem lokalen Konto bei Kontama anmelden können. Jedes Konto hat eine Rolle, die festlegt, was es darf.",
@@ -1696,5 +1696,13 @@
     "help": "Hilfe",
     "documentation": "Dokumentation",
     "reportIssue": "Problem melden",
-    "aboutKontama": "Über Kontama"
+    "aboutKontama": "Über Kontama",
+    "myProfile": "Mein Profil",
+    "signInSso": "Anmeldung & SSO",
+    "settingsGroupProfile": "Persönlich",
+    "settingsGroupOrganisation": "Organisation",
+    "settingsGroupInfrastructure": "Infrastruktur",
+    "settingsGroupCompliance": "Sicherheit & Compliance",
+    "settingsGroupAutomation": "Automatisierung",
+    "settingsGroupSystem": "System"
 }
