@@ -42,7 +42,6 @@ const settings = computed(() => ctx.settings);
 const settingsLoaded = computed(() => ctx.settingsLoaded);
 const saveSetting = (key: string, value: boolean | number | string) => ctx.saveSetting(key, value);
 
-
 const currentHost = location.hostname;
 const hostname = ref("");
 watch(() => settings.value.primaryHostname, value => {
