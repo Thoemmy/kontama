@@ -28,6 +28,8 @@ const BASE = "http://localhost:5001";
   check("active page marked", (await p.locator(".settings__link[aria-current=page]").innerText()).includes("General"));
   check("breadcrumb has page", (await p.innerText(".topbar__crumbs")).includes("General"));
   check("rail has no Git item", await p.$(".rail a[href='/git']") === null);
+  const edges = await p.evaluate(() => [ document.querySelector(".settings__content").getBoundingClientRect().right, document.querySelector(".settings").getBoundingClientRect().right ]);
+  check("page uses the full width", Math.abs(edges[0] - edges[1]) < 2, edges);
   await p.screenshot({ path: S + "/set-general.png", fullPage: true });
 
   // switch saves at once

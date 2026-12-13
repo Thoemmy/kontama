@@ -253,7 +253,6 @@ export default {
 
 .settings__content {
     min-width: 0;
-    max-width: 880px;
 }
 
 .settings__page-head {
