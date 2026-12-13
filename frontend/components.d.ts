@@ -36,6 +36,7 @@ declare module 'vue' {
     EditorNav: typeof import('./src/components/stack/EditorNav.vue')['default']
     Enforcement: typeof import('./src/components/settings/Enforcement.vue')['default']
     EnforcementDialog: typeof import('./src/components/enforcement/EnforcementDialog.vue')['default']
+    EnvChip: typeof import('./src/components/ui/EnvChip.vue')['default']
     FileRow: typeof import('./src/components/stack/FileRow.vue')['default']
     FilterTiles: typeof import('./src/components/FilterTiles.vue')['default']
     General: typeof import('./src/components/settings/General.vue')['default']

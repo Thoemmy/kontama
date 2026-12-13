@@ -542,9 +542,25 @@ export class KontamaServer {
             latestVersion: latestVersionProperty,
             isContainer,
             primaryHostname: await Settings.get("primaryHostname"),
+            // Which instance this is (e.g. "Prod" in red), shown as a chip next to the logo
+            environmentName: hideVersion ? "" : await Settings.get("environmentName") ?? "",
+            environmentColor: hideVersion ? "" : await Settings.get("environmentColor") ?? "",
             //serverTimezone: await this.getTimezone(),
             //serverTimezoneOffset: this.getTimezoneOffset(),
         });
+    }
+
+    /**
+     * Send the info event to every signed-in browser, e.g. after the
+     * instance label changed
+     * @returns {Promise<void>}
+     */
+    async sendInfoToAll() {
+        for (const socket of this.io.sockets.sockets.values()) {
+            if ((socket as KontamaSocket).userID) {
+                await this.sendInfo(socket);
+            }
+        }
     }
 
     /**

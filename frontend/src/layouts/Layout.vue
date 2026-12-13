@@ -12,7 +12,11 @@
         <nav v-if="! $root.isMobile && $root.loggedIn" class="rail" :class="{ 'rail--collapsed': navCollapsed }" :aria-label="$t('Navigation')">
             <router-link to="/" class="rail__logo" :title="'Kontama'">
                 <img width="28" height="28" src="/icon.svg" alt="" aria-hidden="true">
-                <span class="rail__brand" :class="{ 'visually-hidden': navCollapsed }">Kontama</span>
+                <span class="rail__brand" :class="{ 'visually-hidden': navCollapsed }">
+                    Kontama
+                    <EnvChip v-if="! navCollapsed" :name="$root.info.environmentName" :color="$root.info.environmentColor" class="rail__env" />
+                </span>
+                <EnvChip v-if="navCollapsed" :name="$root.info.environmentName" :color="$root.info.environmentColor" dot class="rail__env" />
             </router-link>
 
             <div class="rail__scroll">
@@ -37,6 +41,7 @@
             <router-link to="/" class="mobile-header__brand text-decoration-none">
                 <img width="28" height="28" src="/icon.svg" alt="" aria-hidden="true">
                 <span class="title">Kontama</span>
+                <EnvChip :name="$root.info.environmentName" :color="$root.info.environmentColor" />
             </router-link>
             <button v-if="$root.loggedIn" type="button" class="mobile-header__search" :aria-label="$t('commandPalette')" @click="openPalette">
                 <font-awesome-icon icon="search" />
@@ -89,6 +94,7 @@
 import Login from "../components/Login.vue";
 import CommandPalette from "../components/palette/CommandPalette.vue";
 import DkBanner from "../components/ui/DkBanner.vue";
+import EnvChip from "../components/ui/EnvChip.vue";
 import { stackSummary } from "../components/hostData";
 import { EXITED, RUNNING } from "../../../common/util-common";
 
@@ -100,6 +106,7 @@ export default {
         Login,
         CommandPalette,
         DkBanner,
+        EnvChip,
     },
 
     data() {
@@ -254,7 +261,7 @@ $rail-width: 64px;
     display: flex;
     align-items: center;
     gap: var(--dk-space-3);
-    height: 40px;
+    min-height: 40px;
     margin-bottom: var(--dk-space-3);
     padding: 0 var(--dk-space-2);
     color: var(--dk-color-rail-icon-strong);
@@ -268,7 +275,25 @@ $rail-width: 64px;
     }
 
     .rail--collapsed & {
+        position: relative;
         padding: 0;
+    }
+}
+
+.rail__brand {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    min-width: 0;
+    line-height: 1.2;
+}
+
+.rail__env {
+    .rail--collapsed & {
+        position: absolute;
+        top: 6px;
+        right: -4px;
     }
 }
 

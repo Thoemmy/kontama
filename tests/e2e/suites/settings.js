@@ -50,13 +50,48 @@ const BASE = "http://localhost:5001";
 
   // hostname: Save only when changed
   await p.click(".settings__link[href='/settings/general']"); await p.waitForSelector("#settings-hostname");
-  const save = p.locator(".settings-inline-form button[type=submit]");
+  const save = p.locator(".settings-inline-form button[type=submit]").first();
   check("hostname save off until changed", await save.isDisabled());
   await p.fill("#settings-hostname", "nas.example"); check("hostname save on", await save.isEnabled());
   await save.click(); await p.waitForTimeout(800);
   check("hostname saved", (await getSettings(p)).primaryHostname === "nas.example");
   await p.fill("#settings-hostname", ""); await save.click(); await p.waitForTimeout(800);
   check("hostname cleared", !(await getSettings(p)).primaryHostname);
+
+  // Instance label: a coloured chip next to the logo, for every signed-in browser
+  check("no chip without a name", await p.locator(".rail [data-testid=env-chip]").count() === 0);
+  const other = await login({ viewport: { width: 1440, height: 900 } }, "/");
+  await other.waitForSelector(".rail"); await other.waitForTimeout(800);
+  const envSave = p.locator(".settings-card:has-text('Instance label') button[type=submit]");
+  await p.fill("#settings-env-name", "Production"); await envSave.click(); await p.waitForTimeout(800);
+  await p.click(".env-swatch[data-color=red]"); await p.waitForTimeout(800);
+  const st = await getSettings(p);
+  check("label saved", st.environmentName === "Production" && st.environmentColor === "red", st);
+  check("red swatch checked", await p.getAttribute(".env-swatch[data-color=red]", "aria-checked") === "true");
+  const chip = p.locator(".rail [data-testid=env-chip]");
+  check("chip next to the logo", (await chip.innerText()).trim() === "Production" && (await chip.getAttribute("class")).includes("env-chip--red"));
+  const chip2 = other.locator(".rail [data-testid=env-chip]");
+  check("chip reaches other browsers", await chip2.count() === 1 && (await chip2.getAttribute("class")).includes("env-chip--red"));
+  const bg = await chip.evaluate(e => getComputedStyle(e).backgroundColor);
+  check("chip is red", bg === "rgb(229, 72, 77)", bg);
+  await p.screenshot({ path: S + "/set-env-chip.png" });
+  // folded rail: only a dot with the name as title
+  await p.click(".rail__collapse"); await p.waitForTimeout(300);
+  check("folded: dot with title", (await chip.getAttribute("class")).includes("env-chip--dot") && await chip.getAttribute("title") === "Production");
+  await p.click(".rail__collapse"); await p.waitForTimeout(300);
+  check("bad colour refused", !(await emit(p, "setSetting", "environmentColor", "pink")).ok);
+  check("long name refused", !(await emit(p, "setSetting", "environmentName", "x".repeat(25))).ok);
+  // signed out: nothing about the instance is sent
+  const anon = await (await b.newContext()).newPage();
+  await anon.goto(BASE + "/"); await anon.waitForSelector("#floatingInput");
+  const info = await anon.evaluate(() => document.querySelector("#app")._vnode.component.proxy.info);
+  check("signed out: no label sent", !info.environmentName, info);
+  await anon.context().close();
+  // empty name: no chip
+  await p.fill("#settings-env-name", ""); await envSave.click(); await p.waitForTimeout(800);
+  check("label cleared: no chip", await chip.count() === 0 && await chip2.count() === 0);
+  await emit(p, "setSetting", "environmentColor", "grey");
+  await other.context().close();
 
   // old routes
   // Only complete languages; a language chosen before that is gone falls back to English
