@@ -89,6 +89,10 @@ const check = (name, ok, extra = "") => results.push(`${ok ? "PASS" : "FAIL"}  $
     check("End focuses last item", (await p.evaluate(() => document.activeElement?.textContent.trim())).includes("Logout"));
     await p.locator(".topbar__user [role=menuitem]:has-text('Settings')").click(); await p.waitForTimeout(800);
     check("menu item navigates to settings", p.url().includes("/settings/general"));
+    await p.goto("http://localhost:5001/settings/account"); await p.waitForSelector(".settings-card"); await p.waitForTimeout(300);
+    await ptrig.click(); await p.waitForTimeout(150);
+    check("no menu item marked active on My profile", await p.locator(".topbar__user .dropdown-item.active").count() === 0);
+    await p.keyboard.press("Escape");
     check("menu closes after selection", !(await pmenu.isVisible()));
 
     // ---------- Confirm (Disable Auth) ----------

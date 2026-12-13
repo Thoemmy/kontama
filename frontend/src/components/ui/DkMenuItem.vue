@@ -56,6 +56,10 @@ const tagAttrs = computed(() => {
     if (props.to !== undefined) {
         return {
             to: props.to,
+            // A menu runs actions; it doesn't mark the current page (the router's
+            // "active" class would highlight /settings and /settings/account together)
+            activeClass: "",
+            exactActiveClass: "",
             "aria-disabled": props.disabled ? "true" : undefined,
         };
     }
