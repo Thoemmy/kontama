@@ -73,11 +73,11 @@ export default {
             return SETTINGS_PAGES.flatMap(group => group.pages).find(item => item.key === key) ?? null;
         },
 
-        /** The pages this user's role may open */
+        /** The pages in the menu: those this user's role may open; My profile only on phones */
         visibleGroups() {
             return SETTINGS_PAGES.map(group => ({
                 ...group,
-                pages: group.pages.filter(item => this.$root.can(pageRole(item))),
+                pages: group.pages.filter(item => this.$root.can(pageRole(item)) && (this.$root.isMobile || !("phoneOnly" in item))),
             })).filter(group => group.pages.length > 0);
         },
     },

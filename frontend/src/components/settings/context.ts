@@ -25,7 +25,7 @@ export const SETTINGS_CONTEXT: InjectionKey<SettingsContext> = Symbol("dk-settin
 /**
  * The settings pages, in menu order, by group. `role`: who sees the page;
  * pages without one are for admins (their settings are admin-only on the
- * server too).
+ * server too). `phoneOnly`: listed in the menu on phones only.
  */
 export const SETTINGS_PAGES = [
     { group: "settingsGroupProfile",
@@ -34,18 +34,9 @@ export const SETTINGS_PAGES = [
                 title: "myProfile",
                 icon: "user",
                 desc: "settingsAccountDesc",
-                role: "viewer" },
-        ] },
-    { group: "settingsGroupOrganisation",
-        pages: [
-            { key: "users",
-                title: "users",
-                icon: "users",
-                desc: "settingsUsersDesc" },
-            { key: "security",
-                title: "signInSso",
-                icon: "key",
-                desc: "settingsSecurityDesc" },
+                role: "viewer",
+                // On computers through the user menu in the top bar; phones have no top bar
+                phoneOnly: true },
         ] },
     { group: "settingsGroupInfrastructure",
         pages: [
@@ -102,6 +93,14 @@ export const SETTINGS_PAGES = [
                 title: "general",
                 icon: "sliders",
                 desc: "settingsGeneralDesc" },
+            { key: "users",
+                title: "users",
+                icon: "users",
+                desc: "settingsUsersDesc" },
+            { key: "security",
+                title: "signInSso",
+                icon: "key",
+                desc: "settingsSecurityDesc" },
             { key: "about",
                 title: "About",
                 icon: "circle-info",

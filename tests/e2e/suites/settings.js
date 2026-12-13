@@ -21,9 +21,12 @@ const BASE = "http://localhost:5001";
   check("/settings opens general on desktop", p.url().endsWith("/settings/general"), p.url());
   await p.waitForSelector(".settings-card"); await p.waitForTimeout(800);
   const nav = await p.locator(".settings__link").allInnerTexts();
-  check("nav lists all pages", ["My profile", "Users", "Sign-in & SSO", "Hosts & agents", "Git repositories", "Template catalogs", "Image updates", "Global .env", "General", "About"].every(x => nav.some(n => n.includes(x))), nav);
+  check("nav lists all pages", ["Users", "Sign-in & SSO", "Hosts & agents", "Git repositories", "Template catalogs", "Image updates", "Global .env", "General", "About"].every(x => nav.some(n => n.includes(x))), nav);
   const groups = await p.locator(".settings__group-title").allInnerTexts();
-  check("nav groups", groups.join(",") === "Personal,Organisation,Infrastructure,Security & compliance,Automation,System", groups);
+  check("nav groups", groups.join(",") === "Infrastructure,Security & compliance,Automation,System", groups);
+  check("no My profile in the menu", await p.locator(".settings__link[href='/settings/account']").count() === 0);
+  const system = await p.locator(".settings__group:last-child .settings__link").allInnerTexts();
+  check("system group: general, users, sign-in, about", system.map(x => x.trim()).join("|") === "General|Users|Sign-in & SSO|About", system);
   check("general has no language or theme", await p.locator("#settings-language, .settings-theme").count() === 0);
   check("active page marked", (await p.locator(".settings__link[aria-current=page]").innerText()).includes("General"));
   check("breadcrumb has page", (await p.innerText(".topbar__crumbs")).includes("General"));
@@ -44,7 +47,9 @@ const BASE = "http://localhost:5001";
   check("switched back", ((await getSettings(p)).checkUpdate !== false) === before);
 
   // theme radiogroup: on the profile page
-  await p.click(".settings__link[href='/settings/account']"); await p.waitForSelector(".settings-theme");
+  await p.click(".topbar__user-btn"); await p.click(".topbar__user .dropdown-item:has-text('My profile')");
+  await p.waitForSelector(".settings-theme");
+  check("user menu opens My profile", p.url().endsWith("/settings/account"), p.url());
   await p.click(".settings-theme [role=radio]:has-text('Light')"); await p.waitForTimeout(300);
   check("theme light", (await p.evaluate(() => document.body.className)).includes("light"));
   await p.click(".settings-theme [role=radio]:has-text('Dark')"); await p.waitForTimeout(300);
@@ -113,7 +118,10 @@ const BASE = "http://localhost:5001";
 
   // pages render
   for (const [path, text, shot] of [["account", "Change password", "set-account"], ["security", "Disable auth", "set-security"], ["hosts", "This host", "set-hosts"], ["templates", "Add a catalog", "set-templates"], ["imageUpdates", "Check on its own", "set-images"], ["globalEnv", "global.env", "set-env"], ["about", "Frontend version", "set-about"]]) {
-    await p.click(`.settings__link[href='/settings/${path}']`); await p.waitForTimeout(1200);
+    // My profile is not in the menu on computers: open it by its address
+    if (path === "account") await p.goto(BASE + "/settings/account");
+    else await p.click(`.settings__link[href='/settings/${path}']`);
+    await p.waitForTimeout(1200);
     check(`${path} renders`, (await p.innerText(".settings__content")).includes(text), (await p.innerText(".settings__content")).slice(0, 200));
     await p.screenshot({ path: `${S}/${shot}.png`, fullPage: true });
   }
@@ -169,6 +177,7 @@ const BASE = "http://localhost:5001";
   const m = await login({ ...devices["iPhone 13"] }, "/settings");
   await m.waitForSelector(".settings__link"); await m.waitForTimeout(800);
   check("phone shows list", m.url().endsWith("/settings") && await m.locator(".settings__link").first().isVisible(), m.url());
+  check("phone list keeps My profile", await m.locator(".settings__link[href='/settings/account']").count() === 1);
   await m.screenshot({ path: S + "/set-phone-list.png", fullPage: true });
   await m.click(".settings__link[href='/settings/general']"); await m.waitForTimeout(1000);
   check("phone page shown, list hidden", await m.locator(".settings-card").first().isVisible() && !(await m.locator(".settings__nav").isVisible()));
