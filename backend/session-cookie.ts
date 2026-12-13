@@ -18,7 +18,7 @@ import type { IncomingHttpHeaders, IncomingMessage } from "http";
 import { log } from "./log";
 import { envSetting } from "./env";
 import { isDev } from "../common/util-common";
-import { Settings } from "./settings";
+import { proxyHops } from "./client-ip";
 import { sessionLimit } from "./http-rate-limit";
 
 export const COOKIE_NAME = "kontama_session";
@@ -74,19 +74,29 @@ function redeemTicket(id: unknown): Ticket | undefined {
 }
 
 /**
- * The session token from a Cookie header
+ * A cookie's value from a Cookie header
  * @param header The request's Cookie header
- * @returns The token, or undefined
+ * @param name Cookie name
+ * @returns The value, or undefined
  */
-export function readSessionCookie(header: string | undefined): string | undefined {
+export function readCookie(header: string | undefined, name: string): string | undefined {
     for (const part of (header ?? "").split(";")) {
         const i = part.indexOf("=");
-        if (i > 0 && part.slice(0, i).trim() === COOKIE_NAME) {
+        if (i > 0 && part.slice(0, i).trim() === name) {
             const value = part.slice(i + 1).trim();
             return value || undefined;
         }
     }
     return undefined;
+}
+
+/**
+ * The session token from a Cookie header
+ * @param header The request's Cookie header
+ * @returns The token, or undefined
+ */
+export function readSessionCookie(header: string | undefined): string | undefined {
+    return readCookie(header, COOKIE_NAME);
 }
 
 let legacyWarned = false;
@@ -139,7 +149,7 @@ export function originAllowed(req: IncomingMessage, requireOrigin: boolean): boo
 
 /**
  * Whether the browser reached Kontama over HTTPS, directly or through a
- * trusted reverse proxy (Settings → Security → trust proxy)
+ * trusted reverse proxy (KONTAMA_TRUST_PROXY, see client-ip.ts)
  * @param secure The connection itself is TLS
  * @param headers Request headers
  * @returns HTTPS
@@ -149,7 +159,30 @@ async function overHttps(secure: boolean, headers: IncomingHttpHeaders): Promise
         return true;
     }
     const proto = headers["x-forwarded-proto"];
-    return typeof proto === "string" && proto.split(",")[0].trim() === "https" && Boolean(await Settings.get("trustProxy"));
+    return typeof proto === "string" && proto.split(",")[0].trim() === "https" && await proxyHops() > 0;
+}
+
+/**
+ * Set an HttpOnly cookie on a response, Secure over HTTPS
+ * @param req The request
+ * @param res The response
+ * @param name Cookie name
+ * @param value Value; "" with maxAge 0 removes it
+ * @param options Path, SameSite and lifetime in seconds (undefined: until the browser closes)
+ * @param options.path Path
+ * @param options.sameSite SameSite
+ * @param options.maxAge Lifetime in seconds
+ */
+export async function setCookie(req: Request, res: Response, name: string, value: string,
+    options: { path: string; sameSite: "Strict" | "Lax"; maxAge?: number }) {
+    const parts = [ `${name}=${value}`, `Path=${options.path}`, "HttpOnly", `SameSite=${options.sameSite}` ];
+    if (options.maxAge !== undefined) {
+        parts.push(`Max-Age=${Math.floor(options.maxAge)}`);
+    }
+    if (await overHttps(req.secure, req.headers)) {
+        parts.push("Secure");
+    }
+    res.append("Set-Cookie", parts.join("; "));
 }
 
 /**
@@ -160,14 +193,9 @@ async function overHttps(secure: boolean, headers: IncomingHttpHeaders): Promise
  * @param maxAge Lifetime in seconds; undefined: until the browser closes
  */
 export async function setSessionCookie(req: Request, res: Response, token: string, maxAge?: number) {
-    const parts = [ `${COOKIE_NAME}=${token}`, "Path=/", "HttpOnly", "SameSite=Strict" ];
-    if (maxAge !== undefined) {
-        parts.push(`Max-Age=${Math.floor(maxAge)}`);
-    }
-    if (await overHttps(req.secure, req.headers)) {
-        parts.push("Secure");
-    }
-    res.append("Set-Cookie", parts.join("; "));
+    await setCookie(req, res, COOKIE_NAME, token, { path: "/",
+        sameSite: "Strict",
+        maxAge });
 }
 
 /**
@@ -176,11 +204,9 @@ export async function setSessionCookie(req: Request, res: Response, token: strin
  * @param res The response
  */
 async function clearSessionCookie(req: Request, res: Response) {
-    const parts = [ `${COOKIE_NAME}=`, "Path=/", "HttpOnly", "SameSite=Strict", "Max-Age=0" ];
-    if (await overHttps(req.secure, req.headers)) {
-        parts.push("Secure");
-    }
-    res.append("Set-Cookie", parts.join("; "));
+    await setCookie(req, res, COOKIE_NAME, "", { path: "/",
+        sameSite: "Strict",
+        maxAge: 0 });
 }
 
 /**

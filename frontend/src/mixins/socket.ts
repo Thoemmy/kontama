@@ -21,6 +21,8 @@ export default defineComponent({
                 connectionErrorMsg: `${this.$t("Cannot connect to the socket server.")} ${this.$t("Reconnecting...")}`,
                 showReverseProxyGuide: true,
                 connecting: false,
+                /** The page is about to reload (logout, session ended): a dropped connection is expected */
+                leaving: false,
             },
             info: {
 
@@ -215,6 +217,9 @@ export default defineComponent({
 
             socket.on("disconnect", () => {
                 console.log("disconnect");
+                if (this.socketIO.leaving) {
+                    return;
+                }
                 this.socketIO.connectionErrorMsg = `${this.$t("Lost connection to the socket server. Reconnecting...")}`;
                 this.socketIO.connected = false;
             });
@@ -313,11 +318,13 @@ export default defineComponent({
             });
 
             socket.on("refresh", () => {
+                this.socketIO.leaving = true;
                 location.reload();
             });
 
             // The session was logged out in another tab or browser
             socket.on("sessionEnded", () => {
+                this.socketIO.leaving = true;
                 this.clearSessionCookie().finally(() => location.reload());
             });
         },
@@ -470,6 +477,8 @@ export default defineComponent({
          */
         logout() {
             const wasIn = this.loggedIn;
+            // The server closes this connection after logging out; the page reloads
+            this.socketIO.leaving = wasIn;
             // Ends the session on the server, in every tab using it
             socket.emit("logout", () => {
                 this.clearSessionCookie().finally(() => {

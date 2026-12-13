@@ -17,7 +17,7 @@ const sock = (headers = {}) => new Promise(res => {
   c.on("connect", () => res(c));
 });
 const emit = (c, ...a) => new Promise(res => c.emit(...a, res));
-// The login rate limit is global: other suites may have used it up
+// Sign-in limits are per address and account; retry while one is in effect
 const login = async (c, data) => {
   const until = Date.now() + 90000;
   for (;;) {
@@ -110,6 +110,11 @@ const tokenOf = setCookie => (setCookie ?? "").match(/kontama_session=([^;]*)/)?
   // ---- Logout removes the cookie and ends the session
   const before = cookie.value;
   await p.goto(BASE + "/settings/account");
+  await p.waitForSelector("#logout-btn");
+  // Remember (across the reload) whether the lost-connection banner showed up
+  await p.evaluate(() => new MutationObserver(() => {
+    if (document.querySelector(".lost-connection")) sessionStorage.bannerSeen = "1";
+  }).observe(document.body, { childList: true, subtree: true }));
   await p.click("#logout-btn");
   let left = "?";
   for (let i = 0; i < 40 && left !== null; i++) {
@@ -118,6 +123,7 @@ const tokenOf = setCookie => (setCookie ?? "").match(/kontama_session=([^;]*)/)?
       ? ((await ctx.cookies()).find(c => c.name === "kontama_session")?.value ?? null) : "?";
   }
   check("logout: back at sign-in, cookie removed", left === null, left);
+  check("logout: no lost-connection banner on the way", await p.evaluate(() => !sessionStorage.bannerSeen && !document.querySelector(".lost-connection")));
   const s5 = await sock({ cookie: `kontama_session=${before}` });
   r = await emit(s5, "loginByCookie");
   check("logout: the old cookie's token no longer works", !r.ok, r);
@@ -125,6 +131,30 @@ const tokenOf = setCookie => (setCookie ?? "").match(/kontama_session=([^;]*)/)?
   const del = await fetch(BASE + "/api/session", { method: "DELETE", headers: { origin: BASE } });
   check("DELETE /api/session clears the cookie", del.status === 204 && /kontama_session=;.*Max-Age=0/.test(del.headers.get("set-cookie") ?? ""), del.headers.get("set-cookie"));
   check("DELETE from another origin refused", (await fetch(BASE + "/api/session", { method: "DELETE", headers: { origin: "https://evil.example" } })).status === 403);
+  // ---- Before sign-in only the sign-in events pass (1.4)
+  const anon = await sock();
+  r = await emit(anon, "getSettings");
+  check("before sign-in: other events are refused", r?.ok === false && r.msg === "You are not logged in.", r);
+  r = await emit(anon, "agent", "", "requestStackList");
+  check("before sign-in: events for hosts are refused too", r?.ok === false && r.msg === "You are not logged in.", r);
+  r = await emit(anon, "oidcInfo");
+  check("before sign-in: public events still answer", r && r.msg !== "You are not logged in.", r);
+  anon.close();
+
+  // ---- Sign-in limits (1.2): only failures count, per account with a growing wait
+  const g = await sock();
+  const wrong = { username: "Guard-Test", password: "nope" };
+  const answers = [];
+  for (let i = 0; i < 6; i++) answers.push((await emit(g, "login", wrong)).msg);
+  check("account: five failures answer normally, the sixth too", answers.every(m => m === "authIncorrectCreds"), answers);
+  r = await emit(g, "login", { username: "guard-test", password: "nope" });
+  check("account: then it has to wait, whatever the spelling", r.msg === LIMITED, r);
+  r = await emit(g, "login", { username: "admin", password: PW });
+  check("another account from the same address still signs in", r.ok === true, r);
+  for (let i = 0; i < 3; i++) await emit(g, "login", { username: "admin", password: PW });
+  r = await emit(g, "login", { username: "admin", password: PW });
+  check("successful sign-ins don't use up a limit", r.ok === true, r);
+  g.close();
   check("no page errors", errors.length === 0, errors);
   await b.close();
 

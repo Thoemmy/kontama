@@ -19,6 +19,8 @@ flooding.
 
 ### 2.1 The `role` column defaults to `admin` — Medium
 
+**Status: ✅ Fixed.** A new migration changes the column default to viewer (existing rows unchanged; checked on a copy of the test database: rows, unique indexes kept, insert without role gets viewer). Every insert path names its role.
+
 `2026-12-16-1000-user-roles.ts` adds
 `role ... notNullable().defaultTo("admin")`. That was meant for accounts
 that existed before roles, but the default stays forever: any code path

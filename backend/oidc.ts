@@ -15,13 +15,14 @@
  */
 import { ssoLimit } from "./http-rate-limit";
 import { issueToken } from "./sessions";
-import { setSessionCookie } from "./session-cookie";
+import { readCookie, setCookie, setSessionCookie } from "./session-cookie";
 import crypto from "crypto";
 import express from "express";
 import type { Express, Request, Response, Router as ExpressRouter } from "express";
 import { R } from "redbean-node";
 import { log } from "./log";
 import { Settings } from "./settings";
+import { requestAddress } from "./client-ip";
 import { Router } from "./router";
 import type { KontamaServer } from "./kontama-server";
 import { User } from "./models/user";
@@ -72,11 +73,26 @@ interface Discovery {
 
 interface Flow {
     verifier: string;
+    /** The browser that started it: value of its BROWSER_COOKIE (review 3.2) */
+    browser: string;
+    /** Client address, for the limit per client (review 3.3) */
+    ip: string;
     nonce: string;
     /** "Remember me" on the login page */
     remember: boolean;
     created: number;
 }
+
+/**
+ * A random value in a short-lived cookie that ties a sign-in to the browser
+ * that started it: a callback address sent to someone else fails (login
+ * CSRF). SameSite=Lax, since the provider sends the browser back from
+ * another site.
+ */
+const BROWSER_COOKIE = "kontama_sso";
+/** Open sign-ins per client address, and in all */
+const FLOWS_PER_CLIENT = 10;
+const FLOWS_MAX = 10000;
 
 /** Sign-ins under way, by state */
 const flows = new Map<string, Flow>();
@@ -453,16 +469,7 @@ function pruneFlows() {
  * @returns ip and userAgent
  */
 async function requestInfo(req: Request): Promise<{ ip: string; userAgent: string }> {
-    let ip = req.socket.remoteAddress ?? "";
-    if (await Settings.get("trustProxy")) {
-        const forwarded = req.headers["x-forwarded-for"];
-        if (typeof forwarded === "string") {
-            ip = forwarded.split(",")[0].trim();
-        } else if (typeof req.headers["x-real-ip"] === "string") {
-            ip = req.headers["x-real-ip"];
-        }
-    }
-    return { ip,
+    return { ip: await requestAddress(req),
         userAgent: String(req.headers["user-agent"] ?? "") };
 }
 
@@ -550,15 +557,29 @@ export class OidcRouter extends Router {
                 if (!ready(s)) {
                     return fail(res, "ssoNotConfigured");
                 }
-                const doc = await discover(s.issuer);
                 pruneFlows();
-                if (flows.size > 1000) {
+                const ip = await requestAddress(req);
+                let open = 0;
+                for (const flow of flows.values()) {
+                    open += flow.ip === ip ? 1 : 0;
+                }
+                if (open >= FLOWS_PER_CLIENT || flows.size >= FLOWS_MAX) {
+                    log.warn("oidc", `Too many open sign-ins (${open} from ${ip}, ${flows.size} in all)`);
                     return fail(res, "ssoFailed");
                 }
+                const doc = await discover(s.issuer);
+                // One value per browser, kept for further tabs while it lasts
+                const known = readCookie(req.headers.cookie, BROWSER_COOKIE);
+                const browser = known && /^[\w-]{32}$/.test(known) ? known : crypto.randomBytes(24).toString("base64url");
+                await setCookie(req, res, BROWSER_COOKIE, browser, { path: "/api/oidc",
+                    sameSite: "Lax",
+                    maxAge: FLOW_TTL / 1000 });
                 const state = crypto.randomBytes(24).toString("base64url");
                 const nonce = crypto.randomBytes(24).toString("base64url");
                 const verifier = crypto.randomBytes(48).toString("base64url");
                 flows.set(state, { verifier,
+                    browser,
+                    ip,
                     nonce,
                     remember: req.query.remember === "1",
                     created: Date.now() });
@@ -595,6 +616,15 @@ export class OidcRouter extends Router {
                 return fail(res, query.error === "access_denied" ? "ssoDenied" : "ssoProviderError");
             }
             if (!flow || Date.now() - flow.created > FLOW_TTL || typeof query.code !== "string") {
+                return fail(res, "ssoExpired");
+            }
+            const browser = Buffer.from(readCookie(req.headers.cookie, BROWSER_COOKIE) ?? "");
+            if (browser.length !== Buffer.byteLength(flow.browser) || !crypto.timingSafeEqual(browser, Buffer.from(flow.browser))) {
+                log.warn("oidc", "A sign-in came back in another browser than it started in");
+                recordAudit({ action: "sso_login_failed",
+                    ok: false,
+                    detail: "started in another browser",
+                    ...info });
                 return fail(res, "ssoExpired");
             }
             try {

@@ -40,6 +40,8 @@ change.
 
 ### 1.2 Login rate limiter is global, not per client — Medium
 
+**Status: ✅ Fixed.** Failed sign-ins are limited per client address (30 per 15 min) and per account (growing wait after 5). Successes don't count; the global limiter and its package are gone.
+
 `loginRateLimiter` (`backend/rate-limiter.ts:61`) is one bucket of 20
 attempts per minute for the whole server, and successful logins also
 consume tokens.
@@ -56,6 +58,8 @@ failures, and add exponential backoff per account.
 
 ### 1.3 `X-Forwarded-For` taken from the left — Medium
 
+**Status: ✅ Fixed.** One function (client-ip.ts) for sockets and HTTP: with KONTAMA_TRUST_PROXY=n the address is the entry n places from the right of X-Forwarded-For; 0 (default) uses the TCP peer. The old trustProxy setting counts as one hop.
+
 `getClientIP` (`backend/kontama-server.ts:561`) returns the *first* entry
 of `X-Forwarded-For` when `trustProxy` is set. The left-most value is
 whatever the client sent; a proxy appends the real address on the right.
@@ -67,6 +71,8 @@ be bypassable the same way.
 Express' `trust proxy` semantics with a configured hop count).
 
 ### 1.4 Socket gate lets every event through before sign-in — Medium (defence in depth)
+
+**Status: ✅ Fixed.** The socket gate drops every event outside PUBLIC_EVENTS before sign-in and answers "You are not logged in."; handlers keep checkLogin.
 
 The middleware at `backend/kontama-server.ts:326` calls `next()` for all
 events when `socket.userID` is unset ("the handlers answer that

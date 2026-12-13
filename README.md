@@ -108,6 +108,7 @@ services:
 | `KONTAMA_SSL_KEY`, `KONTAMA_SSL_CERT`, `KONTAMA_SSL_KEY_PASSPHRASE` | | Serve HTTPS |
 | `NODE_EXTRA_CA_CERTS` | | PEM file with extra root certificates to trust, also given to Trivy and cosign |
 | `KONTAMA_FRAME_ANCESTORS` | none | Pages that may show Kontama in a frame, see below |
+| `KONTAMA_TRUST_PROXY` | `0` | Number of reverse proxies in front of Kontama (`1` for one). Only then the browser's address is read from `X-Forwarded-For`, for the audit log and the sign-in limits |
 | `KONTAMA_WS_ORIGIN_CHECK` | on | `bypass` only if your reverse proxy changes the `Host` header and the UI can't connect |
 
 ### Showing Kontama in a dashboard

@@ -36,6 +36,8 @@ minimum, warn in the card when the default role is above viewer.
 
 ### 3.2 `state` is not bound to the browser (login CSRF) — Medium
 
+**Status: ✅ Fixed.** /api/oidc/login sets kontama_sso (random, HttpOnly, SameSite=Lax, Path=/api/oidc, 10 min; reused for further tabs) and stores it in the flow; the callback refuses a missing or different value (constant-time compare) and records it in the audit log. e2e: oidc.js.
+
 `flows` (`oidc.ts:75`) is a server-wide map keyed by `state`. The callback
 only checks that the state exists, not that the *same browser* started the
 flow. An attacker can start a sign-in, authenticate at the provider as
@@ -50,6 +52,8 @@ value at `/api/oidc/login` and store it in the flow; reject the callback
 when the cookie doesn't match.
 
 ### 3.3 Unauthenticated SSO denial of service through the flow limit — Medium
+
+**Status: ✅ Fixed.** Open sign-ins are limited to 10 per client address (FLOWS_MAX 10000 in all), checked before the discovery fetch; the HTTP rate limits (SSO, transfer, session) count per client address through trusted proxies, IPv6 per /56. e2e: oidc.js.
 
 `/api/oidc/login` is public and adds a flow each time; at more than 1000
 open flows it refuses all new sign-ins (`oidc.ts:509`) for up to 10

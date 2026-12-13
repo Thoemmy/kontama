@@ -20,6 +20,7 @@ import { Socket } from "socket.io";
 import { MainSocketHandler } from "./socket-handlers/main-socket-handler";
 import { SocketHandler } from "./socket-handler";
 import { Settings } from "./settings";
+import { clientAddress, proxyHops } from "./client-ip";
 import checkVersion from "./check-version";
 import dayjs from "dayjs";
 import { R } from "redbean-node";
@@ -48,7 +49,7 @@ import { ManageAgentSocketHandler } from "./socket-handlers/manage-agent-socket-
 import { TemplateSocketHandler } from "./socket-handlers/template-socket-handler";
 import { UserSocketHandler } from "./socket-handlers/user-socket-handler";
 import { recordAudit } from "./audit";
-import { isRole, mayCall, warnUnlisted } from "./permissions";
+import { PUBLIC_EVENTS, isRole, mayCall, warnUnlisted } from "./permissions";
 import type { Role } from "./permissions";
 import { touchLogin } from "./users";
 import { Terminal } from "./terminal";
@@ -305,11 +306,20 @@ export class KontamaServer {
             // Each event needs a role (permissions.ts). Checked here, before
             // any handler, also for events passed on to other hosts.
             kontamaSocket.use((packet, next) => {
-                if (!kontamaSocket.userID) {
-                    // Not signed in: the handlers answer that themselves
-                    return next();
-                }
                 const [ event, ...args ] = packet;
+                if (!kontamaSocket.userID) {
+                    // Not signed in: only the sign-in events pass (handlers check again)
+                    if (PUBLIC_EVENTS.has(String(event))) {
+                        return next();
+                    }
+                    log.debug("permissions", `Ignored ${String(event)} before sign-in`);
+                    const callback = [ ...args ].reverse().find(arg => typeof arg === "function");
+                    if (typeof callback === "function") {
+                        callback({ ok: false,
+                            msg: "You are not logged in." });
+                    }
+                    return;
+                }
                 const name = event === "agent" ? String(args[1] ?? "") : String(event);
                 const rest = event === "agent" ? args.slice(2) : args;
                 // The host's own console (named "console") needs admin, also to type into or watch it
@@ -543,22 +553,7 @@ export class KontamaServer {
      * @returns IP of client
      */
     async getClientIP(socket : Socket) : Promise<string> {
-        let clientIP = socket.client.conn.remoteAddress;
-
-        if (clientIP === undefined) {
-            clientIP = "";
-        }
-
-        if (await Settings.get("trustProxy")) {
-            const forwardedFor = socket.client.conn.request.headers["x-forwarded-for"];
-
-            if (typeof forwardedFor === "string") {
-                return forwardedFor.split(",")[0].trim();
-            } else if (typeof socket.client.conn.request.headers["x-real-ip"] === "string") {
-                return socket.client.conn.request.headers["x-real-ip"];
-            }
-        }
-        return clientIP.replace(/^::ffff:/, "");
+        return clientAddress(socket.client.conn.remoteAddress, socket.client.conn.request.headers, await proxyHops());
     }
 
     /**
