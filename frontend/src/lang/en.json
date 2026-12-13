@@ -1766,5 +1766,10 @@
     "bulkUpdateTitle": "Update {0} stacks?",
     "bulkUpdateMsg": "Pulls new images and recreates the containers of these stacks, one after another.",
     "bulkWorking": "{0} ({1} of {2})…",
-    "bulkDone": "Done for {0} of {1} stacks"
+    "bulkDone": "Done for {0} of {1} stacks",
+    "selectAllImages": "Select all images",
+    "removeUnusedSelected": "Remove {0} unused",
+    "removeSelectedImagesTitle": "Remove selected images?",
+    "removeSelectedImagesMsg": "Remove these {0} unused images? Frees up to {1}; a stack that needs one again pulls it anew.",
+    "sigCheckSelected": "Check signatures"
 }

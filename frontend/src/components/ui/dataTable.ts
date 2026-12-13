@@ -79,6 +79,8 @@ export interface DataTableOptions<R> {
     selectable?: (row: R) => boolean;
     /** File name of exports, without extension */
     exportName?: string;
+    /** What an export of everything holds, when not the listed rows (e.g. without group rows) */
+    exportRows?: () => R[];
 }
 
 export interface DataTable<R = unknown> {
@@ -108,6 +110,8 @@ export interface DataTable<R = unknown> {
     move(key: string, to: number): void;
     resetColumns(): void;
     customised: ComputedRef<boolean>;
+    /** Rows an export of everything holds */
+    exportRows: ComputedRef<R[]>;
     exportAs(format: "csv" | "json", onlySelected?: boolean): void;
 }
 
@@ -161,6 +165,7 @@ export function useDataTable<R>(options: DataTableOptions<R>): DataTable<R> {
             }
         }
     });
+    const exportRows = computed(() => options.exportRows ? options.exportRows() : rows.value);
     const selectedRows = computed(() => selectableRows.value.filter(row => selected.has(options.rowKey(row))));
     const allSelected = computed(() => selectableRows.value.length > 0 && selectedRows.value.length === selectableRows.value.length);
 
@@ -231,9 +236,10 @@ export function useDataTable<R>(options: DataTableOptions<R>): DataTable<R> {
                 shown: [] };
             localStorage.removeItem(`kontama.columns.${options.id}`);
         },
+        exportRows,
         customised: computed(() => prefs.value.order.length + prefs.value.hidden.length + prefs.value.shown.length > 0),
         exportAs(format: "csv" | "json", onlySelected = false) {
-            const list = onlySelected ? selectedRows.value : rows.value;
+            const list = onlySelected ? selectedRows.value : exportRows.value;
             const cols = columns.value.filter(c => c.export !== false);
             const value = (col: DkColumn<R>, row: R) => {
                 const v = typeof col.export === "function" ? col.export(row) : (row as Record<string, unknown>)[col.key];

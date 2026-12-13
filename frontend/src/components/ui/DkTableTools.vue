@@ -54,8 +54,8 @@
         </DkMenu>
 
         <DkMenu size="sm" variant="outline-neutral" icon="download" align="end" :label="$t('tableExport')" class="dk-table-tools__export">
-            <DkMenuItem icon="file-csv" class="dk-table-tools__csv" @click="table.exportAs('csv')">{{ $t("tableExportCsv", [ table.rows.value.length ]) }}</DkMenuItem>
-            <DkMenuItem icon="file-code" class="dk-table-tools__json" @click="table.exportAs('json')">{{ $t("tableExportJson", [ table.rows.value.length ]) }}</DkMenuItem>
+            <DkMenuItem icon="file-csv" class="dk-table-tools__csv" @click="table.exportAs('csv')">{{ $t("tableExportCsv", [ table.exportRows.value.length ]) }}</DkMenuItem>
+            <DkMenuItem icon="file-code" class="dk-table-tools__json" @click="table.exportAs('json')">{{ $t("tableExportJson", [ table.exportRows.value.length ]) }}</DkMenuItem>
             <template v-if="table.selectedRows.value.length > 0">
                 <DkMenuDivider />
                 <DkMenuItem icon="file-csv" @click="table.exportAs('csv', true)">{{ $t("tableExportSelectedCsv", [ table.selectedRows.value.length ]) }}</DkMenuItem>

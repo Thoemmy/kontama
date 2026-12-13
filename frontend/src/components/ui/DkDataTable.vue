@@ -8,10 +8,10 @@
 
         <div class="dk-table__scroll">
             <table :class="tableClass" :style="tableStyle">
-                <colgroup v-if="table.columns.value.some(c => c.width)">
+                <colgroup v-if="actionsWidth || table.columns.value.some(c => c.width)">
                     <col v-if="table.selectable" class="dk-table__col-check">
                     <col v-for="col in table.columns.value" :key="col.key" :style="col.width ? { width: col.width } : undefined">
-                    <col v-if="$slots.actions">
+                    <col v-if="$slots.actions" :style="actionsWidth ? { width: actionsWidth } : undefined">
                 </colgroup>
                 <thead>
                     <tr>
@@ -123,6 +123,8 @@ const props = defineProps<{
     sortClass?: string;
     rowClass?: (row: R) => unknown;
     rowAttrs?: (row: R) => Record<string, unknown>;
+    /** Width of the actions column, e.g. "11rem" (for fixed layouts) */
+    actionsWidth?: string;
     selectAllLabel?: string;
     selectLabel?: (row: R) => string;
     /** Shows a disabled checkbox with this hint on rows that can't be ticked */
@@ -228,8 +230,11 @@ const last = computed(() => Math.min(props.table.rows.value.length, (props.table
     }
 }
 
-.dk-table__check {
-    width: 40px;
+.dk-table table > * > tr > .dk-table__check {
+    width: 48px;
+    padding-right: 0;
+    overflow: visible;
+    text-overflow: clip;
 
     .form-check-input {
         margin: 0;
@@ -237,7 +242,7 @@ const last = computed(() => Math.min(props.table.rows.value.length, (props.table
 }
 
 .dk-table__col-check {
-    width: 40px;
+    width: 48px;
 }
 
 .dk-table__actions {

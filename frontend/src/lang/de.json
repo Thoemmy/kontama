@@ -1766,5 +1766,10 @@
     "bulkUpdateTitle": "{0} Stacks aktualisieren?",
     "bulkUpdateMsg": "Lädt neue Images und erstellt die Container dieser Stacks neu, einen nach dem anderen.",
     "bulkWorking": "{0} ({1} von {2})…",
-    "bulkDone": "Fertig für {0} von {1} Stacks"
+    "bulkDone": "Fertig für {0} von {1} Stacks",
+    "selectAllImages": "Alle Images auswählen",
+    "removeUnusedSelected": "{0} ungenutzte entfernen",
+    "removeSelectedImagesTitle": "Ausgewählte Images entfernen?",
+    "removeSelectedImagesMsg": "Diese {0} ungenutzten Images entfernen? Gibt bis zu {1} frei; ein Stack, der eines wieder braucht, lädt es neu.",
+    "sigCheckSelected": "Signaturen prüfen"
 }
