@@ -71,6 +71,15 @@ const check = (n, ok, x) => { console.log((ok ? "ok   " : "FAIL ") + n + (ok ? "
   check("prune disabled after", await p.isDisabled("button:has-text('Remove unused')"));
   check("hand-made network still removable one by one", await p.$("tr[data-network='test-net'] button[aria-label^='Remove network']") !== null);
   fs.rmSync(S + "/dk-stacks/edge-user", { recursive: true, force: true });
+  // remove selected: in-use rows cannot be picked
+  check("in-use row not selectable", await p.isDisabled("tr[data-network='jellyfin_default'] .dk-table__check input"));
+  await p.check("tr[data-network='test-net'] .dk-table__check input");
+  check("bulk bar", (await p.innerText(".dk-table__bulk")).includes("1 selected"));
+  await p.click(".dk-table__bulk button:has-text('Remove 1 selected')");
+  check("bulk dialog lists it", (await p.innerText(".dk-modal .modal-body")).includes("test-net"));
+  await p.click(".dk-modal .modal-footer .btn-danger"); await p.waitForTimeout(1500);
+  check("bulk removed", !(await rows(p)).includes("test-net"), await rows(p));
+  check("selection gone", await p.$(".dk-table__bulk") === null);
   // palette
   await p.keyboard.press("Control+k"); await p.keyboard.type("networks"); await p.waitForTimeout(300);
   check("palette entry", (await p.innerText("body")).includes("Networks"));

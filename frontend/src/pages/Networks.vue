@@ -15,6 +15,7 @@
                     <input v-model="search" type="search" class="form-control form-control-sm" :placeholder="$t('searchNetworks')" :aria-label="$t('searchNetworks')">
                 </div>
                 <span class="networks-toolbar__spacer" />
+                <DkTableTools v-if="!$root?.isMobile" :table="table" />
                 <DkButton v-if="$root.can('editor')" size="sm" variant="outline-neutral" icon="broom" :disabled="prunableNets.length === 0 || !!working" @click="showPrune = true">{{ $t("removeUnusedNetworks") }}</DkButton>
                 <DkButton v-if="$root.can('editor')" size="sm" variant="outline-neutral" icon="plus" @click="openCreate">{{ $t("createNetwork") }}</DkButton>
             </header>
@@ -25,39 +26,41 @@
                 <DkButton size="sm" variant="outline-neutral" @click="clearFilters">{{ $t("clearFilters") }}</DkButton>
             </DkEmptyState>
 
-            <table v-else-if="!$root?.isMobile" class="networks-table">
-                <thead>
-                    <tr>
-                        <th scope="col">{{ $t("network", 1) }}</th>
-                        <th scope="col">{{ $t("networkDriver") }}</th>
-                        <th scope="col">{{ $t("networkSubnet") }}</th>
-                        <th scope="col">{{ $t("Status") }}</th>
-                        <th scope="col">{{ $t("attachedContainers") }}</th>
-                        <th scope="col"><span class="visually-hidden">{{ $t("actions") }}</span></th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr v-for="net in shown" :key="net.id" :data-network="net.name">
-                        <th scope="row" class="networks-table__name">
-                            <NetworkName :network="net" :endpoint="endpoint" />
-                        </th>
-                        <td class="networks-mono">{{ net.driver }}</td>
-                        <td class="networks-mono networks-table__subnet">
-                            <template v-if="net.subnets.length > 0">
-                                <div v-for="sub in net.subnets" :key="sub.subnet">
-                                    {{ sub.subnet }}<span v-if="sub.gateway" class="networks-muted"> · {{ sub.gateway }}</span>
-                                </div>
-                            </template>
-                            <span v-else class="networks-muted">—</span>
-                        </td>
-                        <td><span class="net-status" :class="`net-status--${net.status}`"><span class="net-status__dot" aria-hidden="true" />{{ $t(`networkStatus_${net.status}`) }}</span></td>
-                        <td><NetworkUsers :network="net" :endpoint="endpoint" /></td>
-                        <td class="networks-table__actions">
-                            <DkButton v-if="canRemove(net) && $root.can('editor')" size="sm" variant="outline-neutral" icon="trash" :disabled="!!working" :title="$t('removeNetwork')" :aria-label="`${$t('removeNetwork')}: ${net.name}`" @click="removeTarget = net" />
-                        </td>
-                    </tr>
-                </tbody>
-            </table>
+            <DkDataTable
+                v-else-if="!$root?.isMobile"
+                :table="table"
+                table-class="networks-table"
+                :sort-key="sortKey"
+                :sort-desc="sortDesc"
+                :row-attrs="net => ({ 'data-network': net.name })"
+                :select-all-label="$t('selectAllUnusedNetworks')"
+                :select-label="net => $t('selectVolume', [ net.name ])"
+                :unselectable-title="() => $t('removeNetworkInUse')"
+                @sort="sortBy($event as SortKey)"
+            >
+                <template v-if="$root.can('editor')" #bulk>
+                    <DkButton size="sm" variant="danger" icon="trash" :disabled="!!working" @click="showBulk = true">{{ $t("removeSelected", [ table.selectedRows.value.length ]) }}</DkButton>
+                </template>
+                <template #cell-name="{ row: net }"><NetworkName :network="net" :endpoint="endpoint" /></template>
+                <template #cell-driver="{ row: net }"><span class="networks-mono">{{ net.driver }}</span></template>
+                <template #cell-subnet="{ row: net }">
+                    <template v-if="net.subnets.length > 0">
+                        <div v-for="sub in net.subnets" :key="sub.subnet" class="networks-mono networks-table__subnet">
+                            {{ sub.subnet }}<span v-if="sub.gateway" class="networks-muted"> · {{ sub.gateway }}</span>
+                        </div>
+                    </template>
+                    <span v-else class="networks-muted">—</span>
+                </template>
+                <template #cell-status="{ row: net }"><span class="net-status" :class="`net-status--${net.status}`"><span class="net-status__dot" aria-hidden="true" />{{ $t(`networkStatus_${net.status}`) }}</span></template>
+                <template #cell-users="{ row: net }"><NetworkUsers :network="net" :endpoint="endpoint" /></template>
+                <template #cell-scope="{ row: net }">{{ net.scope }}</template>
+                <template #cell-created="{ row: net }">
+                    <span :title="net.createdAt ? localDateTime(net.createdAt) : ''">{{ net.createdAt ? $t("timeAgo", [ ago(net.createdAt) ]) : "—" }}</span>
+                </template>
+                <template #actions="{ row: net }">
+                    <DkButton v-if="canRemove(net) && $root.can('editor')" size="sm" variant="outline-neutral" icon="trash" :disabled="!!working" :title="$t('removeNetwork')" :aria-label="`${$t('removeNetwork')}: ${net.name}`" @click="removeTarget = net" />
+                </template>
+            </DkDataTable>
 
             <ul v-else class="network-cards">
                 <li v-for="net in shown" :key="net.id" class="network-card" :data-network="net.name">
@@ -117,6 +120,13 @@
             </i18n-t>
         </DkModal>
 
+        <!-- Remove selected -->
+        <DkModal v-model="showBulk" :title="$t('removeSelectedNetworksTitle')" :ok-title="$t('removeSelected', [ table.selectedRows.value.length ])" ok-variant="danger" keep-open-on-ok :busy="working === 'bulk'" @ok="removeSelected">
+            <ul class="networks-prune-list">
+                <li v-for="net in table.selectedRows.value" :key="net.id"><code class="networks-code">{{ net.name }}</code></li>
+            </ul>
+        </DkModal>
+
         <!-- Remove unused -->
         <DkModal v-model="showPrune" :title="$t('removeUnusedNetworks')" :ok-title="$t('removeUnusedNetworks')" ok-variant="danger" keep-open-on-ok :busy="working === 'prune'" @ok="prune">
             <p>{{ $t("pruneNetworksMsg", [ prunableNets.length ], prunableNets.length) }}</p>
@@ -137,6 +147,11 @@ import DkSkeleton from "../components/ui/DkSkeleton.vue";
 import DkEmptyState from "../components/ui/DkEmptyState.vue";
 import DkErrorState from "../components/ui/DkErrorState.vue";
 import DkPageHeader from "../components/ui/DkPageHeader.vue";
+import DkDataTable from "../components/ui/DkDataTable.vue";
+import DkTableTools from "../components/ui/DkTableTools.vue";
+import { useDataTable, type DkColumn } from "../components/ui/dataTable";
+import { ago } from "../components/volumes/volumes";
+import { localDateTime } from "../components/stack/stackDetails";
 import { computed, getCurrentInstance, onBeforeUnmount, reactive, ref, watch } from "vue";
 import { useRoute } from "vue-router";
 import { useI18n } from "vue-i18n";
@@ -150,6 +165,7 @@ import NetworkUsers from "../components/networks/NetworkUsers.vue";
 import type { NetworkInfo } from "../components/networks/networks";
 
 type Filter = "all" | "inUse" | "idle" | "unused" | "builtin";
+type SortKey = "name" | "driver" | "status" | "users" | "scope" | "created";
 
 const { t } = useI18n();
 const route = useRoute();
@@ -244,7 +260,11 @@ const tiles = computed(() => [
     },
 ]);
 
-const shown = computed(() => {
+/**
+ * Networks the filter tile and the search let through
+ * @returns Networks
+ */
+function filtered(): NetworkInfo[] {
     const query = search.value.trim().toLowerCase();
     return networks.value.filter((net) => {
         if (filter.value === "builtin") {
@@ -261,7 +281,98 @@ const shown = computed(() => {
         }
         return true;
     });
+}
+
+// Sorting
+const sortKey = ref<SortKey>("name");
+const sortDesc = ref(false);
+const statusOrder = { inUse: 0,
+    idle: 1,
+    unused: 2 };
+
+/**
+ * Sort by a column; again to turn the order around
+ * @param key Column
+ */
+function sortBy(key: SortKey) {
+    if (sortKey.value === key) {
+        sortDesc.value = !sortDesc.value;
+    } else {
+        sortKey.value = key;
+        // Most containers, newest first
+        sortDesc.value = key === "users" || key === "created";
+    }
+}
+
+/**
+ * Order of two networks by the sort column
+ * @param a Network
+ * @param b Network
+ * @returns Negative when a comes first
+ */
+function compare(a: NetworkInfo, b: NetworkInfo): number {
+    switch (sortKey.value) {
+        case "driver":
+            return a.driver.localeCompare(b.driver);
+        case "status":
+            return statusOrder[a.status] - statusOrder[b.status];
+        case "users":
+            return a.users.length - b.users.length;
+        case "scope":
+            return a.scope.localeCompare(b.scope);
+        case "created":
+            return (a.createdAt ?? "").localeCompare(b.createdAt ?? "");
+        default:
+            return 0;
+    }
+}
+
+const shown = computed(() => {
+    const direction = sortDesc.value ? -1 : 1;
+    // Ties by name, A to Z
+    return filtered().sort((a, b) => sortKey.value === "name" ? a.name.localeCompare(b.name) * direction : compare(a, b) * direction || a.name.localeCompare(b.name));
 });
+
+const columns = computed((): DkColumn<NetworkInfo>[] => [
+    { key: "name",
+        label: t("network", 1),
+        sortable: true,
+        rowHeader: true,
+        hideable: false,
+        class: "networks-table__name" },
+    { key: "driver",
+        label: t("networkDriver"),
+        sortable: true },
+    { key: "subnet",
+        label: t("networkSubnet"),
+        export: net => net.subnets.map(sub => sub.gateway ? `${sub.subnet} (${sub.gateway})` : sub.subnet).join(" ") },
+    { key: "status",
+        label: t("Status"),
+        sortable: true },
+    { key: "users",
+        label: t("attachedContainers"),
+        sortable: true,
+        export: net => net.users.map(user => user.ip ? `${user.container} ${user.ip}` : user.container).join(" ") },
+    { key: "scope",
+        label: t("networkScope"),
+        sortable: true,
+        defaultHidden: true },
+    { key: "created",
+        label: t("created"),
+        sortable: true,
+        defaultHidden: true,
+        export: net => net.createdAt ?? "" },
+]);
+
+const table = useDataTable<NetworkInfo>({
+    id: "networks",
+    columns: () => columns.value,
+    rows: () => shown.value,
+    rowKey: net => net.id,
+    selectable: canRemove,
+    exportName: "networks",
+});
+watch(endpoint, () => table.clearSelection());
 
 // Create
 const showCreate = ref(false);
@@ -342,6 +453,32 @@ function prune() {
     });
 }
 
+// Remove selected
+const showBulk = ref(false);
+
+/** Remove the chosen networks one after another */
+async function removeSelected() {
+    const names = table.selectedRows.value.map(net => net.name);
+    working.value = "bulk";
+    let removed = 0;
+    for (const name of names) {
+        const res = await new Promise<{ ok: boolean; msg?: string }>(resolve => root.emitAgent(endpoint.value, "removeNetwork", name, resolve));
+        if (res.ok) {
+            removed++;
+        } else {
+            root.toastRes({ ok: false,
+                msg: `${name}: ${res.msg ?? ""}` });
+        }
+    }
+    working.value = "";
+    if (removed > 0) {
+        root.toastSuccess(t("prunedNetworks", [ removed ], removed));
+    }
+    showBulk.value = false;
+    table.clearSelection();
+    load();
+}
+
 /** "Clear filters" in the nothing-matches state */
 function clearFilters() {
     search.value = "";
@@ -381,46 +518,12 @@ function clearFilters() {
     flex: 1 1 auto;
 }
 
-.networks-table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: var(--dk-font-size-md);
-
-    th,
-    td {
-        padding: var(--dk-space-3) var(--dk-space-4);
-        border-top: 1px solid var(--dk-color-border);
-        text-align: left;
-        vertical-align: middle;
-    }
-
-    thead th {
-        padding-top: var(--dk-space-2);
-        padding-bottom: var(--dk-space-2);
-        color: var(--dk-color-text-muted);
-        font-size: var(--dk-font-size-xs);
-        font-weight: 500;
-        white-space: nowrap;
-    }
-
-    tbody tr:hover {
-        background-color: var(--dk-color-hover);
-    }
-}
-
-.networks-table__name {
+.networks-page :deep(.networks-table__name) {
     max-width: 300px;
-    font-weight: normal;
 }
 
 .networks-table__subnet {
     font-size: var(--dk-font-size-sm);
-    white-space: nowrap;
-}
-
-.networks-table__actions {
-    width: 1%;
-    text-align: right;
     white-space: nowrap;
 }
 

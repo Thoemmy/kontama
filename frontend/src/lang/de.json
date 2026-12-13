@@ -1756,5 +1756,9 @@
     "tableExportCsv": "CSV ({0} Zeilen)",
     "tableExportJson": "JSON ({0} Zeilen)",
     "tableExportSelectedCsv": "Auswahl als CSV ({0})",
-    "tableExportSelectedJson": "Auswahl als JSON ({0})"
+    "tableExportSelectedJson": "Auswahl als JSON ({0})",
+    "selectAllUnusedNetworks": "Alle ungenutzten Networks auswählen",
+    "removeNetworkInUse": "Nur Networks, die kein Container nutzt, lassen sich entfernen",
+    "removeSelectedNetworksTitle": "Ausgewählte Networks entfernen?",
+    "networkScope": "Bereich"
 }
