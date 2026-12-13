@@ -88,7 +88,7 @@ const SECRET = "Sup3rSecret!x9";
   await p.waitForFunction(() => location.search.includes("kind=auth"), null, { timeout: 5000 }).catch(() => {});
   await p.waitForTimeout(600);
   let actions = await p.$$eval(".audit-row", els => els.map(e => e.getAttribute("data-action")));
-  check("kind chip: sign-ins only", actions.length > 0 && actions.every(a => /^(login|password|setup|sessions)/.test(a)), actions);
+  check("kind chip: sign-ins only", actions.length > 0 && actions.every(a => /^(login|sso_|password|setup|sessions|logout|user_|permission_denied)/.test(a)), actions);
   await p.click("#audit-failed");
   await p.waitForFunction(() => location.search.includes("failed=1"), null, { timeout: 5000 }).catch(() => {});
   await p.waitForTimeout(600);

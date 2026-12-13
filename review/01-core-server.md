@@ -40,6 +40,8 @@ change.
 
 ### 1.2 Login rate limiter is global, not per client — Medium
 
+**Status: ✅ Fixed.** Failed sign-ins are limited per client address (30 per 15 min) and per account (growing wait after 5). Successes don't count; the global limiter and its package are gone.
+
 `loginRateLimiter` (`backend/rate-limiter.ts:61`) is one bucket of 20
 attempts per minute for the whole server, and successful logins also
 consume tokens.

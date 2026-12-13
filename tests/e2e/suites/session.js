@@ -17,7 +17,7 @@ const sock = (headers = {}) => new Promise(res => {
   c.on("connect", () => res(c));
 });
 const emit = (c, ...a) => new Promise(res => c.emit(...a, res));
-// The login rate limit is global: other suites may have used it up
+// Sign-in limits are per address and account; retry while one is in effect
 const login = async (c, data) => {
   const until = Date.now() + 90000;
   for (;;) {
@@ -125,6 +125,20 @@ const tokenOf = setCookie => (setCookie ?? "").match(/kontama_session=([^;]*)/)?
   const del = await fetch(BASE + "/api/session", { method: "DELETE", headers: { origin: BASE } });
   check("DELETE /api/session clears the cookie", del.status === 204 && /kontama_session=;.*Max-Age=0/.test(del.headers.get("set-cookie") ?? ""), del.headers.get("set-cookie"));
   check("DELETE from another origin refused", (await fetch(BASE + "/api/session", { method: "DELETE", headers: { origin: "https://evil.example" } })).status === 403);
+  // ---- Sign-in limits (1.2): only failures count, per account with a growing wait
+  const g = await sock();
+  const wrong = { username: "Guard-Test", password: "nope" };
+  const answers = [];
+  for (let i = 0; i < 6; i++) answers.push((await emit(g, "login", wrong)).msg);
+  check("account: five failures answer normally, the sixth too", answers.every(m => m === "authIncorrectCreds"), answers);
+  r = await emit(g, "login", { username: "guard-test", password: "nope" });
+  check("account: then it has to wait, whatever the spelling", r.msg === LIMITED, r);
+  r = await emit(g, "login", { username: "admin", password: PW });
+  check("another account from the same address still signs in", r.ok === true, r);
+  for (let i = 0; i < 3; i++) await emit(g, "login", { username: "admin", password: PW });
+  r = await emit(g, "login", { username: "admin", password: PW });
+  check("successful sign-ins don't use up a limit", r.ok === true, r);
+  g.close();
   check("no page errors", errors.length === 0, errors);
   await b.close();
 

@@ -4,7 +4,10 @@ import { SocketHandler } from "../socket-handler.js";
 import { KontamaServer } from "../kontama-server";
 import { log } from "../log";
 import { R } from "redbean-node";
-import { loginRateLimiter } from "../rate-limiter";
+import { loginGuard } from "../rate-limiter";
+
+/** Answer to a sign-in that has to wait; the tests look for this text */
+const LOGIN_LIMITED = "Too frequently, try again later.";
 import { generatePasswordHash, needRehashPassword, shake256, SHAKE256_LENGTH, verifyPassword } from "../password-hash";
 import { User } from "../models/user";
 import {
@@ -112,9 +115,11 @@ export class MainSocketHandler extends SocketHandler {
                 return;
             }
 
-            // Login Rate Limit
-            if (!await loginRateLimiter.pass(callback)) {
-                log.info("auth", `Too many failed requests for user ${data.username}. IP=${clientIP}`);
+            // Too many failed sign-ins from this address or for this account
+            if (loginGuard.wait(clientIP, data.username) > 0) {
+                log.info("auth", `Too many failed sign-ins for user ${data.username}. IP=${clientIP}`);
+                callback({ ok: false,
+                    msg: LOGIN_LIMITED });
                 recordAudit({ action: "login_blocked",
                     socket,
                     username: String(data.username ?? ""),
@@ -125,6 +130,7 @@ export class MainSocketHandler extends SocketHandler {
             const user = await this.login(data.username, data.password);
 
             if (user) {
+                loginGuard.succeeded(data.username);
                 const remember = data.remember === true;
                 const session = await issueToken(server, user, remember);
                 bindSession(socket, session.sid, remember);
@@ -142,6 +148,7 @@ export class MainSocketHandler extends SocketHandler {
                 });
             } else {
 
+                loginGuard.failed(clientIP, data.username);
                 log.warn("auth", `Incorrect username or password for user ${data.username}. IP=${clientIP}`);
                 recordAudit({ action: "login_failed",
                     socket,
@@ -441,7 +448,12 @@ export class MainSocketHandler extends SocketHandler {
      */
     async tokenLogin(server : KontamaServer, socket : KontamaSocket, token : unknown, migrate : boolean, callback : unknown) {
         const clientIP = await server.getClientIP(socket);
-        log.info("auth", `Login by ${migrate ? "stored token" : "session cookie"}. IP=${clientIP}`);
+        if (loginGuard.wait(clientIP, "") > 0) {
+            callbackResult({ ok: false,
+                msg: LOGIN_LIMITED }, callback);
+            return;
+        }
+        log.debug("auth", `Login by ${migrate ? "stored token" : "session cookie"}. IP=${clientIP}`);
         try {
             const decoded = await verifyToken(server, token);
             const user = await R.findOne("user", " username = ? AND active = 1 ", [
@@ -474,6 +486,7 @@ export class MainSocketHandler extends SocketHandler {
                         exp: decoded.exp } }, callback);
             }
         } catch (error) {
+            loginGuard.failed(clientIP, "");
             log.warn("auth", `Invalid session token. IP=${clientIP}` + (error instanceof Error ? ` ${error.message}` : ""));
             callbackResult({ ok: false,
                 msg: "authInvalidToken",
