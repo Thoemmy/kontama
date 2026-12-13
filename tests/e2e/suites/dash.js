@@ -9,14 +9,14 @@ const check = (name, ok, extra) => { console.log((ok ? "ok   " : "FAIL ") + name
     p.on("pageerror", e => errors.push(e.message)); p.on("console", m => m.type() === "error" && errors.push(m.text()));
     await p.goto("http://localhost:5001/");
     await p.fill("#floatingInput", "admin"); await p.fill("#floatingPassword", "Sh0tsPassw0rd!x"); await p.click("button[type=submit]");
-    await p.waitForSelector(".home__greeting");
+    await p.waitForSelector(".home__title");
     await p.waitForFunction(() => document.querySelectorAll(".kpi__number")[2]?.textContent.trim() !== "—", null, { timeout: 15000 });
     await p.waitForTimeout(800);
     return p;
   };
   const p = await login({ viewport: { width: 1440, height: 980 } });
-  const greet = await p.textContent(".home__greeting");
-  check("greeting has username", /, admin$/.test(greet), greet);
+  const title = await p.textContent(".home__title");
+  check("page title", title.trim() === "Overview", title);
   const summary = await p.textContent(".home__summary");
   check("summary counts 2 stacks / 1 host", summary.includes("2 stacks need attention across 1 host"), summary);
   const kpis = await p.$$eval(".kpi", els => els.map(e => [e.querySelector(".kpi__number").textContent.trim(), e.querySelector(".kpi__unit")?.textContent.trim(), e.querySelector(".kpi__sub").textContent.trim()]));
