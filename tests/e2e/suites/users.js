@@ -189,6 +189,12 @@ const denied = r => r && r.ok === false && r.msg === "permissionDenied";
   await sleep(500);
   check("viewer: no stack actions", await v.locator(".stack-toolbar").count() === 0);
   check("viewer: read-only banner", /read-only access/.test(await v.locator(".banners .readonly-banner").innerText().catch(() => "")));
+  await v.click(".topbar__user-btn"); await sleep(300);
+  check("viewer: user menu opens over the banner", await v.evaluate(() => {
+    const r = document.querySelector(".topbar__who").getBoundingClientRect();
+    return !!document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)?.closest(".topbar__user-menu");
+  }));
+  await v.keyboard.press("Escape");
   check("viewer: no terminal tab", await v.locator("#stack-tab-terminal").count() === 0);
   await v.goto(BASE + "/compose/demo?edit");
   await sleep(800);
