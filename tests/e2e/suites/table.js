@@ -57,6 +57,8 @@ const check = (n, ok, x) => { console.log((ok ? "ok   " : "FAIL ") + n + (ok ? "
   await p.check(T + " thead .dk-table__check input");
   const bulk = await p.innerText(".dk-table__bulk");
   check("bulk bar counts", bulk.includes("2 selected"), bulk);
+  const barH = await p.$eval(".dk-table__bulk", e => Math.round(e.getBoundingClientRect().height));
+  check("bulk bar 44px with its button", barH === 44, barH);
 
   // Export
   await p.click(".dk-table-tools__export .dropdown-toggle");

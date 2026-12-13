@@ -285,14 +285,26 @@ const last = computed(() => Math.min(props.table.rows.value.length, (props.table
 }
 
 .dk-table__bulk {
+    // One height with or without actions, so the rows don't jump when ticking
+    box-sizing: border-box;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: var(--dk-space-2);
-    padding: var(--dk-space-2) var(--dk-space-4);
+    min-height: 44px;
+    padding: 0 var(--dk-space-4);
     border-bottom: 1px solid var(--dk-color-border);
     background: var(--dk-color-selected);
     font-size: var(--dk-font-size-sm);
+
+    .btn,
+    .btn-sm {
+        height: 28px;
+        min-height: 0;
+        padding-top: 0;
+        padding-bottom: 0;
+        font-size: var(--dk-font-size-sm);
+    }
 }
 
 .dk-table__bulk-count {
