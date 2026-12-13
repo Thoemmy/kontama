@@ -131,6 +131,13 @@ const check = (name, ok, extra = "") => {
     check("breadcrumb on stack", (await p.locator(".topbar__crumbs li").allInnerTexts()).join("/") === "Stacks/nextcloud");
     check("rail Stacks active on stack page", await p.locator(".rail__item.active").count() === 1 && (await p.locator(".rail__item.active").getAttribute("aria-label")) === "Stacks");
     // Scan stacks folder moved to the Stacks page's ⋯ menu (checked in rowactions)
+    await p.click(".topbar__search"); await p.waitForTimeout(400);
+    check("top bar search opens the palette", await p.locator(".dk-palette").isVisible());
+    await p.keyboard.press("Escape"); await p.waitForTimeout(300);
+    await p.click(".topbar__help [data-dk-menu-trigger]"); await p.waitForTimeout(200);
+    const help = (await p.locator(".topbar__help [role=menuitem]").allInnerTexts()).map(x => x.trim());
+    check("help menu", help[0] === "Documentation" && help.includes("About Kontama"), help);
+    await p.keyboard.press("Escape");
     check("no scan button in the top bar", await p.locator(".topbar button", { hasText: "Scan" }).count() === 0);
 
     check("no console errors", errors.length === 0, errors.join(" | "));

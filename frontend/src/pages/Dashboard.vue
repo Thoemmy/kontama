@@ -24,6 +24,45 @@
                 <DkButton v-if="hasNewVersion" href="https://github.com/Thoemmy/kontama/releases" target="_blank" variant="warning" size="sm" icon="arrow-alt-circle-up">
                     {{ $t("newUpdate") }}
                 </DkButton>
+
+                <button type="button" class="topbar__search" :aria-label="$t('commandPalette')" @click="openPalette">
+                    <font-awesome-icon icon="search" aria-hidden="true" />
+                    <span class="topbar__search-text">{{ $t("searchOrJump") }}</span>
+                    <kbd class="topbar__kbd">{{ shortcut }}</kbd>
+                </button>
+
+                <DkMenu class="topbar__help" align="end" :aria-label="$t('help')">
+                    <template #trigger="{ attrs, toggle }">
+                        <button type="button" class="topbar__icon-btn" v-bind="attrs" :title="$t('help')" :aria-label="$t('help')" @click="toggle">
+                            <font-awesome-icon icon="circle-question" aria-hidden="true" />
+                        </button>
+                    </template>
+                    <DkMenuItem icon="book" href="https://github.com/Thoemmy/kontama#readme" target="_blank">{{ $t("documentation") }}</DkMenuItem>
+                    <DkMenuItem icon="circle-exclamation" href="https://github.com/Thoemmy/kontama/issues" target="_blank">{{ $t("reportIssue") }}</DkMenuItem>
+                    <DkMenuItem icon="keyboard" @click="openPalette">{{ $t("commandPalette") }} · {{ shortcut }}</DkMenuItem>
+                    <DkMenuDivider />
+                    <DkMenuItem icon="info-circle" to="/settings/about">{{ $t("aboutKontama") }}</DkMenuItem>
+                </DkMenu>
+
+                <DkMenu class="topbar__user" menu-class="topbar__user-menu" align="end" :aria-label="$t('account')">
+                    <template #trigger="{ attrs, toggle }">
+                        <button type="button" class="topbar__user-btn" v-bind="attrs" @click="toggle">
+                            <span class="topbar__avatar" aria-hidden="true">{{ $root.usernameFirstChar }}</span>
+                            <span class="topbar__username">{{ $root.username ?? $t("account") }}</span>
+                            <font-awesome-icon icon="chevron-down" class="topbar__chevron" aria-hidden="true" />
+                        </button>
+                    </template>
+
+                    <li role="none" class="topbar__who">
+                        <span class="topbar__who-name">{{ $root.username ?? $t("signedInDispDisabled") }}</span>
+                        <span v-if="$root.userRole" class="topbar__role">{{ $t(`role_${$root.userRole}`) }}</span>
+                    </li>
+                    <DkMenuDivider />
+                    <DkMenuItem to="/settings/account" icon="user">{{ $t("myAccount") }}</DkMenuItem>
+                    <DkMenuItem to="/settings/general" icon="cog">{{ $t("Settings") }}</DkMenuItem>
+                    <DkMenuDivider />
+                    <DkMenuItem icon="sign-out-alt" @click="$root.logout">{{ $t("Logout") }}</DkMenuItem>
+                </DkMenu>
             </header>
 
             <div ref="container" class="page__body">
@@ -38,12 +77,19 @@
 import { compareVersions } from "compare-versions";
 import StackList from "../components/StackList.vue";
 import DkButton from "../components/ui/DkButton.vue";
+import DkMenu from "../components/ui/DkMenu.vue";
+import DkMenuItem from "../components/ui/DkMenuItem.vue";
+import DkMenuDivider from "../components/ui/DkMenuDivider.vue";
+import { openPalette } from "../components/palette/commands";
 import { SETTINGS_PAGES } from "../components/settings/context";
 
 export default {
     components: {
         StackList,
         DkButton,
+        DkMenu,
+        DkMenuItem,
+        DkMenuDivider,
     },
     data() {
         return {
@@ -51,6 +97,14 @@ export default {
         };
     },
     computed: {
+        /**
+         * The palette's shortcut as this system writes it
+         * @returns {string} Ctrl K or ⌘K
+         */
+        shortcut() {
+            return /Mac|iPhone|iPad/.test(navigator.platform) ? "⌘K" : "Ctrl K";
+        },
+
         /**
          * On a stack (or making one): the stack list shows as a sidebar
          * @returns {boolean} In the stack area
@@ -181,6 +235,9 @@ export default {
     mounted() {
         this.height = this.$refs.container.offsetHeight;
     },
+    methods: {
+        openPalette,
+    },
 };
 </script>
 
@@ -284,6 +341,131 @@ $sidebar-width: 280px;
             color: var(--dk-color-text-strong);
         }
     }
+}
+
+.topbar__search {
+    display: flex;
+    align-items: center;
+    gap: var(--dk-space-2);
+    width: 280px;
+    height: 34px;
+    padding: 0 var(--dk-space-2) 0 var(--dk-space-3);
+    border: 1px solid var(--dk-color-border);
+    border-radius: var(--dk-radius-md);
+    background-color: var(--dk-color-surface);
+    color: var(--dk-color-text-muted);
+    font-size: var(--dk-font-size-md);
+    text-align: left;
+
+    &:hover {
+        border-color: var(--dk-color-border-strong);
+        color: var(--dk-color-text);
+    }
+
+    @media (max-width: 1199.98px) {
+        width: 200px;
+    }
+}
+
+.topbar__search-text {
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.topbar__kbd {
+    padding: 1px 6px;
+    border: 1px solid var(--dk-color-border);
+    border-radius: var(--dk-radius-xs);
+    background: var(--dk-color-surface-sunken);
+    color: var(--dk-color-text-muted);
+    font-family: inherit;
+    font-size: var(--dk-font-size-xs);
+}
+
+.topbar__icon-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    border: 0;
+    border-radius: var(--dk-radius-md);
+    background: none;
+    color: var(--dk-color-text-muted);
+    font-size: 17px;
+
+    &:hover,
+    &[aria-expanded="true"] {
+        background-color: var(--dk-color-surface);
+        color: var(--dk-color-text-strong);
+    }
+}
+
+.topbar__user-btn {
+    display: flex;
+    align-items: center;
+    gap: var(--dk-space-2);
+    height: 34px;
+    padding: 0 var(--dk-space-2) 0 3px;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    background: none;
+    color: var(--dk-color-text);
+    font-size: var(--dk-font-size-md);
+
+    &:hover,
+    &[aria-expanded="true"] {
+        border-color: var(--dk-color-border);
+        background-color: var(--dk-color-surface);
+    }
+}
+
+.topbar__avatar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background-color: var(--dk-color-action);
+    color: var(--dk-color-text-on-action);
+    font-size: var(--dk-font-size-sm);
+    font-weight: 600;
+}
+
+.topbar__username {
+    max-width: 160px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.topbar__chevron {
+    color: var(--dk-color-text-muted);
+    font-size: 11px;
+}
+
+.topbar__who {
+    display: flex;
+    align-items: center;
+    gap: var(--dk-space-2);
+    padding: var(--dk-space-2) var(--dk-space-3);
+}
+
+.topbar__who-name {
+    color: var(--dk-color-text-strong);
+    font-weight: 600;
+}
+
+.topbar__role {
+    padding: 0 6px;
+    border: 1px solid var(--dk-color-border);
+    border-radius: 999px;
+    color: var(--dk-color-text-muted);
+    font-size: var(--dk-font-size-xs);
+    line-height: 18px;
 }
 
 .page__body {

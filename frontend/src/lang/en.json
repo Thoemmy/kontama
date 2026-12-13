@@ -1691,5 +1691,10 @@
     "navAdministration": "Administration",
     "navCollapse": "Collapse sidebar",
     "navExpand": "Expand sidebar",
-    "navStackProblems": "{0} stacks stopped or degraded"
+    "navStackProblems": "{0} stacks stopped or degraded",
+    "searchOrJump": "Search or jump to…",
+    "help": "Help",
+    "documentation": "Documentation",
+    "reportIssue": "Report an issue",
+    "aboutKontama": "About Kontama"
 }

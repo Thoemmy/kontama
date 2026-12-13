@@ -1691,5 +1691,10 @@
     "navAdministration": "Administration",
     "navCollapse": "Seitenleiste einklappen",
     "navExpand": "Seitenleiste ausklappen",
-    "navStackProblems": "{0} Stacks gestoppt oder eingeschränkt"
+    "navStackProblems": "{0} Stacks gestoppt oder eingeschränkt",
+    "searchOrJump": "Suchen oder springen zu …",
+    "help": "Hilfe",
+    "documentation": "Dokumentation",
+    "reportIssue": "Problem melden",
+    "aboutKontama": "Über Kontama"
 }

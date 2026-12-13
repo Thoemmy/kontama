@@ -27,31 +27,6 @@
                 </div>
             </div>
 
-            <DkMenu class="rail__account" menu-class="rail__menu" :aria-label="$t('account')">
-                <template #trigger="{ attrs, toggle }">
-                    <button type="button" class="rail__avatar" v-bind="attrs" :title="$root.username ?? $t('account')" :aria-label="$root.username ?? $t('account')" @click="toggle">
-                        {{ $root.usernameFirstChar }}
-                    </button>
-                </template>
-
-                <li role="none">
-                    <i18n-t v-if="$root.username != null" tag="span" keypath="signedInDisp" class="dropdown-item-text">
-                        <strong>{{ $root.username }}</strong>
-                    </i18n-t>
-                    <span v-if="$root.username == null" class="dropdown-item-text">{{ $t("signedInDispDisabled") }}</span>
-                </li>
-
-                <DkMenuDivider />
-
-                <DkMenuItem to="/settings/general" icon="cog">
-                    {{ $t("Settings") }}
-                </DkMenuItem>
-
-                <DkMenuItem icon="sign-out-alt" @click="$root.logout">
-                    {{ $t("Logout") }}
-                </DkMenuItem>
-            </DkMenu>
-
             <button type="button" class="rail__collapse" :aria-label="navCollapsed ? $t('navExpand') : $t('navCollapse')" :title="navCollapsed ? $t('navExpand') : undefined" :aria-expanded="! navCollapsed" @click="toggleNav">
                 <font-awesome-icon :icon="navCollapsed ? 'angles-right' : 'angles-left'" fixed-width aria-hidden="true" class="rail__icon" />
                 <span v-if="! navCollapsed" class="rail__label">{{ $t("navCollapse") }}</span>
@@ -114,9 +89,6 @@
 <script>
 import Login from "../components/Login.vue";
 import CommandPalette from "../components/palette/CommandPalette.vue";
-import DkMenu from "../components/ui/DkMenu.vue";
-import DkMenuItem from "../components/ui/DkMenuItem.vue";
-import DkMenuDivider from "../components/ui/DkMenuDivider.vue";
 import { stackSummary } from "../components/hostData";
 import { EXITED, RUNNING } from "../../../common/util-common";
 
@@ -127,9 +99,6 @@ export default {
     components: {
         Login,
         CommandPalette,
-        DkMenu,
-        DkMenuItem,
-        DkMenuDivider,
     },
 
     data() {
@@ -430,58 +399,8 @@ $rail-width: 64px;
 
 .rail__collapse {
     width: 100%;
-    margin-top: var(--dk-space-2);
+    margin-top: auto;
     font-size: var(--dk-font-size-sm);
-}
-
-.rail__account {
-    margin-top: var(--dk-space-2);
-    padding: 0 var(--dk-space-1);
-}
-
-.rail__avatar {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 32px;
-    height: 32px;
-    border: 1px solid #2a3d58;
-    border-radius: 50%;
-    background-color: var(--dk-color-rail-hover);
-    color: var(--dk-color-rail-icon-strong);
-    font-size: var(--dk-font-size-sm);
-    font-weight: 600;
-
-    &:hover,
-    &[aria-expanded="true"] {
-        border-color: var(--dk-color-action);
-    }
-}
-
-// The account menu opens to the right of the avatar, bottom-aligned
-.rail__account :deep(.rail__menu[data-bs-popper]) {
-    top: auto;
-    bottom: 0;
-    left: calc(100% + var(--dk-space-3));
-    margin: 0;
-    border-radius: var(--dk-radius-md);
-    overflow: hidden;
-    padding: 0;
-
-    .dropdown-divider {
-        margin: 0;
-    }
-
-    .dropdown-item-text {
-        display: block;
-        padding: 0.7rem 1rem;
-        font-size: var(--dk-font-size-md);
-        white-space: nowrap;
-    }
-
-    .dropdown-item {
-        padding: 0.6rem 1rem;
-    }
 }
 
 main {

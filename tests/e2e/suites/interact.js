@@ -17,8 +17,8 @@ const check = (name, ok, extra = "") => results.push(`${ok ? "PASS" : "FAIL"}  $
     await p.goto(BASE + "/compose/demo"); await p.waitForTimeout(1500);
     // Delete is in the "more actions" menu
     const del = { click: async () => {
-        await p.locator("main [data-dk-menu-trigger]").first().click(); await p.waitForTimeout(150);
-        await p.locator("main [role=menuitem]:has-text('Delete')").click();
+        await p.locator(".page__body [data-dk-menu-trigger]").first().click(); await p.waitForTimeout(150);
+        await p.locator(".page__body [role=menuitem]:has-text('Delete')").click();
     } };
     await del.click(); await p.waitForTimeout(400);
     const dialog = p.locator("[role=dialog]");
@@ -55,8 +55,8 @@ const check = (name, ok, extra = "") => results.push(`${ok ? "PASS" : "FAIL"}  $
     check("stack not deleted", (await p.locator("main h1:has-text('demo')").count()) === 1);
 
     // ---------- Menu (Compose "more actions") ----------
-    const trig = p.locator("main [data-dk-menu-trigger]").first();
-    const menu = p.locator("main [role=menu]").first();
+    const trig = p.locator(".page__body [data-dk-menu-trigger]").first();
+    const menu = p.locator(".page__body [role=menu]").first();
     check("menu trigger has aria-haspopup", (await trig.getAttribute("aria-haspopup")) === "menu");
     await trig.click(); await p.waitForTimeout(150);
     check("click opens menu", await menu.isVisible());
@@ -75,18 +75,19 @@ const check = (name, ok, extra = "") => results.push(`${ok ? "PASS" : "FAIL"}  $
     check("Tab closes menu", !(await menu.isVisible()));
 
     // ---------- Profile menu ----------
-    const ptrig = p.locator(".rail [data-dk-menu-trigger]");
+    const ptrig = p.locator(".topbar__user [data-dk-menu-trigger]");
     await ptrig.click(); await p.waitForTimeout(150);
-    const pmenu = p.locator(".rail [role=menu]");
+    const pmenu = p.locator(".topbar__user [role=menu]");
     check("profile menu opens", await pmenu.isVisible());
-    const items = await p.locator(".rail [role=menuitem]").allTextContents();
-    check("account menu has 2 items", items.length === 2, items.map(s => s.trim()).join(" | "));
-    await p.keyboard.press("ArrowDown"); await p.keyboard.press("ArrowDown"); await p.keyboard.press("ArrowDown");
+    check("menu shows name and role", (await p.locator(".topbar__who").innerText()).replace(/\s+/g, " ").trim() === "admin Admin", await p.locator(".topbar__who").innerText());
+    const items = await p.locator(".topbar__user [role=menuitem]").allTextContents();
+    check("account menu items", items.map(s => s.trim()).join(" | ") === "My account | Settings | Logout", items.map(s => s.trim()).join(" | "));
+    await p.keyboard.press("ArrowDown"); await p.keyboard.press("ArrowDown"); await p.keyboard.press("ArrowDown"); await p.keyboard.press("ArrowDown");
     const focused = await p.evaluate(() => document.activeElement?.textContent.trim());
-    check("arrow keys wrap around items", focused.includes("Settings"), focused);
+    check("arrow keys wrap around items", focused.includes("My account"), focused);
     await p.keyboard.press("End");
     check("End focuses last item", (await p.evaluate(() => document.activeElement?.textContent.trim())).includes("Logout"));
-    await p.locator(".rail [role=menuitem]:has-text('Settings')").click(); await p.waitForTimeout(800);
+    await p.locator(".topbar__user [role=menuitem]:has-text('Settings')").click(); await p.waitForTimeout(800);
     check("menu item navigates to settings", p.url().includes("/settings/general"));
     check("menu closes after selection", !(await pmenu.isVisible()));
 
