@@ -80,6 +80,14 @@ const BASE = "http://localhost:5001";
     check(`${path} renders`, (await p.innerText(".settings__content")).includes(text), (await p.innerText(".settings__content")).slice(0, 200));
     await p.screenshot({ path: `${S}/${shot}.png`, fullPage: true });
   }
+  // The nav stays whole under the top bar while a long page scrolls
+  await p.setViewportSize({ width: 1440, height: 600 }); await p.waitForTimeout(200);
+  await p.mouse.move(900, 400); await p.mouse.wheel(0, 3000); await p.waitForTimeout(400);
+  const navBox = await p.locator(".settings__nav").boundingBox();
+  const barBottom = (await p.locator(".topbar").boundingBox()).y + (await p.locator(".topbar").boundingBox()).height;
+  check("settings nav below the top bar and inside the window", navBox.y >= barBottom && navBox.y + navBox.height <= 600, [ navBox, barBottom ]);
+  check("settings nav scrolls on its own", await p.locator(".settings__nav").evaluate(n => n.scrollHeight > n.clientHeight && getComputedStyle(n).overflowY === "auto"));
+  await p.setViewportSize({ width: 1440, height: 1000 });
   await p.click(".settings__link[href='/settings/templates']"); await p.waitForTimeout(1200);
   check("templates lists default", (await p.$$(".catalog-list__item")).length >= 1);
 

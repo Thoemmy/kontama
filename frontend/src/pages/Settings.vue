@@ -183,9 +183,13 @@ export default {
     align-items: start;
 }
 
+// Stays in view under the top bar; scrolls on its own when taller than the window
 .settings__nav {
     position: sticky;
-    top: var(--dk-space-4);
+    top: calc(56px + var(--dk-space-4));
+    max-height: calc(100vh - 56px - 2 * var(--dk-space-4));
+    overflow-y: auto;
+    scrollbar-width: thin;
 }
 
 .settings__group + .settings__group {
