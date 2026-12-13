@@ -130,8 +130,8 @@ const check = (name, ok, extra = "") => {
     await p.goto(BASE + "/compose/nextcloud"); await p.waitForTimeout(1200);
     check("breadcrumb on stack", (await p.locator(".topbar__crumbs li").allInnerTexts()).join("/") === "Stacks/nextcloud");
     check("rail Stacks active on stack page", await p.locator(".rail__item.active").count() === 1 && (await p.locator(".rail__item.active").getAttribute("aria-label")) === "Stacks");
-    await p.locator(".topbar button", { hasText: "Scan" }).click(); await p.waitForTimeout(1200);
-    check("scan folder toasts", (await p.locator(".Vue-Toastification__toast").count()) > 0);
+    // Scan stacks folder moved to the Stacks page's ⋯ menu (checked in rowactions)
+    check("no scan button in the top bar", await p.locator(".topbar button", { hasText: "Scan" }).count() === 0);
 
     check("no console errors", errors.length === 0, errors.join(" | "));
     console.log(fails ? `${fails} FAILED` : "ALL PASS");
