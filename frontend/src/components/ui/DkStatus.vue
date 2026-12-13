@@ -18,7 +18,10 @@
  *
  * Give `status` for a stack (the numeric status from util-common), or
  * `state` for a container, as `docker compose ps` reports it (running,
- * healthy, unhealthy, exited, ...). `label` replaces the text.
+ * healthy, unhealthy, exited, ...). `label` replaces the text. The words
+ * are the same for stacks and containers (running, degraded, stopped, not
+ * deployed); the label starts with a capital, the words stay lower case
+ * where they run in a sentence.
  *
  *   <DkStatus :status="stack.status" />             shape + label
  *   <DkStatus :status="stack.status" hide-label />  shape only, label for screen readers and as a tooltip
@@ -97,6 +100,15 @@ const label = computed(() => {
     font-size: var(--dk-font-size-sm);
     line-height: 1.4;
     white-space: nowrap;
+}
+
+// One vocabulary, sentence case: "Running", "Not deployed"
+.dk-status__label {
+    display: inline-block;
+
+    &::first-letter {
+        text-transform: uppercase;
+    }
 }
 
 .dk-status--running {

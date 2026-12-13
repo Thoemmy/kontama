@@ -87,9 +87,9 @@ const check = (name, ok, extra = "") => {
     check("desktop rail and sidebar hidden", (await p.locator(".rail, .sidebar").count()) === 0);
     await p.locator(".bottom-nav a", { hasText: "Stacks" }).click(); await p.waitForTimeout(1000);
     check("Stacks tab -> /stacks", p.url().endsWith("/stacks"));
-    await p.locator(".status-chip", { hasText: /^\s*active/ }).click(); await p.waitForTimeout(300);
+    await p.locator(".status-chip", { hasText: /^\s*running/i }).click(); await p.waitForTimeout(300);
     const names = await p.locator(".stack-list .item__name").allInnerTexts();
-    const activeCount = Number(await p.locator(".status-chip", { hasText: /^\s*active/ }).locator(".status-chip__count").innerText());
+    const activeCount = Number(await p.locator(".status-chip", { hasText: /^\s*running/i }).locator(".status-chip__count").innerText());
     check("active chip filters", names.length === activeCount && !names.includes("paperless"), names.join("|"));
     await p.locator(".stack-list a", { hasText: "jellyfin" }).first().click(); await p.waitForTimeout(1500);
     check("stack opens", p.url().endsWith("/compose/jellyfin"));
@@ -121,9 +121,9 @@ const check = (name, ok, extra = "") => {
     const found = (await p.locator(".sidebar .item__name").allInnerTexts()).join("|");
     check("sidebar search filters", found === "jellyfin", found);
     await p.click(".sidebar .search__clear"); await p.waitForTimeout(200);
-    await p.locator(".sidebar .status-chip", { hasText: "exited" }).click(); await p.waitForTimeout(200);
+    await p.locator(".sidebar .status-chip", { hasText: "stopped" }).click(); await p.waitForTimeout(200);
     const exited = (await p.locator(".sidebar .item__name").allInnerTexts()).join("|");
-    check("sidebar exited chip", exited === "paperless", exited);
+    check("sidebar stopped chip", exited === "paperless", exited);
     check("host group heading", /this host/i.test(await p.locator(".host-group__head").first().innerText()));
     await p.goto(BASE + "/"); await p.waitForTimeout(1000);
     check("breadcrumb on home", (await p.locator(".topbar__crumbs").innerText()).trim() === "Home");

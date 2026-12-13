@@ -18,7 +18,7 @@ const check = (name, ok, extra = "") => { console.log(`${ok ? "PASS" : "FAIL"}  
     const selected = async () => (await p.locator("[role=tab][aria-selected=true]").innerText()).trim();
 
     // header
-    check("degraded pill", /Degraded · 2\/3 up/.test(await p.locator(".stack-head__title").innerText()));
+    check("degraded pill", /Degraded \(2\/3\)/.test(await p.locator(".stack-head__title").innerText()));
     check("url chip", (await p.locator(".stack-head__link").getAttribute("href")) === "http://cloud.home.lan");
     const actions = (await p.locator(".stack-toolbar > .btn").allInnerTexts()).map(s => s.trim());
     check("view actions", actions.join(",") === "Edit,Update,Stop,Restart", actions.join(","));
@@ -29,7 +29,7 @@ const check = (name, ok, extra = "") => { console.log(`${ok ? "PASS" : "FAIL"}  
     const rows = p.locator(".services tbody tr:not(.services__details)");
     check("3 service rows", await rows.count() === 3);
     const statuses = (await p.locator(".services tbody .dk-status__label").allInnerTexts()).join(",");
-    check("live statuses", statuses === "healthy,unhealthy,running", statuses);
+    check("live statuses", statuses === "Healthy,Unhealthy,Running", statuses);
     check("unhealthy is a warning shape", await p.locator(".services .dk-status--warning").count() === 1);
     const appRow = (await rows.first().innerText()).replace(/\s+/g, " ");
     check("cpu and memory", appRow.includes("8.2%") && appRow.includes("842MiB"), appRow);

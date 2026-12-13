@@ -20,13 +20,13 @@ const check = (name, ok, extra) => { console.log((ok ? "ok   " : "FAIL ") + name
   const summary = await p.textContent(".home__summary");
   check("summary counts 2 stacks / 1 host", summary.includes("2 stacks need attention across 1 host"), summary);
   const kpis = await p.$$eval(".kpi", els => els.map(e => [e.querySelector(".kpi__number").textContent.trim(), e.querySelector(".kpi__unit")?.textContent.trim(), e.querySelector(".kpi__sub").textContent.trim()]));
-  check("stacks KPI 4/6", kpis[0][0] === "4" && kpis[0][1] === "/ 6" && kpis[0][2] === "1 exited · 1 inactive", kpis[0]);
+  check("stacks KPI 4/6", kpis[0][0] === "4" && kpis[0][1] === "/ 6" && kpis[0][2] === "1 stopped · 1 not deployed", kpis[0]);
   check("containers KPI 7 up, 1 unhealthy, 1 stopped", kpis[1][0] === "7" && kpis[1][2] === "1 unhealthy · 1 stopped", kpis[1]);
   check("cpu KPI has cores", /^\d+ cores · load [\d.]+$/.test(kpis[2][2]), kpis[2]);
   check("memory KPI names top stack", kpis[3][2] === "jellyfin uses 2.1 GB", kpis[3]);
   const items = await p.$$eval(".attention__item", els => els.map(e => e.querySelector(".attention__title").textContent.trim()));
-  check("attention: unhealthy + exited", items.includes("nextcloud-db-1 unhealthy") && items.includes("paperless exited"), items);
-  const detail = await p.textContent(".attention__item:has-text('paperless exited') .attention__detail");
+  check("attention: unhealthy + exited", items.includes("nextcloud-db-1 unhealthy") && items.includes("paperless stopped"), items);
+  const detail = await p.textContent(".attention__item:has-text('paperless stopped') .attention__detail");
   check("exited detail has exit code", detail.includes("exit code 137 (killed)") && detail.includes("12 min ago"), detail);
   check("no stack sidebar on home", await p.$(".sidebar") === null);
   await p.click(".rail a[href='/stacks']"); await p.waitForSelector(".stacks-table"); await p.click(".stacks-table__name a >> text=demo"); await p.waitForSelector(".sidebar .item"); await p.waitForTimeout(500);
@@ -53,7 +53,7 @@ const check = (name, ok, extra) => { console.log((ok ? "ok   " : "FAIL ") + name
   await p.click(".modal button:has-text('Close')"); await p.waitForTimeout(400);
   check("update item appears", (await p.$$eval(".attention__title", els => els.map(e => e.textContent.trim()))).includes("Image updates for 1 stack"), null);
   // View logs
-  await p.click(".attention__item:has-text('paperless exited') a:has-text('View logs')");
+  await p.click(".attention__item:has-text('paperless stopped') a:has-text('View logs')");
   await p.waitForURL(/\/compose\/paperless\?tab=logs/);
   check("view logs opens logs tab", await p.waitForSelector("#stack-tab-logs[aria-selected=true]", { timeout: 8000 }).then(() => true, () => false), p.url());
   // Convert
