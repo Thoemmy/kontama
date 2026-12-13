@@ -110,6 +110,11 @@ const tokenOf = setCookie => (setCookie ?? "").match(/kontama_session=([^;]*)/)?
   // ---- Logout removes the cookie and ends the session
   const before = cookie.value;
   await p.goto(BASE + "/settings/account");
+  await p.waitForSelector("#logout-btn");
+  // Remember (across the reload) whether the lost-connection banner showed up
+  await p.evaluate(() => new MutationObserver(() => {
+    if (document.querySelector(".lost-connection")) sessionStorage.bannerSeen = "1";
+  }).observe(document.body, { childList: true, subtree: true }));
   await p.click("#logout-btn");
   let left = "?";
   for (let i = 0; i < 40 && left !== null; i++) {
@@ -118,6 +123,7 @@ const tokenOf = setCookie => (setCookie ?? "").match(/kontama_session=([^;]*)/)?
       ? ((await ctx.cookies()).find(c => c.name === "kontama_session")?.value ?? null) : "?";
   }
   check("logout: back at sign-in, cookie removed", left === null, left);
+  check("logout: no lost-connection banner on the way", await p.evaluate(() => !sessionStorage.bannerSeen && !document.querySelector(".lost-connection")));
   const s5 = await sock({ cookie: `kontama_session=${before}` });
   r = await emit(s5, "loginByCookie");
   check("logout: the old cookie's token no longer works", !r.ok, r);
