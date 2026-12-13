@@ -13,7 +13,8 @@ const check = (n, ok, x) => { console.log((ok ? "ok   " : "FAIL ") + n + (ok ? "
   const T = ".volumes-page section:first-of-type .dk-table";
   await p.waitForSelector(T + " tbody tr"); await p.waitForTimeout(300);
   const heads = () => p.$$eval(T + " thead th:not(.dk-table__check):not(.dk-table__actions)", t => t.map(x => x.innerText.trim()));
-  const rowH = () => p.$eval(T + " tbody tr", r => Math.round(r.getBoundingClientRect().height));
+  // The lowest row: a long name may wrap onto two lines in others
+  const rowH = () => p.$$eval(T + " tbody tr", r => Math.min(...r.map(x => Math.round(x.getBoundingClientRect().height))));
 
   // Density
   check("comfortable rows 44px", await rowH() === 44, await rowH());

@@ -232,6 +232,7 @@ const last = computed(() => Math.min(props.table.rows.value.length, (props.table
 
 .dk-table table > * > tr > .dk-table__check {
     width: 48px;
+    min-width: 48px;
     padding-right: 0;
     padding-left: 0;
     overflow: visible;
