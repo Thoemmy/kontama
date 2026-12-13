@@ -31,7 +31,7 @@
                 </div>
 
                 <p v-if="!folders[''] || (folders[''].loading && !folders[''].entries)" class="dk-panel__empty">{{ $t("loading") }}</p>
-                <p v-else-if="folders[''].error" class="dk-panel__empty">{{ folders[''].error }}</p>
+                <DkErrorState v-else-if="folders[''].error" class="dk-panel__state" :message="folders[''].error" retry @retry="loadFolder('')" />
                 <p v-else-if="folders[''].entries?.length === 0" class="dk-panel__empty">{{ $t("volumeEmpty") }}</p>
                 <ul v-else class="vf-tree" role="tree" :aria-label="$t('volumeFiles')">
                     <li
@@ -141,6 +141,7 @@
  * into the chosen folder; an editor for text files. Everything runs on the
  * volume's host through a helper container (backend/volume-files.ts).
  */
+import DkErrorState from "../ui/DkErrorState.vue";
 import { computed, getCurrentInstance, nextTick, reactive, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import CodeMirror from "vue-codemirror6";

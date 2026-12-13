@@ -7,8 +7,8 @@
                 <DkButton id="registry-add" size="sm" variant="primary" icon="plus" @click="dialog = { server: undefined }">{{ $t("registryAdd") }}</DkButton>
             </template>
             <p v-if="!loaded" class="registries__empty">{{ $t("loading") }}</p>
-            <p v-else-if="error" class="registries__empty" role="alert">{{ error }}</p>
-            <p v-else-if="registries.length === 0" class="registries__empty">{{ $t("registryNone") }}</p>
+            <DkErrorState v-else-if="error" :message="error" retry @retry="load" />
+            <DkEmptyState v-else-if="registries.length === 0" compact class="registries__empty" :title="$t('registriesEmptyTitle')" :text="$t('registriesEmptyText')" />
             <ul v-else class="registries">
                 <li v-for="item in registries" :key="item.server" class="registries__item registry-row" :data-registry="item.server">
                     <span class="registries__text">
@@ -60,6 +60,8 @@
  * login), registries the image update check couldn't read without a login,
  * and where Docker keeps the logins. Per host, picked with ?host=.
  */
+import DkEmptyState from "../ui/DkEmptyState.vue";
+import DkErrorState from "../ui/DkErrorState.vue";
 import { computed, getCurrentInstance, ref, watch } from "vue";
 import { useRoute } from "vue-router";
 import { useI18n } from "vue-i18n";

@@ -5,7 +5,7 @@
             <DkButton variant="secondary" @click="emit('close')">{{ $t("Close") }}</DkButton>
         </template>
         <p v-if="loading" class="scan-dialog__empty">{{ $t("loading") }}</p>
-        <p v-else-if="error" class="scan-dialog__empty" role="alert">{{ error }}</p>
+        <DkErrorState v-else-if="error" :message="error" retry @retry="load" />
         <p v-else-if="!scan" class="scan-dialog__empty">{{ $t("scanNotScanned") }}</p>
         <template v-else>
             <div class="scan-dialog__summary">
@@ -36,6 +36,7 @@
  * An image's latest scan in a dialog: findings and packages, SBOM download,
  * scan again, and a link to the image's page.
  */
+import DkErrorState from "../ui/DkErrorState.vue";
 import { computed, getCurrentInstance, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import DkModal from "../ui/DkModal.vue";

@@ -36,10 +36,10 @@
             </div>
 
             <p v-if="loading && entries.length === 0" class="logs-empty">{{ $t("loading") }}</p>
-            <div v-else-if="entries.length === 0" class="logs-empty">
-                <font-awesome-icon icon="list" class="logs-empty__icon" aria-hidden="true" />
-                <p>{{ filtered ? $t("activityNoMatch") : $t("noActivity") }}</p>
-            </div>
+            <DkEmptyState v-else-if="entries.length === 0 && filtered" compact class="logs-empty" :title="$t('noMatchTitle')" :text="$t('activityNoMatch')">
+                <DkButton size="sm" variant="outline-neutral" @click="clearFilters">{{ $t("clearFilters") }}</DkButton>
+            </DkEmptyState>
+            <DkEmptyState v-else-if="entries.length === 0" class="logs-empty" icon="list" :title="$t('activityEmptyTitle')" :text="$t('activityEmptyText')" />
             <div v-else class="logs-table" :class="{ 'logs-table--host': showHost }" role="table" :aria-label="$t('activityLog')">
                 <div class="logs-table__head" role="row">
                     <span role="columnheader">{{ $t("activityColTime") }} <span v-if="zone" class="logs-table__zone">{{ zone }}</span></span>
@@ -100,6 +100,7 @@
  * host) and "load more". The filters are kept in the address, so other pages
  * can link to a stack's log.
  */
+import DkEmptyState from "../ui/DkEmptyState.vue";
 import { computed, getCurrentInstance, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { useI18n } from "vue-i18n";
@@ -324,5 +325,13 @@ function exportCsv() {
     a.download = `activity-${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}.csv`;
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+/** "Clear filters" in the nothing-matches state */
+function clearFilters() {
+    category.value = "";
+    stack.value = "";
+    search.value = "";
+    host.value = "*";
 }
 </script>

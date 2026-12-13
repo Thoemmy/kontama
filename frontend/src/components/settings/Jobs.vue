@@ -7,8 +7,8 @@
                 <DkButton id="job-add" size="sm" variant="primary" icon="plus" @click="dialog = { job: undefined }">{{ $t("jobAdd") }}</DkButton>
             </template>
             <p v-if="!loaded" class="jobs__empty">{{ $t("loading") }}</p>
-            <p v-else-if="error" class="jobs__empty" role="alert">{{ error }}</p>
-            <p v-else-if="jobs.length === 0" class="jobs__empty">{{ $t("jobNone") }}</p>
+            <DkErrorState v-else-if="error" :message="error" retry @retry="load" />
+            <DkEmptyState v-else-if="jobs.length === 0" compact class="jobs__empty" :title="$t('jobsEmptyTitle')" :text="$t('jobsEmptyText')" />
             <ul v-else class="jobs">
                 <li v-for="job in jobs" :key="job.id" class="jobs__item job-row" :class="{ 'jobs__item--off': !job.enabled }" :data-job="job.id">
                     <font-awesome-icon :icon="KIND_ICONS[job.kind]" fixed-width class="jobs__icon" aria-hidden="true" />
@@ -71,6 +71,8 @@
  * unused images and updating stacks, daily or weekly, per host (?host=).
  * Also the images the cleanup never removes.
  */
+import DkEmptyState from "../ui/DkEmptyState.vue";
+import DkErrorState from "../ui/DkErrorState.vue";
 import { computed, getCurrentInstance, onBeforeUnmount, ref, watch } from "vue";
 import { useRoute } from "vue-router";
 import { useI18n } from "vue-i18n";

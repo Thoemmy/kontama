@@ -8,7 +8,7 @@
             </header>
 
             <p v-if="!folders[''] || folders[''].loading && !folders[''].entries" class="dk-panel__empty">{{ $t("loading") }}</p>
-            <p v-else-if="folders[''].error" class="dk-panel__empty">{{ folders[''].error }}</p>
+            <DkErrorState v-else-if="folders[''].error" class="dk-panel__state" :message="folders[''].error" retry @retry="load('')" />
             <ul v-else class="file-tree">
                 <FileRow
                     v-for="row in rows('')"
@@ -121,6 +121,7 @@
  * time, with what the compose file mounts or uses, leftovers it no longer
  * uses (which can be deleted), and the host folders mounted from elsewhere.
  */
+import DkErrorState from "../ui/DkErrorState.vue";
 import { computed, getCurrentInstance, reactive, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import DkButton from "../ui/DkButton.vue";
