@@ -30,12 +30,13 @@
             </header>
 
             <p v-if="loading && !catalog" class="dk-panel__empty">{{ $t("loadingTemplates") }}</p>
-            <div v-else-if="error && !catalog" class="dk-panel__empty templates-error">
-                <p class="mb-2">{{ error }}</p>
+            <DkErrorState v-else-if="error && !catalog" class="dk-panel__state templates-error" :title="$t('templatesLoadFailed')" :message="error" retry @retry="load(true)">
                 <DkButton size="sm" variant="outline-neutral" to="/settings/templates">{{ $t("manageCatalogs") }}</DkButton>
                 <DkButton v-if="active !== DEFAULT_CATALOG" size="sm" variant="outline-neutral" :disabled="switching" @click="active = DEFAULT_CATALOG; switchCatalog()">{{ $t("useDefaultCatalog") }}</DkButton>
-            </div>
-            <p v-else-if="shown.length === 0" class="dk-panel__empty">{{ $t("noMatchingTemplates") }}</p>
+            </DkErrorState>
+            <DkEmptyState v-else-if="shown.length === 0" compact class="dk-panel__state" :title="$t('noMatchTitle')" :text="$t('noMatchText')">
+                <DkButton size="sm" variant="outline-neutral" @click="clearFilters">{{ $t("clearFilters") }}</DkButton>
+            </DkEmptyState>
             <template v-else>
                 <ul class="template-grid">
                     <li v-for="item in visible" :key="item.id">
@@ -67,6 +68,8 @@
  * App templates from a catalog in the Portainer format: filter by group,
  * search, pick one, fill in the short form, review it in the editor.
  */
+import DkEmptyState from "../components/ui/DkEmptyState.vue";
+import DkErrorState from "../components/ui/DkErrorState.vue";
 import DkPageHeader from "../components/ui/DkPageHeader.vue";
 import { computed, getCurrentInstance, ref, watch } from "vue";
 import { useRoute } from "vue-router";
@@ -207,6 +210,13 @@ function switchCatalog() {
         load();
     });
 }
+
+/** "Clear filters" in the nothing-matches state */
+function clearFilters() {
+    search.value = "";
+    group.value = "all";
+    kind.value = "all";
+}
 </script>
 
 <style scoped lang="scss">
@@ -342,16 +352,6 @@ function switchCatalog() {
     padding: 0 5px;
     border: 1px solid var(--dk-color-border);
     border-radius: var(--dk-radius-xs);
-}
-
-.templates-error {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--dk-space-2);
-
-    p {
-        flex: 1 1 100%;
-    }
 }
 
 .templates-more {

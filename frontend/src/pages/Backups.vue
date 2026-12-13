@@ -52,7 +52,12 @@
 
             <template v-else>
                 <p v-if="loading && groups.length === 0 && !loaded" class="dk-panel__empty">{{ $t("loading") }}</p>
-                <p v-else-if="groups.length === 0" class="dk-panel__empty">{{ backups.length === 0 ? $t("noBackupsAnywhere") : $t("noMatchingBackups") }}</p>
+                <DkEmptyState v-else-if="backups.length === 0" class="dk-panel__state" icon="box-archive" :title="$t('noBackupsTitle')" :text="$t('noBackupsText')">
+                    <DkButton to="/volumes" size="sm" variant="outline-neutral" icon="hard-drive">{{ $t("volumes") }}</DkButton>
+                </DkEmptyState>
+                <DkEmptyState v-else-if="groups.length === 0" compact class="dk-panel__state" :title="$t('noMatchTitle')" :text="$t('noMatchText')">
+                    <DkButton size="sm" variant="outline-neutral" @click="clearFilters">{{ $t("clearFilters") }}</DkButton>
+                </DkEmptyState>
 
                 <div v-for="group in groups" :key="group.key" class="backups-group" :data-volume="group.volume" :data-host="group.endpoint || 'local'">
                     <div class="backups-group__head">
@@ -130,6 +135,7 @@
  * space backups use on each host's disk; a filter shows volumes that have no
  * backup at all.
  */
+import DkEmptyState from "../components/ui/DkEmptyState.vue";
 import DkPageHeader from "../components/ui/DkPageHeader.vue";
 import { computed, getCurrentInstance, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
@@ -487,6 +493,12 @@ watch(() => JSON.stringify(endpoints.value), (now, before) => {
 });
 
 onMounted(load);
+
+/** "Clear filters" in the nothing-matches state */
+function clearFilters() {
+    search.value = "";
+    filter.value = "all";
+}
 </script>
 
 <style scoped lang="scss">

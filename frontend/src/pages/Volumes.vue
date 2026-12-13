@@ -24,8 +24,11 @@
             </header>
 
             <p v-if="loading && volumes.length === 0" class="dk-panel__empty">{{ $t("loading") }}</p>
-            <p v-else-if="error" class="dk-panel__empty">{{ error }}</p>
-            <p v-else-if="shown.length === 0" class="dk-panel__empty">{{ volumes.length === 0 ? $t("noVolumes") : $t("noMatchingVolumes") }}</p>
+            <DkErrorState v-else-if="error" class="dk-panel__state" :title="$t('volumesLoadFailed')" :message="error" retry @retry="load(true)" />
+            <DkEmptyState v-else-if="volumes.length === 0" class="dk-panel__state" icon="hard-drive" :title="$t('noVolumesTitle')" :text="$t('noVolumesText')" />
+            <DkEmptyState v-else-if="shown.length === 0" compact class="dk-panel__state" :title="$t('noMatchTitle')" :text="$t('noMatchText')">
+                <DkButton size="sm" variant="outline-neutral" @click="clearFilters">{{ $t("clearFilters") }}</DkButton>
+            </DkEmptyState>
 
             <div v-else-if="!$root?.isMobile" class="volumes-table-wrap">
                 <table class="volumes-table volumes-table--volumes">
@@ -194,6 +197,8 @@
  * that mount them, their backups; creating, backing up and deleting
  * volumes. Below, the host folders containers mount.
  */
+import DkEmptyState from "../components/ui/DkEmptyState.vue";
+import DkErrorState from "../components/ui/DkErrorState.vue";
 import DkPageHeader from "../components/ui/DkPageHeader.vue";
 import { computed, getCurrentInstance, onBeforeUnmount, ref, watch } from "vue";
 import { useRoute } from "vue-router";
@@ -552,6 +557,12 @@ function backup(volume: VolumeInfo) {
             root.toastRes(res);
         }
     });
+}
+
+/** "Clear filters" in the nothing-matches state */
+function clearFilters() {
+    search.value = "";
+    filter.value = "all";
 }
 </script>
 

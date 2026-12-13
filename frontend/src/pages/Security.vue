@@ -22,23 +22,16 @@
             </template>
         </DkPageHeader>
 
-        <p v-if="error" class="dk-panel dk-panel__empty">{{ error }}</p>
+        <DkErrorState v-if="error" class="dk-panel" :title="$t('securityLoadFailed')" :message="error" retry @retry="load" />
         <p v-else-if="!overview" class="dk-panel dk-panel__empty">{{ $t("loading") }}</p>
 
         <!-- Scans off: nothing to show -->
-        <section v-else-if="!overview.enabled" class="dk-panel security-empty">
-            <font-awesome-icon icon="shield-halved" class="security-empty__icon" aria-hidden="true" />
-            <h2 class="security-empty__title">{{ $t("securityOffTitle") }}</h2>
-            <p class="security-empty__text">{{ $t("securityOffText") }}</p>
-            <router-link :to="settingsLink" class="btn btn-sm btn-primary">{{ $t("securityTurnOn") }}</router-link>
-        </section>
+        <DkEmptyState v-else-if="!overview.enabled" class="dk-panel security-empty" icon="shield-halved" :title="$t('securityOffTitle')" :text="$t('securityOffText')">
+            <DkButton :to="settingsLink" size="sm" variant="primary">{{ $t("securityTurnOn") }}</DkButton>
+        </DkEmptyState>
 
         <!-- On, but nothing scanned yet -->
-        <section v-else-if="overview.imagesScanned === 0" class="dk-panel security-empty">
-            <font-awesome-icon icon="shield-halved" class="security-empty__icon" aria-hidden="true" />
-            <h2 class="security-empty__title">{{ $t("securityNoScansTitle") }}</h2>
-            <p class="security-empty__text">{{ scansBusy ? $t("scanProgress", [ scanRemaining ]) : $t("securityNoScansText", [ overview.imagesTotal ]) }}</p>
-        </section>
+        <DkEmptyState v-else-if="overview.imagesScanned === 0" class="dk-panel security-empty" icon="shield-halved" :title="$t('securityNoScansTitle')" :text="scansBusy ? $t('scanProgress', [ scanRemaining ]) : $t('securityNoScansText', [ overview.imagesTotal ])" />
 
         <template v-else>
             <!-- Posture: the score, one sentence, findings per severity -->
@@ -185,7 +178,10 @@
                     </div>
                 </header>
 
-                <p v-if="filtered.length === 0" class="dk-panel__empty">{{ overview.vulns.length === 0 ? $t("scanNoFindings") : $t("scanNoMatching") }}</p>
+                <DkEmptyState v-if="overview.vulns.length === 0" compact class="dk-panel__state" icon="shield-halved" :title="$t('scanNoFindings')" />
+                <DkEmptyState v-else-if="filtered.length === 0" compact class="dk-panel__state" :title="$t('noMatchTitle')" :text="$t('noMatchText')">
+                    <DkButton size="sm" variant="outline-neutral" @click="clearFilters">{{ $t("clearFilters") }}</DkButton>
+                </DkEmptyState>
                 <template v-else>
                     <p class="security-count">{{ $t("securityShownCount", [ filtered.length ], filtered.length) }}</p>
                     <ul class="security-vulns">
@@ -325,6 +321,8 @@
  * first: severity, known exploitation (CISA KEV), the likelihood of it
  * (FIRST EPSS) and whether a running container uses the image.
  */
+import DkEmptyState from "../components/ui/DkEmptyState.vue";
+import DkErrorState from "../components/ui/DkErrorState.vue";
 import DkPageHeader from "../components/ui/DkPageHeader.vue";
 import { computed, getCurrentInstance, onBeforeUnmount, reactive, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
@@ -724,6 +722,15 @@ watch(tab, (value) => {
     }
 }, { immediate: true });
 onBeforeUnmount(() => clearTimeout(pkgTimer));
+
+/** "Clear filters" in the nothing-matches state */
+function clearFilters() {
+    search.value = "";
+    severities.value = new Set();
+    for (const flag of flagFilters) {
+        flags[flag] = false;
+    }
+}
 </script>
 
 <style scoped lang="scss">
@@ -735,31 +742,6 @@ onBeforeUnmount(() => clearTimeout(pkgTimer));
     &--error {
         color: var(--dk-color-status-warning);
     }
-}
-
-.security-empty {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: var(--dk-space-2);
-    padding: var(--dk-space-6, 48px) var(--dk-space-4);
-    text-align: center;
-}
-
-.security-empty__icon {
-    color: var(--dk-color-text-muted);
-    font-size: 2rem;
-}
-
-.security-empty__title {
-    margin: 0;
-    font-size: var(--dk-font-size-lg, 1.125rem);
-}
-
-.security-empty__text {
-    max-width: 32rem;
-    margin: 0 0 var(--dk-space-2);
-    color: var(--dk-color-text-muted);
 }
 
 // Posture

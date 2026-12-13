@@ -35,8 +35,11 @@
                 <font-awesome-icon icon="triangle-exclamation" aria-hidden="true" /> {{ $t("imageUsersUnknown") }}
             </p>
             <p v-if="loading && images.length === 0" class="dk-panel__empty">{{ $t("loading") }}</p>
-            <p v-else-if="error" class="dk-panel__empty">{{ error }}</p>
-            <p v-else-if="shown.length === 0" class="dk-panel__empty">{{ images.length === 0 ? $t("noImages") : $t("noMatchingImages") }}</p>
+            <DkErrorState v-else-if="error" class="dk-panel__state" :title="$t('imagesLoadFailed')" :message="error" retry @retry="load" />
+            <DkEmptyState v-else-if="images.length === 0" class="dk-panel__state" icon="cubes" :title="$t('noImagesTitle')" :text="$t('noImagesText')" />
+            <DkEmptyState v-else-if="shown.length === 0" compact class="dk-panel__state" :title="$t('noMatchTitle')" :text="$t('noMatchText')">
+                <DkButton size="sm" variant="outline-neutral" @click="clearFilters">{{ $t("clearFilters") }}</DkButton>
+            </DkEmptyState>
             <!-- Desktop: table -->
             <div v-else-if="!$root?.isMobile" class="images-table-wrap">
                 <table class="images-table" :style="{ minWidth: `${tableMinRem}rem` }">
@@ -292,6 +295,8 @@
  * newer one is out. Versions of one repository are grouped. Each row has
  * the same actions: Update when there is one, the rest in its ⋯ menu.
  */
+import DkEmptyState from "../components/ui/DkEmptyState.vue";
+import DkErrorState from "../components/ui/DkErrorState.vue";
 import DkPageHeader from "../components/ui/DkPageHeader.vue";
 import { handleBlocked } from "../components/enforcement/enforcement";
 import { computed, getCurrentInstance, onBeforeUnmount, ref, watch } from "vue";
@@ -834,6 +839,12 @@ function prune() {
         }
         load();
     });
+}
+
+/** "Clear filters" in the nothing-matches state */
+function clearFilters() {
+    search.value = "";
+    filter.value = "all";
 }
 </script>
 

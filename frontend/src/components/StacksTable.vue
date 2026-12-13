@@ -11,10 +11,14 @@
                 </div>
             </header>
 
-            <p v-if="all.length === 0" class="dk-panel__empty">
-                <router-link to="/compose">{{ $t("addFirstStackMsg") }}</router-link>
-            </p>
-            <p v-else-if="rows.length === 0" class="dk-panel__empty">{{ $t("noMatchingStacks") }}</p>
+            <DkEmptyState v-if="all.length === 0" class="dk-panel__state" icon="layer-group" :title="$t('noStacksTitle')" :text="$t('noStacksText')">
+                <DkButton to="/settings/git" size="sm" variant="outline-neutral" icon="code-branch">{{ $t("gitRepositories") }}</DkButton>
+                <DkButton to="/templates" size="sm" variant="outline-neutral" icon="shapes">{{ $t("fromTemplate") }}</DkButton>
+                <DkButton v-if="root.can('editor')" to="/compose" size="sm" variant="primary" icon="plus">{{ $t("newStack") }}</DkButton>
+            </DkEmptyState>
+            <DkEmptyState v-else-if="rows.length === 0" compact class="dk-panel__state" :title="$t('noMatchTitle')" :text="$t('noMatchText')">
+                <DkButton size="sm" variant="outline-neutral" @click="clearFilters">{{ $t("clearFilters") }}</DkButton>
+            </DkEmptyState>
 
             <table v-else class="stacks-table">
                 <thead>
@@ -71,6 +75,8 @@
  * search and sorting. A row opens the stack; its last cell has the stack's
  * actions (start, stop, restart, update, …).
  */
+import DkEmptyState from "./ui/DkEmptyState.vue";
+import DkButton from "./ui/DkButton.vue";
 import { computed, getCurrentInstance, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRouter } from "vue-router";
@@ -312,6 +318,12 @@ function open(row: Row, event: MouseEvent) {
         return;
     }
     router.push(row.url);
+}
+
+/** "Clear filters" in the nothing-matches state */
+function clearFilters() {
+    search.value = "";
+    filter.value = "all";
 }
 </script>
 

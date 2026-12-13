@@ -83,7 +83,10 @@ const check = (n, ok, x) => { console.log((ok ? "ok   " : "FAIL ") + n + (ok ? "
   // search
   await p.fill(".images-toolbar__search input", "nextcloud");
   check("search by name and stack, the group opened", await rows().count() === 5 && await p.locator(".images-table__child").count() === 2, await rows().count());
-  await p.fill(".images-toolbar__search input", "");
+  await p.fill(".images-toolbar__search input", "nothing-like-this"); await p.waitForTimeout(200);
+  check("no match: empty state", (await p.innerText("[data-testid=empty-state]")).includes("Nothing matches"), null);
+  await p.click("[data-testid=empty-state] button:has-text('Clear filters')"); await p.waitForTimeout(200);
+  check("clear filters brings all rows back", await p.inputValue(".images-toolbar__search input") === "" && await rows().count() === 11, await rows().count());
   // remove one
   await (await more("postgres")).locator(".image-more__remove").click();
   check("remove dialog says freed size", (await p.locator(".modal").innerText()).includes("412 MB"), null);

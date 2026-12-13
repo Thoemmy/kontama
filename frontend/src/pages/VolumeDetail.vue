@@ -31,7 +31,7 @@
             </div>
         </header>
 
-        <p v-if="error" class="dk-panel dk-panel__empty">{{ error }}</p>
+        <DkErrorState v-if="error" class="dk-panel" :title="$t('volumeLoadFailed')" :message="error" retry @retry="load" />
         <p v-else-if="!volume" class="dk-panel dk-panel__empty">{{ $t("loading") }}</p>
         <template v-else>
             <PageTabs v-model="tab" :tabs="tabs" id-prefix="volume" :aria-label="$t('volumeSections')" />
@@ -178,6 +178,7 @@
  * One volume: its details and the containers using it (Overview), the
  * files inside it (Files) and its backups (Backups). The tab is in ?tab=.
  */
+import DkErrorState from "../components/ui/DkErrorState.vue";
 import { computed, getCurrentInstance, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { useI18n } from "vue-i18n";

@@ -200,6 +200,8 @@ const NC = VOLS + "/nextcloud_nextcloud-data";
   // Unknown volume
   await p.goto("http://localhost:5001/volumes/nope-not-here"); await p.waitForTimeout(1500);
   check("unknown volume: message", (await p.innerText(".volume-page")).includes("There is no volume named"));
+  const err = p.locator("[data-testid=error-state]");
+  check("unknown volume: error state with title, retry and details", (await err.innerText()).includes("Couldn't load this volume") && await err.locator("button:has-text('Try again')").count() === 1 && /Page: \/volumes\/nope-not-here/.test(await err.locator("pre").textContent()));
 
   fs.rmSync(up, { force: true });
   // 12.3 Remove unused over the socket: anonymous and leftovers of stacks whose folder is gone

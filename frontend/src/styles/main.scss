@@ -658,6 +658,11 @@ body.mobile .Vue-Toastification__container.bottom-right {
     color: var(--dk-color-text-muted);
 }
 
+// An empty or error state inside a panel, under its toolbar
+.dk-panel__state {
+    border-top: 1px solid var(--dk-color-border);
+}
+
 // Segmented control: radio buttons in one row (role=radiogroup)
 .segmented {
     display: grid;

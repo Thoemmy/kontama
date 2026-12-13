@@ -20,8 +20,10 @@
             </header>
 
             <p v-if="loading && networks.length === 0" class="dk-panel__empty">{{ $t("loading") }}</p>
-            <p v-else-if="error" class="dk-panel__empty">{{ error }}</p>
-            <p v-else-if="shown.length === 0" class="dk-panel__empty">{{ $t("noMatchingNetworks") }}</p>
+            <DkErrorState v-else-if="error" class="dk-panel__state" :title="$t('networksLoadFailed')" :message="error" retry @retry="load" />
+            <DkEmptyState v-else-if="shown.length === 0" compact class="dk-panel__state" :title="$t('noMatchTitle')" :text="$t('noMatchText')">
+                <DkButton size="sm" variant="outline-neutral" @click="clearFilters">{{ $t("clearFilters") }}</DkButton>
+            </DkEmptyState>
 
             <table v-else-if="!$root?.isMobile" class="networks-table">
                 <thead>
@@ -131,6 +133,8 @@
  * The networks of a host: driver, subnet, whether running containers use
  * them and which; creating, removing and pruning networks.
  */
+import DkEmptyState from "../components/ui/DkEmptyState.vue";
+import DkErrorState from "../components/ui/DkErrorState.vue";
 import DkPageHeader from "../components/ui/DkPageHeader.vue";
 import { computed, getCurrentInstance, onBeforeUnmount, reactive, ref, watch } from "vue";
 import { useRoute } from "vue-router";
@@ -335,6 +339,12 @@ function prune() {
             root.toastRes(res);
         }
     });
+}
+
+/** "Clear filters" in the nothing-matches state */
+function clearFilters() {
+    search.value = "";
+    filter.value = "all";
 }
 </script>
 
