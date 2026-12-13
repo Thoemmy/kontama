@@ -25,7 +25,7 @@ const S = process.env.E2E_WORK;
   console.log("exited filter", await p.$$eval(".stacks-table tbody tr", x => x.length).catch(()=>0));
   await p.click(".tiles .tile >> nth=0").catch(()=>{});
   await p.fill(".stacks-toolbar input", "zzz"); await p.waitForTimeout(200);
-  check("no match", (await p.textContent(".dk-panel")).includes("No stacks match") || (await p.textContent("body")).includes("No stacks match"));
+  check("no match", (await p.textContent("[data-testid=empty-state]")).includes("Nothing matches"));
   await p.fill(".stacks-toolbar input", "");
   await p.click(".stacks-table tbody tr td >> nth=2"); await p.waitForSelector(".stack-head"); await p.waitForTimeout(800);
   check("row opens stack, sidebar shown", await p.$(".sidebar") !== null);
