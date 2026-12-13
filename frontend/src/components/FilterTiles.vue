@@ -7,21 +7,27 @@
             class="tile"
             :class="[ { active: modelValue === tile.key }, tile.tone ? `tile--${tile.tone}` : '' ]"
             :aria-pressed="modelValue === tile.key"
+            :title="tile.sub || undefined"
             @click="emit('update:modelValue', modelValue === tile.key && tile.key !== tiles[0].key ? tiles[0].key : tile.key)"
         >
             <span class="tile__label">{{ tile.label }}</span>
             <span class="tile__value">{{ tile.count }}</span>
-            <span class="tile__sub">{{ tile.sub }}</span>
+            <span v-if="tile.sub" class="tile__sub visually-hidden">{{ tile.sub }}</span>
         </button>
+        <span v-if="activeSub" class="tiles__summary" aria-hidden="true">{{ activeSub }}</span>
     </div>
 </template>
 
 <script setup lang="ts">
 /**
- * A row of figures that are also filters: clicking one shows only its
- * items, clicking it again (or the first, "all") shows everything. On
- * phones the row scrolls sideways.
+ * One line of filters with their counts ("All 6 · Running 4 · Stopped 1"):
+ * clicking one shows only its items, clicking it again (or the first, "all")
+ * shows everything. The chosen filter's detail (size, CPU, ...) stands at
+ * the end of the line; the others show theirs on hover. On phones the line
+ * scrolls sideways.
  */
+import { computed } from "vue";
+
 export interface FilterTile {
     key: string;
     label: string;
@@ -31,11 +37,13 @@ export interface FilterTile {
     tone?: "" | "warning" | "attention";
 }
 
-defineProps<{
+const props = defineProps<{
     tiles: FilterTile[];
     modelValue: string;
     ariaLabel: string;
 }>();
+
+const activeSub = computed(() => props.tiles.find(tile => tile.key === props.modelValue)?.sub ?? "");
 
 const emit = defineEmits<{
     (e: "update:modelValue", value: string): void;
@@ -44,68 +52,51 @@ const emit = defineEmits<{
 
 <style scoped lang="scss">
 .tiles {
-    display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: var(--dk-space-3);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--dk-space-1);
+    min-width: 0;
+    max-width: 100%;
     margin-bottom: var(--dk-space-4);
 
-    @media (max-width: 991.98px) {
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
-
-    // Phones: one row that scrolls sideways
+    // Phones: one line that scrolls sideways
     @media (max-width: 575.98px) {
-        display: flex;
+        flex-wrap: nowrap;
         overflow-x: auto;
         scrollbar-width: none;
-
-        .tile {
-            flex: 0 0 auto;
-            min-width: 120px;
-            padding: var(--dk-space-2) var(--dk-space-3);
-        }
-
-        .tile__value {
-            font-size: 1.15rem;
-        }
     }
 }
 
 .tile {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    min-width: 0;
-    padding: var(--dk-space-3) var(--dk-space-4);
-    border: 1px solid var(--dk-color-border);
-    border-radius: var(--dk-radius-md);
-    background: var(--dk-color-surface);
-    color: inherit;
-    text-align: left;
+    // Keeps the hidden detail inside the line, which scrolls on phones
+    position: relative;
+    display: inline-flex;
+    flex: none;
+    align-items: baseline;
+    gap: var(--dk-space-2);
+    padding: 5px var(--dk-space-3);
+    border: 1px solid transparent;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--dk-color-text);
+    font-size: var(--dk-font-size-sm, 0.875rem);
+    white-space: nowrap;
 
     &:hover {
-        border-color: var(--dk-color-text-muted);
+        background: var(--dk-color-menu-active);
+        color: var(--dk-color-text-strong);
     }
 
     &.active {
-        border-color: var(--dk-color-action);
-        box-shadow: inset 0 0 0 1px var(--dk-color-action);
+        border-color: var(--dk-color-border);
+        background: var(--dk-color-surface);
+        color: var(--dk-color-text-strong);
+        font-weight: 500;
     }
 }
 
-.tile__label,
-.tile__sub {
-    overflow: hidden;
-    color: var(--dk-color-text-muted);
-    font-size: var(--dk-font-size-xs);
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
 .tile__label {
-    display: block;
-    font-weight: 500;
-
     // Status words are lowercase so they read well inside sentences
     &::first-letter {
         text-transform: uppercase;
@@ -113,11 +104,13 @@ const emit = defineEmits<{
 }
 
 .tile__value {
-    color: var(--dk-color-text-strong);
-    font-size: 1.5rem;
+    color: var(--dk-color-text-muted);
     font-variant-numeric: tabular-nums;
     font-weight: 600;
-    line-height: 1.2;
+
+    .tile.active & {
+        color: var(--dk-color-text-strong);
+    }
 }
 
 .tile--warning .tile__value {
@@ -128,4 +121,11 @@ const emit = defineEmits<{
     color: var(--dk-color-danger);
 }
 
+.tiles__summary {
+    flex: none;
+    margin-left: var(--dk-space-2);
+    color: var(--dk-color-text-muted);
+    font-size: var(--dk-font-size-xs);
+    white-space: nowrap;
+}
 </style>
