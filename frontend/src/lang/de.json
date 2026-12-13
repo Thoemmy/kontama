@@ -1668,6 +1668,7 @@
     "ssoInvalidDomains": "Eine der erlaubten Domains ist kein Domainname.",
     "ssoDomainNotAllowed": "Die Domain deines Kontos ist hier nicht erlaubt. Frag einen Admin.",
     "ssoLocalStays": "Lokale Konten melden sich weiter mit ihrem Passwort an, darunter der erste Admin und die Konten entfernter Hosts.",
+    "signInTo": "Anmelden bei {0}",
     "ssoSignIn": "Mit Single Sign-on anmelden",
     "ssoOr": "oder mit einem lokalen Konto",
     "ssoInvalidIssuer": "Der Issuer muss eine https-Adresse sein (http nur auf diesem Rechner).",
