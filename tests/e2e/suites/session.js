@@ -125,6 +125,16 @@ const tokenOf = setCookie => (setCookie ?? "").match(/kontama_session=([^;]*)/)?
   const del = await fetch(BASE + "/api/session", { method: "DELETE", headers: { origin: BASE } });
   check("DELETE /api/session clears the cookie", del.status === 204 && /kontama_session=;.*Max-Age=0/.test(del.headers.get("set-cookie") ?? ""), del.headers.get("set-cookie"));
   check("DELETE from another origin refused", (await fetch(BASE + "/api/session", { method: "DELETE", headers: { origin: "https://evil.example" } })).status === 403);
+  // ---- Before sign-in only the sign-in events pass (1.4)
+  const anon = await sock();
+  r = await emit(anon, "getSettings");
+  check("before sign-in: other events are refused", r?.ok === false && r.msg === "You are not logged in.", r);
+  r = await emit(anon, "agent", "", "requestStackList");
+  check("before sign-in: events for hosts are refused too", r?.ok === false && r.msg === "You are not logged in.", r);
+  r = await emit(anon, "oidcInfo");
+  check("before sign-in: public events still answer", r && r.msg !== "You are not logged in.", r);
+  anon.close();
+
   // ---- Sign-in limits (1.2): only failures count, per account with a growing wait
   const g = await sock();
   const wrong = { username: "Guard-Test", password: "nope" };

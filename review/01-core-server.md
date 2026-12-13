@@ -72,6 +72,8 @@ Express' `trust proxy` semantics with a configured hop count).
 
 ### 1.4 Socket gate lets every event through before sign-in — Medium (defence in depth)
 
+**Status: ✅ Fixed.** The socket gate drops every event outside PUBLIC_EVENTS before sign-in and answers "You are not logged in."; handlers keep checkLogin.
+
 The middleware at `backend/kontama-server.ts:326` calls `next()` for all
 events when `socket.userID` is unset ("the handlers answer that
 themselves"). Today every handler calls `checkLogin` (verified with a
