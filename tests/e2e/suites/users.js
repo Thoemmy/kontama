@@ -149,7 +149,7 @@ const denied = r => r && r.ok === false && r.msg === "permissionDenied";
   check("users page lists them, by name", names.join() === "admin,eddi,vera", names);
   check("own row: role and switch locked, no remove", await p.locator(".user-row[data-user=admin] .user-role").isDisabled() && await p.locator(".user-row[data-user=admin] .user-delete").count() === 0);
   check("roles explained", /Sees stacks, logs, images/.test(await p.innerText(".users__roles")));
-  check("users in the nav, profile only in the user menu", await p.locator(".settings__link[href='/settings/users']").count() === 1 && await p.locator(".settings__link[href='/settings/account']").count() === 0);
+  check("users and profile in the nav", await p.locator(".settings__link[href='/settings/users']").count() === 1 && await p.locator(".settings__link[href='/settings/account']").count() === 1);
   await p.screenshot({ path: S + "/users-page.png", fullPage: true });
 
   await p.click("#user-add");
@@ -204,7 +204,7 @@ const denied = r => r && r.ok === false && r.msg === "permissionDenied";
   await sleep(500);
   check("viewer: /settings opens the profile", v.url().endsWith("/settings/account"), v.url());
   const links = await v.locator(".settings__link").evaluateAll(xs => xs.map(x => x.getAttribute("href")).filter(Boolean));
-  check("viewer: settings menu shows only about", links.join() === "/settings/about", links);
+  check("viewer: settings menu shows only profile and about", links.join() === "/settings/account,/settings/about", links);
   check("viewer: language and theme on the profile", await v.locator("#settings-language").count() === 1 && await v.locator(".settings-theme").count() === 1);
   await v.goto(BASE + "/settings/users");
   await sleep(800);
