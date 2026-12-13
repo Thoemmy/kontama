@@ -24,9 +24,6 @@
                 <DkButton v-if="hasNewVersion" href="https://github.com/Thoemmy/kontama/releases" target="_blank" variant="warning" size="sm" icon="arrow-alt-circle-up">
                     {{ $t("newUpdate") }}
                 </DkButton>
-                <DkButton size="sm" icon="arrows-rotate" @click="scanFolder">
-                    {{ $t("scanFolder") }}
-                </DkButton>
             </header>
 
             <div ref="container" class="page__body">
@@ -41,7 +38,6 @@
 import { compareVersions } from "compare-versions";
 import StackList from "../components/StackList.vue";
 import DkButton from "../components/ui/DkButton.vue";
-import { ALL_ENDPOINTS } from "../../../common/util-common";
 import { SETTINGS_PAGES } from "../components/settings/context";
 
 export default {
@@ -184,22 +180,6 @@ export default {
     },
     mounted() {
         this.height = this.$refs.container.offsetHeight;
-    },
-    methods: {
-        /**
-         * Rescan the stacks folder on this host and on every agent.
-         * ALL_ENDPOINTS only reaches remote agents, so this host is asked
-         * separately; its answer is the one shown.
-         * @returns {void}
-         */
-        scanFolder() {
-            this.$root.emitAgent("", "requestStackList", (res) => {
-                this.$root.toastRes(res);
-            });
-            if (this.$root.agentCount > 1) {
-                this.$root.emitAgent(ALL_ENDPOINTS, "requestStackList", () => {});
-            }
-        },
     },
 };
 </script>

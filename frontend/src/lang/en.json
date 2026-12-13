@@ -705,6 +705,7 @@
     "restartStackNamed": "Restart {0}",
     "stopStackNamed": "Stop {0}",
     "startStackNamed": "Start {0}",
+    "moreActions": "More actions",
     "moreActionsFor": "More actions for {0}",
     "deleteStackNamed": "Delete {0}?",
     "copied": "Copied",
