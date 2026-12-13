@@ -36,6 +36,8 @@ minimum, warn in the card when the default role is above viewer.
 
 ### 3.2 `state` is not bound to the browser (login CSRF) — Medium
 
+**Status: ✅ Fixed.** /api/oidc/login sets kontama_sso (random, HttpOnly, SameSite=Lax, Path=/api/oidc, 10 min; reused for further tabs) and stores it in the flow; the callback refuses a missing or different value (constant-time compare) and records it in the audit log. e2e: oidc.js.
+
 `flows` (`oidc.ts:75`) is a server-wide map keyed by `state`. The callback
 only checks that the state exists, not that the *same browser* started the
 flow. An attacker can start a sign-in, authenticate at the provider as

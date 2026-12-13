@@ -164,6 +164,25 @@ const head = (url, headers = {}) => new Promise((resolve, reject) => {
   let h = await head(BASE + "/api/oidc/callback?code=abc&state=never-issued");
   check("unknown state refused", h.status === 302 && h.location === "/?sso_error=ssoExpired", h);
 
+  // ---- 3.2: a callback only counts in the browser that started the sign-in
+  await control({ user: { sub: "u-1001", preferred_username: "alice", email: "alice@new.example" }, fault: "ok" });
+  const start = await head(BASE + "/api/oidc/login");
+  const bind = start.cookie.match(/kontama_sso=([^;]+)/)?.[1];
+  check("login sets a browser cookie", bind && /Path=\/api\/oidc/.test(start.cookie) && /HttpOnly/.test(start.cookie) && /SameSite=Lax/.test(start.cookie) && /Max-Age=600/.test(start.cookie), start.cookie);
+  let back = await head(start.location);
+  h = await head(back.location);
+  const csrf = (await main("auditPage", { category: "auth" })).entries?.find(x => x.action === "sso_login_failed");
+  check("callback without that cookie refused", h.location === "/?sso_error=ssoExpired" && !/kontama_session=[^;]/.test(h.cookie) && csrf?.detail === "started in another browser", [ h, csrf?.detail ]);
+  const again = await head(BASE + "/api/oidc/login", { cookie: `kontama_sso=${bind}` });
+  check("the browser keeps its value for further sign-ins", again.cookie.includes(`kontama_sso=${bind}`), again.cookie);
+  back = await head(again.location);
+  h = await head(back.location, { cookie: "kontama_sso=" + "x".repeat(32) });
+  check("callback with another browser's value refused", h.location === "/?sso_error=ssoExpired", h);
+  const third = await head(BASE + "/api/oidc/login", { cookie: `kontama_sso=${bind}` });
+  back = await head(third.location);
+  h = await head(back.location, { cookie: `kontama_sso=${bind}` });
+  check("callback in the same browser signs in", h.location === "/" && /kontama_session=[^;]+/.test(h.cookie), h);
+
   // ---- 3.3: open sign-ins are limited per client, not for everyone
   const from = ip => ({ "x-forwarded-for": ip });
   const opened = [];
