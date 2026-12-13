@@ -24,7 +24,7 @@ export KONTAMA_EPSS_URL="http://localhost:5055/epss"
 # Four groups of about the same length, in the order of a full run. A new
 # suite goes into one of them.
 GROUP1="auto git area details editor mobile5 stack palette dash interact theme logs8 images"
-GROUP2="volumes update picker files bugs networks transfer fixes16 gitint templates csp"
+GROUP2="volumes table update picker files bugs networks transfer fixes16 gitint templates csp"
 GROUP3="arcane rowactions voldetail history settings registries scans security sbom imagedetail updates"
 GROUP4="signatures enforcement activity logs jobs backups hints health users tlsca oidc review session"
 ALL="$GROUP1 $GROUP2 $GROUP3 $GROUP4"

@@ -15,10 +15,8 @@
                     <input v-model="search" type="search" class="form-control form-control-sm" :placeholder="$t('searchVolumes')" :aria-label="$t('searchVolumes')">
                 </div>
                 <span class="volumes-toolbar__hint">{{ $t("volumeSizesHint") }}</span>
-                <template v-if="$root.can('editor')">
-                    <DkButton v-if="selected.size > 0" size="sm" variant="danger" icon="trash" :disabled="!!working" @click="openBulk('selected')">{{ $t("removeSelected", [ selected.size ]) }}</DkButton>
-                    <DkButton v-else-if="unusedCount > 0" size="sm" variant="outline-neutral" icon="broom" :disabled="!!working" @click="openBulk('unused')">{{ $t("removeUnusedVolumes", [ unusedCount ]) }}</DkButton>
-                </template>
+                <DkButton v-if="$root.can('editor') && unusedCount > 0" size="sm" variant="outline-neutral" icon="broom" :disabled="!!working" @click="openBulk('unused')">{{ $t("removeUnusedVolumes", [ unusedCount ]) }}</DkButton>
+                <DkTableTools v-if="!$root?.isMobile" :table="table" />
                 <DkButton size="sm" variant="outline-neutral" icon="rotate" :disabled="loading" :title="$t('measureNow')" :aria-label="$t('measureNow')" @click="load(true)" />
                 <DkButton v-if="$root.can('editor')" size="sm" variant="outline-neutral" icon="plus" @click="openCreate">{{ $t("createVolume") }}</DkButton>
             </header>
@@ -30,58 +28,47 @@
                 <DkButton size="sm" variant="outline-neutral" @click="clearFilters">{{ $t("clearFilters") }}</DkButton>
             </DkEmptyState>
 
-            <div v-else-if="!$root?.isMobile" class="volumes-table-wrap">
-                <table class="volumes-table volumes-table--volumes">
-                    <thead>
-                        <tr>
-                            <th scope="col" class="volumes-table__check">
-                                <input type="checkbox" class="form-check-input" :checked="allSelected" :indeterminate="selected.size > 0 && !allSelected" :disabled="selectable.length === 0" :aria-label="$t('selectAllUnused')" @change="toggleAll">
-                            </th>
-                            <th v-for="col in columns" :key="col.key" scope="col" :class="{ num: col.key === 'size' }" :aria-sort="ariaSort(col.key)">
-                                <button type="button" class="volumes-table__sort" @click="sortBy(col.key)">{{ col.label }} <font-awesome-icon :icon="sortIcon(col.key)" aria-hidden="true" /></button>
-                            </th>
-                            <th scope="col">{{ $t("mountedIn") }}</th>
-                            <th scope="col" :aria-sort="ariaSort('backups')">
-                                <button type="button" class="volumes-table__sort" @click="sortBy('backups')">{{ $t("backups") }} <font-awesome-icon :icon="sortIcon('backups')" aria-hidden="true" /></button>
-                            </th>
-                            <th scope="col"><span class="visually-hidden">{{ $t("actions") }}</span></th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <tr v-for="vol in shown" :key="vol.name" :class="{ 'volumes-table__row--selected': selected.has(vol.name) }" :data-volume="vol.name">
-                            <td class="volumes-table__check">
-                                <input
-                                    type="checkbox"
-                                    class="form-check-input"
-                                    :checked="selected.has(vol.name)"
-                                    :disabled="vol.status !== 'unused'"
-                                    :title="vol.status !== 'unused' ? $t('removeVolumeInUse') : undefined"
-                                    :aria-label="$t('selectVolume', [ vol.name ])"
-                                    @change="toggleOne(vol.name)"
-                                >
-                            </td>
-                            <th scope="row" class="volumes-table__name">
-                                <VolumeName :volume="vol" :endpoint="endpoint" :to="volumeLink(vol.name, endpoint)" />
-                            </th>
-                            <td class="num">{{ vol.sizeBytes < 0 ? "—" : formatBytes(vol.sizeBytes) }}</td>
-                            <td><MountStatus :status="vol.status" /></td>
-                            <td class="volumes-table__mountpoint volumes-mono" :title="vol.mountpoint">{{ vol.mountpoint || "—" }}</td>
-                            <td class="volumes-table__created" :title="vol.createdAt ? localDateTime(vol.createdAt) : ''">{{ vol.createdAt ? $t("timeAgo", [ ago(vol.createdAt) ]) : "—" }}</td>
-                            <td><MountUsers :users="vol.users" :endpoint="endpoint" /></td>
-                            <td>
-                                <router-link :to="volumeLink(vol.name, endpoint, 'backups')" class="volumes-table__backups">
-                                    <template v-if="vol.backups > 0">{{ $t("backupCount", [ vol.backups ], vol.backups) }} · {{ $t("timeAgo", [ ago(vol.lastBackup as string) ]) }}</template>
-                                    <template v-else>{{ $t("noBackups") }}</template>
-                                </router-link>
-                            </td>
-                            <td class="volumes-table__actions">
-                                <DkButton v-if="$root.can('editor')" size="sm" variant="outline-neutral" icon="box-archive" :disabled="!!working" :title="$t('backUpNow')" :aria-label="`${$t('backUpNow')}: ${vol.name}`" @click="backup(vol)" />
-                                <DkButton v-if="vol.status === 'unused' && $root.can('editor')" size="sm" variant="outline-neutral" icon="trash" :disabled="!!working" :title="$t('deleteVolume')" :aria-label="`${$t('deleteVolume')}: ${vol.name}`" @click="openDelete(vol)" />
-                            </td>
-                        </tr>
-                    </tbody>
-                </table>
-            </div>
+            <DkDataTable
+                v-else-if="!$root?.isMobile"
+                :table="table"
+                table-class="volumes-table volumes-table--volumes"
+                sort-class="volumes-table__sort"
+                :sort-key="sortKey"
+                :sort-desc="sortDesc"
+                :row-attrs="vol => ({ 'data-volume': vol.name })"
+                :select-all-label="$t('selectAllUnused')"
+                :select-label="vol => $t('selectVolume', [ vol.name ])"
+                :unselectable-title="() => $t('removeVolumeInUse')"
+                @sort="sortBy($event as SortKey)"
+            >
+                <template #bulk>
+                    <DkButton v-if="$root.can('editor')" size="sm" variant="danger" icon="trash" :disabled="!!working" @click="openBulk('selected')">{{ $t("removeSelected", [ table.selectedRows.value.length ]) }}</DkButton>
+                </template>
+                <template #cell-name="{ row: vol }">
+                    <VolumeName :volume="vol" :endpoint="endpoint" :to="volumeLink(vol.name, endpoint)" />
+                </template>
+                <template #cell-size="{ row: vol }">{{ vol.sizeBytes < 0 ? "—" : formatBytes(vol.sizeBytes) }}</template>
+                <template #cell-status="{ row: vol }"><MountStatus :status="vol.status" /></template>
+                <template #cell-mountpoint="{ row: vol }">
+                    <span class="volumes-table__mountpoint volumes-mono" :title="vol.mountpoint">{{ vol.mountpoint || "—" }}</span>
+                </template>
+                <template #cell-created="{ row: vol }">
+                    <span class="volumes-table__created" :title="vol.createdAt ? localDateTime(vol.createdAt) : ''">{{ vol.createdAt ? $t("timeAgo", [ ago(vol.createdAt) ]) : "—" }}</span>
+                </template>
+                <template #cell-users="{ row: vol }"><MountUsers :users="vol.users" :endpoint="endpoint" /></template>
+                <template #cell-backups="{ row: vol }">
+                    <router-link :to="volumeLink(vol.name, endpoint, 'backups')" class="volumes-table__backups">
+                        <template v-if="vol.backups > 0">{{ $t("backupCount", [ vol.backups ], vol.backups) }} · {{ $t("timeAgo", [ ago(vol.lastBackup as string) ]) }}</template>
+                        <template v-else>{{ $t("noBackups") }}</template>
+                    </router-link>
+                </template>
+                <template #actions="{ row: vol }">
+                    <div class="volumes-table__actions">
+                        <DkButton v-if="$root.can('editor')" size="sm" variant="outline-neutral" icon="box-archive" :disabled="!!working" :title="$t('backUpNow')" :aria-label="`${$t('backUpNow')}: ${vol.name}`" @click="backup(vol)" />
+                        <DkButton v-if="vol.status === 'unused' && $root.can('editor')" size="sm" variant="outline-neutral" icon="trash" :disabled="!!working" :title="$t('deleteVolume')" :aria-label="`${$t('deleteVolume')}: ${vol.name}`" @click="openDelete(vol)" />
+                    </div>
+                </template>
+            </DkDataTable>
 
             <ul v-else class="volume-cards">
                 <li v-for="vol in shown" :key="vol.name" class="volume-card">
@@ -201,6 +188,9 @@ import DkSkeleton from "../components/ui/DkSkeleton.vue";
 import DkEmptyState from "../components/ui/DkEmptyState.vue";
 import DkErrorState from "../components/ui/DkErrorState.vue";
 import DkPageHeader from "../components/ui/DkPageHeader.vue";
+import DkDataTable from "../components/ui/DkDataTable.vue";
+import DkTableTools from "../components/ui/DkTableTools.vue";
+import { useDataTable, type DkColumn } from "../components/ui/dataTable";
 import { computed, getCurrentInstance, onBeforeUnmount, ref, watch } from "vue";
 import { useRoute } from "vue-router";
 import { useI18n } from "vue-i18n";
@@ -317,17 +307,35 @@ const tiles = computed(() => {
 // Sorting
 const sortKey = ref<SortKey>("name");
 const sortDesc = ref(false);
-const columns = computed(() => [
-    { key: "name" as const,
-        label: t("volume", 1) },
-    { key: "size" as const,
-        label: t("size") },
-    { key: "status" as const,
-        label: t("Status") },
-    { key: "mountpoint" as const,
-        label: t("mountpoint") },
-    { key: "created" as const,
-        label: t("created") },
+const columns = computed((): DkColumn<VolumeInfo>[] => [
+    { key: "name",
+        label: t("volume", 1),
+        sortable: true,
+        rowHeader: true,
+        hideable: false,
+        class: "volumes-table__name" },
+    { key: "size",
+        label: t("size"),
+        sortable: true,
+        num: true,
+        export: vol => vol.sizeBytes < 0 ? "" : vol.sizeBytes },
+    { key: "status",
+        label: t("Status"),
+        sortable: true },
+    { key: "mountpoint",
+        label: t("mountpoint"),
+        sortable: true },
+    { key: "created",
+        label: t("created"),
+        sortable: true,
+        export: vol => vol.createdAt ?? "" },
+    { key: "users",
+        label: t("mountedIn"),
+        export: vol => vol.users.map(user => `${user.project}/${user.container}:${user.destination}`).join(" ") },
+    { key: "backups",
+        label: t("backups"),
+        sortable: true,
+        export: vol => vol.backups },
 ]);
 const statusOrder = { mounted: 0,
     idle: 1,
@@ -346,9 +354,6 @@ function sortBy(key: SortKey) {
         sortDesc.value = key === "size" || key === "created" || key === "backups";
     }
 }
-
-const ariaSort = (key: SortKey) => sortKey.value !== key ? "none" : sortDesc.value ? "descending" : "ascending";
-const sortIcon = (key: SortKey) => sortKey.value !== key ? "sort" : sortDesc.value ? "sort-down" : "sort-up";
 
 /**
  * Order of two volumes by the sort column
@@ -399,42 +404,20 @@ function filtered(query: string): VolumeInfo[] {
 }
 
 // Choosing volumes to remove: only unused ones, Docker refuses the others
-const selected = ref(new Set<string>());
-const selectable = computed(() => shown.value.filter(volume => volume.status === "unused"));
-const allSelected = computed(() => selectable.value.length > 0 && selectable.value.every(volume => selected.value.has(volume.name)));
+const table = useDataTable<VolumeInfo>({
+    id: "volumes",
+    columns: () => columns.value,
+    rows: () => shown.value,
+    rowKey: vol => vol.name,
+    selectable: vol => vol.status === "unused",
+    exportName: "volumes",
+});
 // "Remove unused" spares named volumes of stacks that are down (backend/volumes.ts)
 const prunable = computed(() => volumes.value.filter(volume => volume.prunable));
 const unusedCount = computed(() => prunable.value.length);
 const keptNamed = computed(() => byStatus("unused").length - prunable.value.length);
 
-/**
- * Choose a volume, or drop it
- * @param name Volume
- */
-function toggleOne(name: string) {
-    const next = new Set(selected.value);
-    if (!next.delete(name)) {
-        next.add(name);
-    }
-    selected.value = next;
-}
-
-/** Choose every shown unused volume, or none */
-function toggleAll() {
-    selected.value = allSelected.value ? new Set() : new Set(selectable.value.map(volume => volume.name));
-}
-
-// Volumes that are gone, or now in use, drop out of the choice
-watch(volumes, (list) => {
-    const unused = new Set(list.filter(volume => volume.status === "unused").map(volume => volume.name));
-    const next = new Set([ ...selected.value ].filter(name => unused.has(name)));
-    if (next.size !== selected.value.size) {
-        selected.value = next;
-    }
-});
-watch(endpoint, () => {
-    selected.value = new Set();
-});
+watch(endpoint, () => table.clearSelection());
 
 const bulk = ref<{ kind: "selected" | "unused"; names: string[]; bytes: number; backups: number } | null>(null);
 
@@ -443,7 +426,7 @@ const bulk = ref<{ kind: "selected" | "unused"; names: string[]; bytes: number; 
  * @param kind The chosen ones, or every unused one
  */
 function openBulk(kind: "selected" | "unused") {
-    const list = kind === "unused" ? prunable.value : volumes.value.filter(volume => selected.value.has(volume.name));
+    const list = kind === "unused" ? prunable.value : table.selectedRows.value;
     if (list.length === 0) {
         return;
     }
@@ -468,7 +451,7 @@ function removeBulk() {
             return;
         }
         bulk.value = null;
-        selected.value = new Set();
+        table.clearSelection();
         if ((res.removed?.length ?? 0) > 0) {
             root.toastSuccess(t("removedVolumes", [ res.removed?.length ?? 0, formatBytes(res.freedBytes ?? 0) ], res.removed?.length ?? 0));
         }
@@ -645,7 +628,7 @@ function clearFilters() {
     }
 }
 
-.volumes-table__name {
+.volumes-page :deep(.volumes-table__name) {
     min-width: 14rem;
     max-width: 320px;
     font-weight: normal;
@@ -672,16 +655,8 @@ function clearFilters() {
     }
 }
 
-.volumes-table__check {
-    width: 1%;
-    padding-right: 0 !important;
-}
-
-.volumes-table__row--selected {
-    background: var(--dk-color-selected);
-}
-
 .volumes-table__mountpoint {
+    display: block;
     max-width: 240px;
     overflow: hidden;
     color: var(--dk-color-text-muted);
@@ -716,13 +691,9 @@ function clearFilters() {
 }
 
 .volumes-table__actions {
-    width: 1%;
-    text-align: right;
-    white-space: nowrap;
-
-    :deep(.btn) + :deep(.btn) {
-        margin-left: var(--dk-space-1);
-    }
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--dk-space-1);
 }
 
 .volumes-delete__name {
