@@ -1,12 +1,8 @@
 <template>
     <div class="backups-page">
-        <header class="backups-page__head">
-            <div>
-                <h1 class="dk-page-title backups-page__title">{{ $t("backups") }}</h1>
-                <p class="backups-page__lead">{{ $t("backupsLead") }}</p>
-            </div>
-            <StorageSwitch v-if="$root?.isMobile" />
-        </header>
+        <DkPageHeader :title="$t('backups')" :lead="$t('backupsLead')">
+            <template v-if="$root?.isMobile" #actions><StorageSwitch /></template>
+        </DkPageHeader>
 
         <FilterTiles v-model="filter" :tiles="tiles" :ariaLabel="$t('filterBackups')" />
 
@@ -134,6 +130,7 @@
  * space backups use on each host's disk; a filter shows volumes that have no
  * backup at all.
  */
+import DkPageHeader from "../components/ui/DkPageHeader.vue";
 import { computed, getCurrentInstance, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { useI18n } from "vue-i18n";
@@ -493,25 +490,6 @@ onMounted(load);
 </script>
 
 <style scoped lang="scss">
-.backups-page__head {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: var(--dk-space-3) var(--dk-space-4);
-    margin-bottom: var(--dk-space-4);
-}
-
-.backups-page__title {
-    margin: 0;
-    font-size: var(--dk-font-size-xl, 1.5rem);
-}
-
-.backups-page__lead {
-    margin: var(--dk-space-1) 0 0;
-    color: var(--dk-color-text-muted);
-    font-size: var(--dk-font-size-sm);
-}
 
 .backups-page__note {
     margin-top: var(--dk-space-3);

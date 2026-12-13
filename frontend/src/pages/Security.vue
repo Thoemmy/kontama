@@ -1,26 +1,26 @@
 <template>
     <div class="security-page">
-        <header class="security-page__head">
-            <h1 class="dk-page-title security-page__title">{{ $t("Security") }}</h1>
-            <HostPicker />
-            <span class="security-page__spacer" />
-            <span v-if="overview?.enabled" class="security-page__feeds" :class="{ 'security-page__feeds--error': !!overview.feeds.error }" :title="overview.feeds.error ?? ''">
-                <font-awesome-icon v-if="overview.feeds.error" icon="triangle-exclamation" aria-hidden="true" />
-                {{ feedsText }}
-            </span>
-            <DkButton
-                v-if="overview?.enabled && $root.can('editor')"
-                id="security-scan-all"
-                size="sm"
-                variant="outline-neutral"
-                icon="rotate"
-                :loading="scanStarting || scansBusy"
-                :disabled="scanStarting || scansBusy"
-                @click="scanAll"
-            >
-                {{ scansBusy ? $t("scanProgress", [ scanRemaining ]) : $t("scanAll") }}
-            </DkButton>
-        </header>
+        <DkPageHeader :title="$t('Security')">
+            <template #meta><HostPicker /></template>
+            <template #actions>
+                <span v-if="overview?.enabled" class="security-page__feeds" :class="{ 'security-page__feeds--error': !!overview.feeds.error }" :title="overview.feeds.error ?? ''">
+                    <font-awesome-icon v-if="overview.feeds.error" icon="triangle-exclamation" aria-hidden="true" />
+                    {{ feedsText }}
+                </span>
+                <DkButton
+                    v-if="overview?.enabled && $root.can('editor')"
+                    id="security-scan-all"
+                    size="sm"
+                    variant="outline-neutral"
+                    icon="rotate"
+                    :loading="scanStarting || scansBusy"
+                    :disabled="scanStarting || scansBusy"
+                    @click="scanAll"
+                >
+                    {{ scansBusy ? $t("scanProgress", [ scanRemaining ]) : $t("scanAll") }}
+                </DkButton>
+            </template>
+        </DkPageHeader>
 
         <p v-if="error" class="dk-panel dk-panel__empty">{{ error }}</p>
         <p v-else-if="!overview" class="dk-panel dk-panel__empty">{{ $t("loading") }}</p>
@@ -325,6 +325,7 @@
  * first: severity, known exploitation (CISA KEV), the likelihood of it
  * (FIRST EPSS) and whether a running container uses the image.
  */
+import DkPageHeader from "../components/ui/DkPageHeader.vue";
 import { computed, getCurrentInstance, onBeforeUnmount, reactive, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { useI18n } from "vue-i18n";
@@ -726,22 +727,6 @@ onBeforeUnmount(() => clearTimeout(pkgTimer));
 </script>
 
 <style scoped lang="scss">
-.security-page__head {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--dk-space-3) var(--dk-space-4);
-    margin-bottom: var(--dk-space-4);
-}
-
-.security-page__title {
-    margin: 0;
-    font-size: var(--dk-font-size-xl, 1.5rem);
-}
-
-.security-page__spacer {
-    flex: 1 1 auto;
-}
 
 .security-page__feeds {
     color: var(--dk-color-text-muted);

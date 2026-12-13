@@ -1,10 +1,9 @@
 <template>
     <div class="networks-page">
-        <header class="networks-page__head">
-            <h1 class="dk-page-title networks-page__title">{{ $t("networks") }}</h1>
-            <HostPicker />
-            <StorageSwitch v-if="$root?.isMobile" />
-        </header>
+        <DkPageHeader :title="$t('networks')">
+            <template #meta><HostPicker /></template>
+            <template v-if="$root?.isMobile" #actions><StorageSwitch /></template>
+        </DkPageHeader>
 
         <FilterTiles v-model="filter" :tiles="tiles" :ariaLabel="$t('filterNetworks')" />
 
@@ -132,6 +131,7 @@
  * The networks of a host: driver, subnet, whether running containers use
  * them and which; creating, removing and pruning networks.
  */
+import DkPageHeader from "../components/ui/DkPageHeader.vue";
 import { computed, getCurrentInstance, onBeforeUnmount, reactive, ref, watch } from "vue";
 import { useRoute } from "vue-router";
 import { useI18n } from "vue-i18n";
@@ -339,19 +339,6 @@ function prune() {
 </script>
 
 <style scoped lang="scss">
-
-.networks-page__head {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--dk-space-3) var(--dk-space-4);
-    margin-bottom: var(--dk-space-4);
-}
-
-.networks-page__title {
-    margin: 0;
-    font-size: var(--dk-font-size-xl, 1.5rem);
-}
 
 .networks-toolbar {
     flex-wrap: wrap;

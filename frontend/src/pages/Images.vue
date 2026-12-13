@@ -1,9 +1,8 @@
 <template>
     <div class="images-page">
-        <header class="images-page__head">
-            <h1 class="dk-page-title images-page__title">{{ $t("images") }}</h1>
-            <HostPicker />
-        </header>
+        <DkPageHeader :title="$t('images')">
+            <template #meta><HostPicker /></template>
+        </DkPageHeader>
 
         <!-- Figures that are also the filters -->
         <FilterTiles v-model="filter" :tiles="tiles" :ariaLabel="$t('filterImages')" />
@@ -293,6 +292,7 @@
  * newer one is out. Versions of one repository are grouped. Each row has
  * the same actions: Update when there is one, the rest in its ⋯ menu.
  */
+import DkPageHeader from "../components/ui/DkPageHeader.vue";
 import { handleBlocked } from "../components/enforcement/enforcement";
 import { computed, getCurrentInstance, onBeforeUnmount, ref, watch } from "vue";
 import { useRoute } from "vue-router";
@@ -838,19 +838,6 @@ function prune() {
 </script>
 
 <style scoped lang="scss">
-
-.images-page__head {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--dk-space-3) var(--dk-space-4);
-    margin-bottom: var(--dk-space-4);
-}
-
-.images-page__title {
-    margin: 0;
-    font-size: var(--dk-font-size-xl, 1.5rem);
-}
 
 .images-toolbar {
     flex-wrap: wrap;

@@ -1,10 +1,9 @@
 <template>
     <div class="volumes-page">
-        <header class="volumes-page__head">
-            <h1 class="dk-page-title volumes-page__title">{{ $t("volumes") }}</h1>
-            <HostPicker />
-            <StorageSwitch v-if="$root?.isMobile" />
-        </header>
+        <DkPageHeader :title="$t('volumes')">
+            <template #meta><HostPicker /></template>
+            <template v-if="$root?.isMobile" #actions><StorageSwitch /></template>
+        </DkPageHeader>
 
         <FilterTiles v-model="filter" :tiles="tiles" :ariaLabel="$t('filterVolumes')" />
 
@@ -195,6 +194,7 @@
  * that mount them, their backups; creating, backing up and deleting
  * volumes. Below, the host folders containers mount.
  */
+import DkPageHeader from "../components/ui/DkPageHeader.vue";
 import { computed, getCurrentInstance, onBeforeUnmount, ref, watch } from "vue";
 import { useRoute } from "vue-router";
 import { useI18n } from "vue-i18n";
@@ -556,19 +556,6 @@ function backup(volume: VolumeInfo) {
 </script>
 
 <style scoped lang="scss">
-
-.volumes-page__head {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--dk-space-3) var(--dk-space-4);
-    margin-bottom: var(--dk-space-4);
-}
-
-.volumes-page__title {
-    margin: 0;
-    font-size: var(--dk-font-size-xl, 1.5rem);
-}
 
 .volumes-toolbar {
     flex-wrap: wrap;
