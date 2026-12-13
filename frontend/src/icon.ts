@@ -83,7 +83,7 @@ import {
     faSort, faSortUp, faSortDown, faBroom, faCubes,
     faCodeBranch, faFileImport, faKey, faLinkSlash, faShapes,
     faFolderPlus, faFileCirclePlus, faFloppyDisk, faICursor,
-    faSun, faMoon, faCircleHalfStroke, faLock, faUser, faShieldHalved, faBolt,
+    faSun, faMoon, faCircleHalfStroke, faLock, faUser, faUsers, faShieldHalved, faBolt,
 } from "@fortawesome/free-solid-svg-icons";
 
 library.add(
@@ -94,6 +94,7 @@ library.add(
     faCircleHalfStroke,
     faLock,
     faUser,
+    faUsers,
     faShapes,
     faCodeBranch,
     faFileImport,
