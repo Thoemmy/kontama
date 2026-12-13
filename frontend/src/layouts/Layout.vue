@@ -278,7 +278,7 @@ $rail-width: 64px;
 
     &.active {
         background-color: var(--dk-color-rail-active);
-        color: var(--dk-color-accent);
+        color: var(--dk-color-rail-icon-active);
     }
 }
 
@@ -301,7 +301,7 @@ $rail-width: 64px;
 
     &:hover,
     &[aria-expanded="true"] {
-        border-color: var(--dk-color-accent);
+        border-color: var(--dk-color-action);
     }
 }
 
@@ -372,7 +372,7 @@ main {
         text-decoration: none;
 
         &.router-link-exact-active, &.active {
-            color: var(--dk-color-accent);
+            color: var(--dk-color-action);
             font-weight: bold;
         }
 

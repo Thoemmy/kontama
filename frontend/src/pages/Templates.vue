@@ -246,7 +246,7 @@ function switchCatalog() {
     padding: 0;
     border: 0;
     background: none;
-    color: var(--dk-color-accent-text);
+    color: var(--dk-color-action-text);
 
     &:hover {
         text-decoration: underline;
@@ -311,12 +311,12 @@ function switchCatalog() {
     text-align: left;
 
     &:hover {
-        border-color: var(--dk-color-accent);
+        border-color: var(--dk-color-action);
         background: var(--dk-color-hover);
     }
 
     &:focus-visible {
-        outline: 2px solid var(--dk-color-accent);
+        outline: 2px solid var(--dk-color-action);
         outline-offset: 2px;
     }
 }

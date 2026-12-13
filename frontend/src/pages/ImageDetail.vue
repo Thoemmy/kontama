@@ -1069,7 +1069,7 @@ async function copy(text: string) {
 }
 
 .image-page__link {
-    color: var(--dk-color-accent-text);
+    color: var(--dk-color-action-text);
     text-decoration: none;
 
     &:hover {
@@ -1081,7 +1081,7 @@ async function copy(text: string) {
     padding: 0;
     border: 0;
     background: none;
-    color: var(--dk-color-accent-text);
+    color: var(--dk-color-action-text);
     font-size: var(--dk-font-size-sm);
 }
 
@@ -1188,8 +1188,8 @@ async function copy(text: string) {
     }
 
     &--new {
-        background: color-mix(in srgb, var(--dk-color-accent) 16%, transparent);
-        color: var(--dk-color-accent-text);
+        background: color-mix(in srgb, var(--dk-color-action) 16%, transparent);
+        color: var(--dk-color-action-text);
     }
 
     &--this {
@@ -1256,7 +1256,7 @@ async function copy(text: string) {
 }
 
 .image-big__new {
-    text-decoration: underline 2px var(--dk-color-accent);
+    text-decoration: underline 2px var(--dk-color-action);
     text-underline-offset: 5px;
 }
 
@@ -1627,8 +1627,8 @@ async function copy(text: string) {
 
     &--highlight {
         outline: none;
-        background: color-mix(in srgb, var(--dk-color-accent) 10%, transparent);
-        box-shadow: inset 3px 0 0 var(--dk-color-accent);
+        background: color-mix(in srgb, var(--dk-color-action) 10%, transparent);
+        box-shadow: inset 3px 0 0 var(--dk-color-action);
     }
 
     @media (max-width: 575.98px) {
@@ -1691,7 +1691,7 @@ async function copy(text: string) {
     font-size: var(--dk-font-size-xs);
 
     &:hover {
-        border-color: var(--dk-color-accent);
+        border-color: var(--dk-color-action);
     }
 }
 

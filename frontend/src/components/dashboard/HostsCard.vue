@@ -279,7 +279,7 @@ function removeAgent() {
     padding: 0;
     border: 0;
     background: transparent;
-    color: var(--dk-color-accent-text);
+    color: var(--dk-color-action-text);
     font-size: var(--dk-font-size-xs);
 
     &:hover {

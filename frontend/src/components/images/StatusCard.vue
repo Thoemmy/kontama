@@ -98,7 +98,7 @@ defineProps<{
     padding: 0;
     border: 0;
     background: none;
-    color: var(--dk-color-accent-text);
+    color: var(--dk-color-action-text);
     font: inherit;
     text-decoration: none;
     cursor: pointer;

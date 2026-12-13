@@ -74,7 +74,7 @@ const detail = computed(() => props.info ? updateDetail(props.info, t).join("\n"
 
     &--newer,
     &--update {
-        color: var(--dk-color-accent-text);
+        color: var(--dk-color-action-text);
         font-weight: 600;
     }
 

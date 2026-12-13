@@ -185,8 +185,8 @@ function add() {
     font-size: var(--dk-font-size-xs);
 
     &--shown {
-        border-color: var(--dk-color-accent);
-        color: var(--dk-color-accent-text);
+        border-color: var(--dk-color-action);
+        color: var(--dk-color-action-text);
     }
 }
 

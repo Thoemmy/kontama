@@ -39,7 +39,8 @@
     --dk-color-rail-icon: #8796ad;
     --dk-color-rail-icon-strong: #eef4fc;
     --dk-color-rail-hover: #162a45;
-    --dk-color-rail-active: rgba(242, 107, 91, 0.16);
+    --dk-color-rail-active: rgba(110, 168, 247, 0.16);
+    --dk-color-rail-icon-active: #8ab9fa;
 
     // ---------------------------------------------------------------
     // Colour: borders
@@ -62,25 +63,29 @@
     --dk-color-text-subtle: #5d6b82;                      // secondary metadata
     --dk-color-text-faint: #aab6c7;                       // inactive nav items, icons
     --dk-color-icon-action: #8796ad;                      // small icon buttons (remove agent)
-    --dk-color-text-on-accent: #2d0a06;                   // text on accent backgrounds (the coral is light enough in both themes)
+    --dk-color-text-on-warning: #2d0a06;                  // text on yellow and light alert backgrounds, both themes
     --dk-color-text-code: #0e1928;                        // inline <code>
 
     // ---------------------------------------------------------------
     // Colour: brand, feedback & status
     // ---------------------------------------------------------------
-    --dk-color-accent: #f26b5b;                         // coral, a container's red
-    --dk-color-accent-rgb: 242, 107, 91;
-    --dk-color-accent-highlight: #ff8f80;
-    --dk-color-accent-text: #b4382a;                    // accent as text or icon on light surfaces (links, info icons)
-    --dk-gradient-accent: linear-gradient(135deg, #f26b5b 0%, #f26b5b 75%, #ff8f80);
-    --dk-gradient-accent-active: linear-gradient(135deg, #f26b5b 0%, #f26b5b 50%, #ff8f80);
+    // Brand: coral, a container's red. Only for the logo (an image), never for controls.
+    --dk-color-brand: #f26b5b;
+    // Actions: buttons, links, switches, selection and focus. One calm blue, so
+    // a primary action never reads as a warning next to the danger crimson.
+    --dk-color-action: #1f5fad;                         // 6.4:1 with white text
+    --dk-color-action-rgb: 31, 95, 173;
+    --dk-color-action-hover: #194e8f;
+    --dk-color-action-text: #1f5fad;                    // action as text or icon (links, info icons): 5.7:1 on the page
+    --dk-color-text-on-action: #fff;
+    --dk-color-focus: rgba(31, 95, 173, 0.45);          // focus ring
 
-    // Gauges and progress bars: sea blue, so coral stays for actions and doesn't read as a warning
+    // Gauges and progress bars
     --dk-color-meter: #3a6db0;
 
     --dk-color-success: #4caf50;
-    --dk-color-warning: #eab308;                        // yellow, apart from the coral accent
-    --dk-color-danger: #c8102e;                         // crimson, cooler than the coral accent
+    --dk-color-warning: #eab308;
+    --dk-color-danger: #c8102e;
     --dk-color-maintenance: #1747f5;
     --dk-color-connection-lost: crimson;
 
@@ -102,7 +107,7 @@
     --dk-color-code-bg: #f5f8fb;
     --dk-color-code-bg-raised: #edf2f7;                 // code editor inside settings pages
     --dk-color-code-text: #25324a;
-    --dk-color-code-selection: rgba(242, 107, 91, 0.2);
+    --dk-color-code-selection: rgba(31, 95, 173, 0.18);
 
     // Editor syntax colours, used by editorTheme.ts
     --dk-code-fg: #24292f;
@@ -246,7 +251,12 @@
     --dk-color-text-faint: #44546d;
     --dk-color-icon-action: rgba(255, 255, 255, 0.3);
     --dk-color-text-code: #b3bfd0;
-    --dk-color-accent-text: #ff8a7c;
+    --dk-color-action: #6ea8f7;                         // 7.8:1 with the dark text
+    --dk-color-action-rgb: 110, 168, 247;
+    --dk-color-action-hover: #8ab9fa;
+    --dk-color-action-text: #6ea8f7;
+    --dk-color-text-on-action: #08101c;
+    --dk-color-focus: rgba(110, 168, 247, 0.5);
     --dk-color-meter: #5b8fd6;
     --dk-color-danger: #f7506d;
 
@@ -264,7 +274,7 @@
     --dk-color-code-bg: #0a1322;
     --dk-color-code-bg-raised: #1a2a42;
     --dk-color-code-text: #b3bfd0;
-    --dk-color-code-selection: rgba(242, 107, 91, 0.24);
+    --dk-color-code-selection: rgba(110, 168, 247, 0.24);
 
     // Dracula
     --dk-code-fg: #f8f8f2;

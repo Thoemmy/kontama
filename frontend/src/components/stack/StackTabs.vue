@@ -90,12 +90,12 @@ function onKeydown(event: KeyboardEvent) {
     }
 
     &.active {
-        border-bottom-color: var(--dk-color-accent);
+        border-bottom-color: var(--dk-color-action);
         color: var(--dk-color-text-strong);
     }
 
     &:focus-visible {
-        outline: 2px solid var(--dk-color-accent);
+        outline: 2px solid var(--dk-color-action);
         outline-offset: -2px;
         border-radius: var(--dk-radius-xs) var(--dk-radius-xs) 0 0;
     }

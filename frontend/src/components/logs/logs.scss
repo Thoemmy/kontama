@@ -105,13 +105,13 @@
     }
 
     &[aria-pressed="true"] {
-        border-color: var(--dk-color-accent);
-        background: rgba(var(--dk-color-accent-rgb), 0.14);
+        border-color: var(--dk-color-action);
+        background: rgba(var(--dk-color-action-rgb), 0.14);
         color: var(--dk-color-text-strong);
     }
 
     &:focus-visible {
-        outline: 2px solid var(--dk-color-accent);
+        outline: 2px solid var(--dk-color-action);
         outline-offset: 2px;
     }
 
@@ -341,7 +341,7 @@
     width: 20px;
     height: 20px;
     border-radius: 50%;
-    background: rgba(var(--dk-color-accent-rgb), 0.18);
+    background: rgba(var(--dk-color-action-rgb), 0.18);
     color: var(--dk-color-text-strong);
     font-size: 0.65rem;
     font-weight: 600;

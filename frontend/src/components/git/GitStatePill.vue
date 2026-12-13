@@ -49,8 +49,8 @@ const label = computed(() => t(`gitState_${state.value}`));
 
 .git-pill--behind,
 .git-pill--both {
-    background: color-mix(in srgb, var(--dk-color-accent) 18%, transparent);
-    color: var(--dk-color-accent-text);
+    background: color-mix(in srgb, var(--dk-color-action) 18%, transparent);
+    color: var(--dk-color-action-text);
 }
 
 .git-pill--drift {

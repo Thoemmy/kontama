@@ -89,7 +89,7 @@ const ICONS: Record<AttentionItem["kind"], string> = {
     }
 
     &--updates {
-        @include tone(var(--dk-color-accent-text));
+        @include tone(var(--dk-color-action-text));
     }
 
     &--offline {

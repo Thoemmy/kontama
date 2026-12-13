@@ -378,7 +378,7 @@ function deleteVolume() {
 }
 
 a.volume-page__badge--stack:hover {
-    color: var(--dk-color-accent-text);
+    color: var(--dk-color-action-text);
     text-decoration: underline;
 }
 
@@ -404,7 +404,7 @@ a.volume-page__badge--stack:hover {
 }
 
 .volume-page__link {
-    color: var(--dk-color-accent-text);
+    color: var(--dk-color-action-text);
     text-decoration: none;
 
     &:hover {

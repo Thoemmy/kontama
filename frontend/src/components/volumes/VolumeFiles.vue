@@ -746,7 +746,7 @@ defineExpose({ dirty });
 
 .vf-row--selected {
     background: var(--dk-color-selected);
-    box-shadow: inset 2px 0 0 var(--dk-color-accent);
+    box-shadow: inset 2px 0 0 var(--dk-color-action);
 
     .vf-row__actions {
         opacity: 1;
@@ -754,7 +754,7 @@ defineExpose({ dirty });
 }
 
 .vf-row--open .vf-row__name {
-    color: var(--dk-color-accent-text);
+    color: var(--dk-color-action-text);
 }
 
 .vf-row__toggle {
@@ -785,7 +785,7 @@ defineExpose({ dirty });
     text-align: left;
 
     &:focus-visible {
-        outline: 2px solid var(--dk-color-accent);
+        outline: 2px solid var(--dk-color-action);
         outline-offset: -2px;
     }
 }

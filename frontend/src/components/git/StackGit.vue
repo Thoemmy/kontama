@@ -367,7 +367,7 @@ function unlink() {
     border: 0;
     border-radius: var(--dk-radius-sm);
     background: none;
-    color: var(--dk-color-accent-text);
+    color: var(--dk-color-action-text);
     font-size: var(--dk-font-size-xs);
     font-weight: 500;
 

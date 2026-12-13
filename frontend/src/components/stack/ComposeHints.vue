@@ -154,7 +154,7 @@ const state = useHintState();
 }
 
 .compose-hints--open .compose-hints__tab.active {
-    border-bottom-color: var(--dk-color-accent);
+    border-bottom-color: var(--dk-color-action);
 }
 
 .compose-hints__count {

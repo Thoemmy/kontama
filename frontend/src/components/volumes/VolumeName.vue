@@ -50,7 +50,7 @@ a.volume-name__name--link {
     text-decoration: none;
 
     &:hover {
-        color: var(--dk-color-accent-text);
+        color: var(--dk-color-action-text);
         text-decoration: underline;
     }
 }
@@ -67,7 +67,7 @@ a.volume-name__name--link {
 }
 
 a.volume-badge--stack:hover {
-    color: var(--dk-color-accent-text);
+    color: var(--dk-color-action-text);
     text-decoration: underline;
 }
 </style>

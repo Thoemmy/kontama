@@ -183,17 +183,17 @@ const urls = computed(() => {
     gap: 0.4em;
     padding: 0.1em 0.6em;
     border-radius: var(--dk-radius-xs);
-    background-color: color-mix(in srgb, var(--dk-color-accent) 14%, transparent);
+    background-color: color-mix(in srgb, var(--dk-color-action) 14%, transparent);
     color: var(--dk-color-text-strong);
     text-decoration: none;
 
     svg {
-        color: var(--dk-color-accent);
+        color: var(--dk-color-action);
         font-size: 0.8em;
     }
 
     &:hover {
-        background-color: color-mix(in srgb, var(--dk-color-accent) 24%, transparent);
+        background-color: color-mix(in srgb, var(--dk-color-action) 24%, transparent);
     }
 }
 

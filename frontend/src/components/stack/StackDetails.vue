@@ -162,7 +162,7 @@ const items = computed(() => {
 }
 
 .stack-images__ref {
-    color: var(--dk-color-accent-text);
+    color: var(--dk-color-action-text);
     font-family: var(--dk-font-mono);
     text-decoration: none;
     overflow-wrap: anywhere;

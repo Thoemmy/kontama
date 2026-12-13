@@ -291,7 +291,7 @@ const tiles = computed<FilterTile[]>(() => {
             label: t("withoutBackup"),
             count: without,
             sub: t("withoutBackupSub"),
-            tone: without > 0 ? "accent" : "" },
+            tone: without > 0 ? "attention" : "" },
     ];
 });
 
@@ -573,7 +573,7 @@ onMounted(load);
 }
 
 .backups-space__bar-backups {
-    background: var(--dk-color-accent);
+    background: var(--dk-color-action);
 }
 
 .backups-toolbar {

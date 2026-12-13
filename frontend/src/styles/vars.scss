@@ -2,7 +2,7 @@
 // Bootstrap needs real values (not CSS variables) to build its colour maps,
 // so these stay as SCSS variables. Everything else lives in tokens.scss as
 // `--dk-*` custom properties: use those in components.
-$primary: #f26b5b;
+$primary: #1f5fad;
 $danger: #c8102e;
 $warning: #eab308;
 $link-color: #111;

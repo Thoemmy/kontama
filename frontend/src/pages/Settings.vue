@@ -225,7 +225,7 @@ export default {
         font-weight: 500;
 
         .settings__icon {
-            color: var(--dk-color-accent);
+            color: var(--dk-color-action);
         }
     }
 }

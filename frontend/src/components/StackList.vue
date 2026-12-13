@@ -288,7 +288,7 @@ export default {
     transition: border-color var(--dk-duration-fast);
 
     &:focus-within {
-        border-color: var(--dk-color-accent);
+        border-color: var(--dk-color-action);
     }
 
     .page-mode & {
@@ -369,7 +369,7 @@ export default {
 
     &.active {
         background: var(--dk-color-selected);
-        border-color: var(--dk-color-accent);
+        border-color: var(--dk-color-action);
         color: var(--dk-color-text-strong);
     }
 }

@@ -39,8 +39,8 @@
     font-size: var(--dk-font-size-xs);
 
     &.active {
-        border-color: var(--dk-color-accent);
-        background: color-mix(in srgb, var(--dk-color-accent) 15%, transparent);
+        border-color: var(--dk-color-action);
+        background: color-mix(in srgb, var(--dk-color-action) 15%, transparent);
         color: var(--dk-color-text-strong);
     }
 }
@@ -138,7 +138,7 @@
     border: 0;
     border-top: 1px solid var(--dk-color-border);
     background: transparent;
-    color: var(--dk-color-accent-text);
+    color: var(--dk-color-action-text);
     font-size: var(--dk-font-size-sm);
 }
 
@@ -162,8 +162,8 @@
     font-size: var(--dk-font-size-xs);
 
     &.active {
-        border-color: var(--dk-color-accent);
-        background: color-mix(in srgb, var(--dk-color-accent) 15%, transparent);
+        border-color: var(--dk-color-action);
+        background: color-mix(in srgb, var(--dk-color-action) 15%, transparent);
         color: var(--dk-color-text-strong);
     }
 }
@@ -188,7 +188,7 @@
     }
 
     &--lang {
-        background: color-mix(in srgb, var(--dk-color-accent) 15%, transparent);
+        background: color-mix(in srgb, var(--dk-color-action) 15%, transparent);
         color: var(--dk-color-text-strong);
     }
 }
@@ -204,7 +204,7 @@
     text-decoration: underline dotted;
 
     &:hover {
-        color: var(--dk-color-accent);
+        color: var(--dk-color-action);
     }
 }
 

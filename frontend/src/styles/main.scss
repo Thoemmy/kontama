@@ -94,8 +94,8 @@ textarea.form-control {
     --bs-dropdown-divider-bg: var(--dk-color-border);
     --bs-dropdown-link-hover-color: var(--dk-color-text);
     --bs-dropdown-link-hover-bg: var(--dk-color-surface-sunken);
-    --bs-dropdown-link-active-color: var(--dk-color-text-on-accent);
-    --bs-dropdown-link-active-bg: var(--dk-color-accent-highlight);
+    --bs-dropdown-link-active-color: var(--dk-color-text-on-action);
+    --bs-dropdown-link-active-bg: var(--dk-color-action-hover);
 }
 
 // optgroup
@@ -194,13 +194,20 @@ optgroup {
 }
 
 .btn-primary {
-    color: var(--dk-color-text-on-accent);
-    background: var(--dk-gradient-accent);
+    color: var(--dk-color-text-on-action);
+    background: var(--dk-color-action);
+    border-color: var(--dk-color-action);
 
     &:hover, &:active, &:focus, &.active {
-        color: var(--dk-color-text-on-accent);
-        background: var(--dk-gradient-accent-active);
-        border-color: var(--dk-color-accent-highlight);
+        color: var(--dk-color-text-on-action);
+        background: var(--dk-color-action-hover);
+        border-color: var(--dk-color-action-hover);
+    }
+
+    &:disabled, &.disabled {
+        color: var(--dk-color-text-on-action);
+        background: var(--dk-color-action);
+        border-color: var(--dk-color-action);
     }
 }
 
@@ -328,28 +335,27 @@ optgroup {
 }
 
 /*
- * Accent surfaces. The accent is a light blue in both themes, so text on it
- * is dark (--dk-color-text-on-accent) in both.
+ * Action surfaces: the action blue with --dk-color-text-on-action on it
  */
 .nav-pills .nav-link.active, .nav-pills .show > .nav-link {
-    color: var(--dk-color-text-on-accent);
-    background: var(--dk-gradient-accent);
+    color: var(--dk-color-text-on-action);
+    background: var(--dk-color-action);
 
     &:hover {
-        background: var(--dk-gradient-accent-active);
+        background: var(--dk-color-action-hover);
     }
 }
 
 .bg-primary {
-    color: var(--dk-color-text-on-accent);
-    background: var(--dk-gradient-accent);
+    color: var(--dk-color-text-on-action);
+    background: var(--dk-color-action);
 }
 
 .btn-warning {
-    color: var(--dk-color-text-on-accent);
+    color: var(--dk-color-text-on-warning);
 
     &:hover, &:active, &:focus, &.active {
-        color: var(--dk-color-text-on-accent);
+        color: var(--dk-color-text-on-warning);
     }
 }
 
@@ -369,7 +375,7 @@ optgroup {
     }
 
     .form-check-input:checked {
-        border-color: var(--dk-color-accent); // Re-apply bootstrap border
+        border-color: var(--dk-color-action); // Re-apply bootstrap border
     }
 
     .form-switch .form-check-input {
@@ -410,7 +416,7 @@ optgroup {
         &.bg-danger,
         &.bg-maintenance,
         &.bg-light {
-            color: var(--dk-color-text-on-accent);
+            color: var(--dk-color-text-on-warning);
         }
     }
 }
@@ -481,7 +487,7 @@ optgroup {
 }
 
 .spinner {
-    color: var(--dk-color-accent);
+    color: var(--dk-color-action);
 }
 
 h5.settings-subheading::after {
@@ -689,5 +695,5 @@ body.mobile .Vue-Toastification__container.bottom-right {
 input[type="checkbox"],
 input[type="radio"],
 input[type="range"] {
-    accent-color: var(--dk-color-accent);
+    accent-color: var(--dk-color-action);
 }
