@@ -30,7 +30,7 @@
                     @click="statusFilter = item.value"
                 >
                     <DkStatus v-if="item.status !== undefined" :status="item.status" decorative />
-                    {{ item.label }} <span class="status-chip__count">{{ item.count }}</span>
+                    <span class="status-chip__label">{{ item.label }}</span> <span class="status-chip__count">{{ item.count }}</span>
                 </button>
             </div>
         </div>
@@ -371,6 +371,15 @@ export default {
         background: var(--dk-color-selected);
         border-color: var(--dk-color-action);
         color: var(--dk-color-text-strong);
+    }
+}
+
+// Status words are lowercase so they read well inside sentences
+.status-chip__label {
+    display: inline-block;
+
+    &::first-letter {
+        text-transform: uppercase;
     }
 }
 
