@@ -1760,5 +1760,11 @@
     "selectAllUnusedNetworks": "Select all unused networks",
     "removeNetworkInUse": "Only networks no container uses can be removed",
     "removeSelectedNetworksTitle": "Remove selected networks?",
-    "networkScope": "Scope"
+    "networkScope": "Scope",
+    "selectAllStacks": "Select all stacks",
+    "stackNotManaged": "Kontama doesn't manage this stack",
+    "bulkUpdateTitle": "Update {0} stacks?",
+    "bulkUpdateMsg": "Pulls new images and recreates the containers of these stacks, one after another.",
+    "bulkWorking": "{0} ({1} of {2})…",
+    "bulkDone": "Done for {0} of {1} stacks"
 }

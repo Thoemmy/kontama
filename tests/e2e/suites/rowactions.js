@@ -18,7 +18,7 @@ const TMP = S + "/dk-stacks/rowtest";
   await p.waitForSelector(".stacks-table tbody tr");
   await p.waitForFunction(() => [ ...document.querySelectorAll(".stacks-table__name") ].some(x => x.textContent.trim() === "rowtest"), null, { timeout: 30000 });
   const row = name => p.locator(".stacks-table tbody tr", { has: p.locator(".stacks-table__name", { hasText: new RegExp(`^${name}$`) }) });
-  const statusOf = async name => (await row(name).locator("td").first().innerText()).trim();
+  const statusOf = async name => (await row(name).locator("td:not(.dk-table__check)").first().innerText()).trim();
 
   // Buttons by state
   check("running stack: restart + stop", await row("jellyfin").locator("button[aria-label='Restart jellyfin']").count() === 1 && await row("jellyfin").locator("button[aria-label='Stop jellyfin']").count() === 1);
@@ -67,8 +67,24 @@ const TMP = S + "/dk-stacks/rowtest";
   check("row gone", await row("rowtest").count() === 0);
 
   // A click on the action cell doesn't open the stack; elsewhere on the row it does
-  await row("demo").locator(".stacks-table__actions").click({ position: { x: 2, y: 2 } }); await p.waitForTimeout(400);
+  await row("demo").locator(".dk-table__actions").click({ position: { x: 2, y: 2 } }); await p.waitForTimeout(400);
   check("action cell doesn't navigate", p.url().endsWith("/stacks"));
+
+  // Several at once: tick, the bulk bar acts on each one
+  check("unmanaged stacks can't be ticked", await p.locator(".stacks-table__row--dim .dk-table__check input:not([disabled])").count() === 0);
+  const demoUps = () => fs.readFileSync(CALLS, "utf-8").split("\n").filter(l => l.startsWith("demo compose up")).length;
+  const upsBefore = demoUps();
+  await row("demo").locator(".dk-table__check input").check(); await p.waitForTimeout(200);
+  check("ticking doesn't navigate", p.url().endsWith("/stacks"));
+  check("bulk bar", (await p.innerText(".dk-table__bulk")).includes("1 selected"));
+  await p.click(".dk-table__bulk button:has-text('Update')");
+  await p.waitForSelector(".modal-content:visible");
+  check("bulk update asks first", (await p.innerText(".modal-content:visible")).includes("demo"));
+  await p.uncheck("#stacks-bulk-backup");
+  await p.click(".modal-content:visible .modal-footer button:has-text('Update')");
+  await p.waitForSelector(".Vue-Toastification__toast--success:has-text('Done for 1 of 1')", { timeout: 20000 }).catch(() => {});
+  check("bulk update recreated demo", demoUps() === upsBefore + 1, [ upsBefore, demoUps() ]);
+  check("selection cleared after", await p.$(".dk-table__bulk") === null);
 
   // Scan stacks folder sits in the page's ⋯ menu, not in the global top bar
   check("no scan button in top bar", await p.locator(".topbar button", { hasText: "Scan stacks folder" }).count() === 0);

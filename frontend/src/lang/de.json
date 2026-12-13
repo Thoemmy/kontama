@@ -1760,5 +1760,11 @@
     "selectAllUnusedNetworks": "Alle ungenutzten Networks auswählen",
     "removeNetworkInUse": "Nur Networks, die kein Container nutzt, lassen sich entfernen",
     "removeSelectedNetworksTitle": "Ausgewählte Networks entfernen?",
-    "networkScope": "Bereich"
+    "networkScope": "Bereich",
+    "selectAllStacks": "Alle Stacks auswählen",
+    "stackNotManaged": "Kontama verwaltet diesen Stack nicht",
+    "bulkUpdateTitle": "{0} Stacks aktualisieren?",
+    "bulkUpdateMsg": "Lädt neue Images und erstellt die Container dieser Stacks neu, einen nach dem anderen.",
+    "bulkWorking": "{0} ({1} von {2})…",
+    "bulkDone": "Fertig für {0} von {1} Stacks"
 }
