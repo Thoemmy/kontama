@@ -56,9 +56,9 @@ export default defineComponent({
     },
 
     mounted() {
-        // Default Dark
+        // Default: follow the operating system
         if (! this.userTheme) {
-            this.userTheme = "dark";
+            this.userTheme = "auto";
         }
 
         document.body.classList.add(this.theme);

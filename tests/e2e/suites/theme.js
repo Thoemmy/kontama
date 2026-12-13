@@ -54,6 +54,15 @@ const check = (n, ok, x = "") => { console.log(`${ok ? "PASS" : "FAIL"}  ${n}${x
     const envFg = await p.evaluate(() => getComputedStyle(document.querySelector(".cm-editor")).color);
     check("light: global .env editor text", envFg === "rgb(36, 41, 47)", envFg);
 
+    // Without a choice the theme follows the system
+    for (const scheme of [ "light", "dark" ]) {
+        const c = await b.newContext({ colorScheme: scheme }); const q = await c.newPage();
+        await q.goto("http://localhost:5001/"); await q.waitForSelector("#floatingInput");
+        const r = await q.evaluate(() => ({ stored: localStorage.theme, body: document.body.className }));
+        check(`default theme: auto, system ${scheme}`, r.stored === "auto" && r.body.includes(scheme), JSON.stringify(r));
+        await c.close();
+    }
+
     check("no page errors", errors.length === 0, errors.join("|"));
     console.log(fails ? `${fails} FAILED` : "ALL PASS");
     await b.close();
