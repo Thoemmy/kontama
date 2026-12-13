@@ -115,10 +115,6 @@ optgroup {
     }
 }
 
-.modal {
-    backdrop-filter: blur(3px);
-}
-
 .modal-content {
     border-radius: var(--dk-radius-lg);
     box-shadow: var(--dk-shadow-overlay);
@@ -132,6 +128,7 @@ optgroup {
 
 .shadow-box {
     box-shadow: var(--dk-shadow-card);
+    border: 1px solid var(--dk-color-border);
     padding: 10px;
     border-radius: var(--dk-radius-md);
 

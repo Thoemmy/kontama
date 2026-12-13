@@ -297,7 +297,7 @@ defineExpose({ close });
     position: fixed;
     inset: 0;
     background-color: #000;
-    opacity: 0.5;
+    opacity: 0.4;
 }
 
 // Long words without spaces (volume hashes, paths, URLs) wrap instead of running out of the dialog

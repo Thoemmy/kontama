@@ -6,8 +6,8 @@ $primary: #1f5fad;
 $danger: #c8102e;
 $warning: #eab308;
 $link-color: #111;
-// Buttons, inputs and the like: softly rounded, not pills (the concept's 8px)
-$border-radius: 8px;
-$border-radius-sm: 6px;
-$border-radius-lg: 10px;
+// Buttons, inputs and the like: lightly rounded (see the radius tokens)
+$border-radius: 6px;
+$border-radius-sm: 4px;
+$border-radius-lg: 8px;
 $dropdown-border-radius: 0.5rem;

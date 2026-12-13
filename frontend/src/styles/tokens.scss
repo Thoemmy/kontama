@@ -164,18 +164,19 @@
     // ---------------------------------------------------------------
     // Shadows
     // ---------------------------------------------------------------
-    --dk-shadow-card: 0 6px 24px rgba(14, 25, 40, 0.06);
+    --dk-shadow-card: none;                                    // cards are flat with a border; shadows only for overlays
     --dk-shadow-overlay: 0 15px 60px rgba(14, 25, 40, 0.16);   // modals, popovers
     --dk-shadow-nav: 0 15px 47px 0 rgba(14, 25, 40, 0.05), 0 5px 14px 0 rgba(14, 25, 40, 0.05);
 
     // ---------------------------------------------------------------
     // Shape & spacing (theme-independent)
     // ---------------------------------------------------------------
-    --dk-radius-xs: 6px;
-    --dk-radius-sm: 8px;
-    --dk-radius-md: 10px;
-    --dk-radius-lg: 16px;
-    --dk-radius-xl: 19px;
+    // Small, calm radii: 4 controls inside rows, 6 buttons and inputs, 8 cards, 12 dialogs
+    --dk-radius-xs: 4px;
+    --dk-radius-sm: 6px;
+    --dk-radius-md: 8px;
+    --dk-radius-lg: 12px;
+    --dk-radius-xl: 12px;
     --dk-radius-pill: 50rem;
 
     --dk-space-1: 4px;
