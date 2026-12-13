@@ -3,7 +3,7 @@
         <div class="login__card">
             <form @submit.prevent="submit">
                 <div class="login__brand">
-                    <img width="40" height="40" src="/icon.svg" alt="" aria-hidden="true">
+                    <KontamaLogo :size="40" class="login__logo" />
                     <h1 class="login__name">Kontama</h1>
                 </div>
                 <p class="login__host">{{ $t("signInTo", [ host ]) }}</p>
@@ -56,9 +56,13 @@
 </template>
 
 <script>
+import KontamaLogo from "./ui/KontamaLogo.vue";
 const SSO_ERRORS = [ "ssoNotConfigured", "ssoProviderError", "ssoDenied", "ssoExpired", "ssoFailed", "ssoAccountOff", "ssoDomainNotAllowed" ];
 
 export default {
+    components: {
+        KontamaLogo,
+    },
     data() {
         return {
             processing: false,
@@ -123,6 +127,10 @@ export default {
 </script>
 
 <style lang="scss" scoped>
+.login__logo {
+    color: var(--dk-color-text-strong);
+}
+
 .login {
     display: flex;
     justify-content: center;

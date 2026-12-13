@@ -1,7 +1,7 @@
 <template>
     <SettingsCard title="Kontama">
         <div class="about">
-            <img class="about__logo" src="/icon.svg" width="72" height="72" alt="">
+            <KontamaLogo class="about__logo" :size="72" />
             <div class="about__text">
                 <i18n-t keypath="basedOnDockge" tag="p" class="about__credit">
                     <a href="https://github.com/louislam/dockge" target="_blank" rel="noopener">Dockge</a>
@@ -23,11 +23,16 @@
 
 <script setup lang="ts">
 /** Settings → About: versions and where Kontama comes from */
+import KontamaLogo from "../ui/KontamaLogo.vue";
 import SettingsCard from "./SettingsCard.vue";
 import SettingsRow from "./SettingsRow.vue";
 </script>
 
 <style scoped lang="scss">
+.about__logo {
+    color: var(--dk-color-text-strong);
+}
+
 .about {
     display: flex;
     align-items: center;

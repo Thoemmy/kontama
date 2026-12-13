@@ -3,7 +3,7 @@
         <div class="form">
             <form @submit.prevent="submit">
                 <div>
-                    <img width="64" height="64" src="/icon.svg" alt="">
+                    <KontamaLogo :size="64" class="setup__logo" />
                     <div style="font-size: 28px; font-weight: bold; margin-top: 5px;">
                         Kontama
                     </div>
@@ -46,7 +46,11 @@
 </template>
 
 <script>
+import KontamaLogo from "../components/ui/KontamaLogo.vue";
 export default {
+    components: {
+        KontamaLogo,
+    },
     data() {
         return {
             processing: false,
@@ -100,6 +104,11 @@ export default {
 </script>
 
 <style lang="scss" scoped>
+.setup__logo {
+    margin: 0 auto;
+    color: var(--dk-color-text-strong);
+}
+
 .form-container {
     display: flex;
     align-items: center;
