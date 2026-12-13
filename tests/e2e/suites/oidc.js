@@ -21,8 +21,8 @@ const control = body => new Promise((resolve, reject) => {
   req.end(JSON.stringify(body));
 });
 /** GET without following redirects: status and Location */
-const head = url => new Promise((resolve, reject) => {
-  http.get(url, res => { res.resume(); resolve({ status: res.statusCode, location: res.headers.location ?? "" }); }).on("error", reject);
+const head = (url, headers = {}) => new Promise((resolve, reject) => {
+  http.get(url, { headers }, res => { res.resume(); resolve({ status: res.statusCode, location: res.headers.location ?? "", cookie: (res.headers["set-cookie"] ?? []).join("\n") }); }).on("error", reject);
 });
 
 (async () => {
@@ -163,6 +163,14 @@ const head = url => new Promise((resolve, reject) => {
   check("cancelled", /cancelled at the identity provider/.test(await a.locator("#sso-error").innerText().catch(() => "")));
   let h = await head(BASE + "/api/oidc/callback?code=abc&state=never-issued");
   check("unknown state refused", h.status === 302 && h.location === "/?sso_error=ssoExpired", h);
+
+  // ---- 3.3: open sign-ins are limited per client, not for everyone
+  const from = ip => ({ "x-forwarded-for": ip });
+  const opened = [];
+  for (let i = 0; i < 11; i++) opened.push((await head(BASE + "/api/oidc/login", from("198.51.100.7"))).location);
+  check("one client: ten open sign-ins, then refused", opened.slice(0, 10).every(l => l.startsWith(IDP)) && opened[10] === "/?sso_error=ssoFailed", opened.map(l => l.slice(0, 40)));
+  h = await head(BASE + "/api/oidc/login", from("198.51.100.8"));
+  check("other clients can still sign in", h.location.startsWith(IDP), h);
 
   // ---- Turned-off account
   await main("updateUser", alice.id, { active: false });

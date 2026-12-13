@@ -73,11 +73,17 @@ interface Discovery {
 
 interface Flow {
     verifier: string;
+    /** Client address, for the limit per client (review 3.3) */
+    ip: string;
     nonce: string;
     /** "Remember me" on the login page */
     remember: boolean;
     created: number;
 }
+
+/** Open sign-ins per client address, and in all */
+const FLOWS_PER_CLIENT = 10;
+const FLOWS_MAX = 10000;
 
 /** Sign-ins under way, by state */
 const flows = new Map<string, Flow>();
@@ -542,15 +548,22 @@ export class OidcRouter extends Router {
                 if (!ready(s)) {
                     return fail(res, "ssoNotConfigured");
                 }
-                const doc = await discover(s.issuer);
                 pruneFlows();
-                if (flows.size > 1000) {
+                const ip = await requestAddress(req);
+                let open = 0;
+                for (const flow of flows.values()) {
+                    open += flow.ip === ip ? 1 : 0;
+                }
+                if (open >= FLOWS_PER_CLIENT || flows.size >= FLOWS_MAX) {
+                    log.warn("oidc", `Too many open sign-ins (${open} from ${ip}, ${flows.size} in all)`);
                     return fail(res, "ssoFailed");
                 }
+                const doc = await discover(s.issuer);
                 const state = crypto.randomBytes(24).toString("base64url");
                 const nonce = crypto.randomBytes(24).toString("base64url");
                 const verifier = crypto.randomBytes(48).toString("base64url");
                 flows.set(state, { verifier,
+                    ip,
                     nonce,
                     remember: req.query.remember === "1",
                     created: Date.now() });

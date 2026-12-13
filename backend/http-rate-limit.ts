@@ -1,10 +1,12 @@
-import { rateLimit } from "express-rate-limit";
+import { ipKeyGenerator, rateLimit } from "express-rate-limit";
+import { requestAddress } from "./client-ip";
 
 /**
  * A per-address limit for HTTP routes that don't need a login of their own:
  * download and upload links (protected by a short-lived ticket) and the
- * single sign-on routes. Behind a reverse proxy all requests
- * come from the proxy's address, so the limits are generous.
+ * single sign-on routes. Counted per client address, read through trusted
+ * reverse proxies as configured (KONTAMA_TRUST_PROXY, see client-ip.ts);
+ * IPv6 addresses per /56 network.
  * @param limit Requests per minute
  * @returns The middleware
  */
@@ -15,8 +17,8 @@ function perMinute(limit: number) {
         standardHeaders: "draft-8",
         legacyHeaders: false,
         message: "Too many requests, please try again in a minute.",
-        // Kontama doesn't trust X-Forwarded-For (no "trust proxy"), so the
-        // header behind a reverse proxy is expected, not a misconfiguration
+        keyGenerator: async req => ipKeyGenerator(await requestAddress(req)),
+        // The address comes from client-ip.ts, not from Express's "trust proxy"
         validate: { xForwardedForHeader: false },
     });
 }

@@ -51,6 +51,8 @@ when the cookie doesn't match.
 
 ### 3.3 Unauthenticated SSO denial of service through the flow limit — Medium
 
+**Status: ✅ Fixed.** Open sign-ins are limited to 10 per client address (FLOWS_MAX 10000 in all), checked before the discovery fetch; the HTTP rate limits (SSO, transfer, session) count per client address through trusted proxies, IPv6 per /56. e2e: oidc.js.
+
 `/api/oidc/login` is public and adds a flow each time; at more than 1000
 open flows it refuses all new sign-ins (`oidc.ts:509`) for up to 10
 minutes. A single client can block single sign-on for everyone with 1000
