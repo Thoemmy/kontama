@@ -324,13 +324,16 @@ const columns = computed((): DkColumn<VolumeInfo>[] => [
         sortable: true },
     { key: "mountpoint",
         label: t("mountpoint"),
-        sortable: true },
+        sortable: true,
+        // Nearly always /var/lib/docker/volumes/<name>/_data: on in the columns menu
+        defaultHidden: true },
     { key: "created",
         label: t("created"),
         sortable: true,
         export: vol => vol.createdAt ?? "" },
     { key: "users",
         label: t("mountedIn"),
+        class: "volumes-table__users",
         export: vol => vol.users.map(user => `${user.project}/${user.container}:${user.destination}`).join(" ") },
     { key: "backups",
         label: t("backups"),
@@ -559,6 +562,8 @@ function clearFilters() {
 .volumes-toolbar__search {
     position: relative;
     flex: 0 1 280px;
+    // The buttons go to the right, with or without the hint
+    margin-right: auto;
 
     input {
         padding-left: 28px;
@@ -579,11 +584,11 @@ function clearFilters() {
 }
 
 .volumes-toolbar__hint {
-    margin-left: auto;
     color: var(--dk-color-text-muted);
     font-size: var(--dk-font-size-xs);
 
-    @media (max-width: 575.98px) {
+    // Room for the toolbar's buttons on one line
+    @media (max-width: 1599.98px) {
         display: none;
     }
 }
@@ -657,7 +662,7 @@ function clearFilters() {
 
 .volumes-table__mountpoint {
     display: block;
-    max-width: 240px;
+    max-width: 180px;
     overflow: hidden;
     color: var(--dk-color-text-muted);
     font-size: var(--dk-font-size-xs);
@@ -677,6 +682,11 @@ function clearFilters() {
     padding-left: var(--dk-space-4);
     overflow: auto;
     font-size: var(--dk-font-size-sm);
+}
+
+// Room for "stack / service" on one line; the backups link shouldn't squeeze it
+.volumes-page :deep(.volumes-table__users) {
+    min-width: 170px;
 }
 
 .volumes-table__backups {

@@ -21,8 +21,13 @@ const NC = VOLS + "/nextcloud_nextcloud-data";
   await p.waitForSelector(".volumes-table tbody tr"); await p.waitForTimeout(400);
 
   // List: new columns, sorting
-  const head = await p.innerText(".volumes-table thead");
-  check("mountpoint + created columns", head.includes("Mountpoint") && head.includes("Created"), head);
+  let head = await p.innerText(".volumes-table thead");
+  check("mountpoint off by default, created on", !head.includes("Mountpoint") && head.includes("Created"), head);
+  await p.click(".dk-table-tools__columns-menu .dropdown-toggle");
+  await p.click(".dk-table-tools__toggle[data-col=mountpoint]");
+  await p.keyboard.press("Escape");
+  head = await p.innerText(".volumes-table thead");
+  check("mountpoint from the columns menu", head.includes("Mountpoint"), head);
   const names = async () => p.$$eval(".volumes-page section:first-of-type .volumes-table tbody tr", r => r.map(x => x.dataset.volume));
   const first = await names();
   check("sorted by name", JSON.stringify(first) === JSON.stringify([ ...first ].sort((a, c) => a.localeCompare(c))), first);
