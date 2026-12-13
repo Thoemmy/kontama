@@ -99,8 +99,9 @@ const MIRROR = S + "/arcane/mirror";
 
   // Full width: dashboard grid fills the content area
   await p.goto("http://localhost:5001/"); await p.waitForSelector(".home__kpis", { timeout: 20000 }); await p.waitForTimeout(800);
-  const w = await p.evaluate(() => document.querySelector(".home").getBoundingClientRect().width);
-  check("dashboard uses the width", w > 1400, w);
+  // The page body minus its padding, whatever the sidebar takes
+  const [w, room] = await p.evaluate(() => { const body = document.querySelector(".page__body"); const pad = parseFloat(getComputedStyle(body).paddingLeft) + parseFloat(getComputedStyle(body).paddingRight); return [ document.querySelector(".home").getBoundingClientRect().width, body.getBoundingClientRect().width - pad ]; });
+  check("dashboard uses the width", w > 1200 && Math.abs(w - room) < 2, [ w, room ]);
 
   fs.rmSync(STACK, { recursive: true, force: true });
   fs.rmSync(MIRROR + "/broken.json", { force: true });
