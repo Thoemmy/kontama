@@ -261,6 +261,7 @@
                             <input id="package-search" v-model="pkgQuery" type="search" class="form-control form-control-sm" :placeholder="$t('sbomSearch')" :aria-label="$t('sbomSearch')">
                         </div>
                         <span class="security-muted security-toolbar__hint">{{ hostCount > 1 ? $t("sbomSearchHostsHint", [ hostCount ]) : $t("sbomSearchHint") }}</span>
+                        <DkTableTools v-if="!$root?.isMobile && pkgResults.length > 0" :table="pkgTable" class="security-toolbar__tools" />
                     </div>
                 </header>
                 <p v-if="!pkgQuery.trim()" class="dk-panel__empty">{{ $t("sbomSearchEmpty") }}</p>
@@ -271,34 +272,20 @@
                         {{ $t("sbomMatchCount", [ pkgResults.length, pkgImageCount ], pkgResults.length) }}<template v-if="pkgMore"> · {{ $t("sbomMore") }}</template>
                         <template v-if="pkgFailed.length > 0"> · {{ $t("sbomHostsFailed", [ pkgFailed.join(", ") ]) }}</template>
                     </p>
-                    <table class="security-pkgs">
-                        <thead>
-                            <tr>
-                                <th scope="col">{{ $t("scanPackage") }}</th>
-                                <th scope="col">{{ $t("sbomVersion") }}</th>
-                                <th scope="col" class="security-pkgs__optional">{{ $t("sbomType") }}</th>
-                                <th scope="col" class="security-pkgs__optional">{{ $t("sbomLicenses") }}</th>
-                                <th scope="col">{{ $t("images") }}</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <tr v-for="m in pkgResults" :key="`${m.endpoint} ${m.type} ${m.name} ${m.version}`" class="security-pkg">
-                                <td>
-                                    <span class="security-mono security-pkgs__name">{{ m.name }}</span>
-                                    <span v-if="m.purl" class="security-pkgs__purl">{{ m.purl }}</span>
-                                </td>
-                                <td class="security-mono">{{ m.version || "–" }}</td>
-                                <td class="security-pkgs__optional">{{ m.type }}</td>
-                                <td class="security-pkgs__optional security-muted">{{ m.licenses || "–" }}</td>
-                                <td>
-                                    <span class="security-pkgs__images">
-                                        <span v-if="hostCount > 1" class="security-pkgs__host">{{ hostName(m.endpoint) }}</span>
-                                        <button v-for="img in m.images" :key="img.id" type="button" class="security-image-chip" @click="dialog = { id: img.id, ref: img.ref, endpoint: m.endpoint }">{{ img.ref }}</button>
-                                    </span>
-                                </td>
-                            </tr>
-                        </tbody>
-                    </table>
+                    <DkDataTable :table="pkgTable" table-class="security-pkgs" :row-class="() => 'security-pkg'">
+                        <template #cell-name="{ row: m }">
+                            <span class="security-mono security-pkgs__name">{{ m.name }}</span>
+                            <span v-if="m.purl" class="security-pkgs__purl">{{ m.purl }}</span>
+                        </template>
+                        <template #cell-version="{ row: m }"><span class="security-mono">{{ m.version || "–" }}</span></template>
+                        <template #cell-licenses="{ row: m }"><span class="security-muted">{{ m.licenses || "–" }}</span></template>
+                        <template #cell-images="{ row: m }">
+                            <span class="security-pkgs__images">
+                                <span v-if="hostCount > 1" class="security-pkgs__host">{{ hostName(m.endpoint) }}</span>
+                                <button v-for="img in m.images" :key="img.id" type="button" class="security-image-chip" @click="dialog = { id: img.id, ref: img.ref, endpoint: m.endpoint }">{{ img.ref }}</button>
+                            </span>
+                        </template>
+                    </DkDataTable>
                 </template>
             </section>
         </template>
@@ -325,6 +312,9 @@ import DkSkeleton from "../components/ui/DkSkeleton.vue";
 import DkEmptyState from "../components/ui/DkEmptyState.vue";
 import DkErrorState from "../components/ui/DkErrorState.vue";
 import DkPageHeader from "../components/ui/DkPageHeader.vue";
+import DkDataTable from "../components/ui/DkDataTable.vue";
+import DkTableTools from "../components/ui/DkTableTools.vue";
+import { useDataTable, type DkColumn } from "../components/ui/dataTable";
 import { computed, getCurrentInstance, onBeforeUnmount, reactive, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { useI18n } from "vue-i18n";
@@ -669,6 +659,34 @@ const pkgSearching = ref(false);
 /** Hosts whose agent is online, "" for this one */
 const onlineHosts = computed(() => Object.keys(root.agentList ?? {}).filter(key => root.agentStatusList?.[key] === "online"));
 const hostCount = computed(() => Math.max(1, onlineHosts.value.length));
+type PkgRow = PackageMatch & { endpoint: string };
+const pkgColumns = computed((): DkColumn<PkgRow>[] => [
+    { key: "name",
+        label: t("scanPackage"),
+        hideable: false },
+    { key: "version",
+        label: t("sbomVersion") },
+    { key: "type",
+        label: t("sbomType"),
+        class: "security-pkgs__optional" },
+    { key: "licenses",
+        label: t("sbomLicenses"),
+        class: "security-pkgs__optional" },
+    { key: "purl",
+        label: "PURL",
+        defaultHidden: true,
+        class: "security-mono" },
+    { key: "images",
+        label: t("images"),
+        export: m => m.images.map(img => hostCount.value > 1 ? `${hostName(m.endpoint)}:${img.ref}` : img.ref).join(" ") },
+]);
+const pkgTable = useDataTable<PkgRow>({
+    id: "security-packages",
+    columns: () => pkgColumns.value,
+    rows: () => pkgResults.value,
+    rowKey: m => `${m.endpoint} ${m.type} ${m.name} ${m.version}`,
+    exportName: "packages",
+});
 const pkgImageCount = computed(() => new Set(pkgResults.value.flatMap(m => m.images.map(i => `${m.endpoint} ${i.id}`))).size);
 let pkgTimer: ReturnType<typeof setTimeout> | undefined;
 let pkgRun = 0;
@@ -1246,35 +1264,21 @@ function clearFilters() {
     font-size: var(--dk-font-size-xs);
 }
 
-.security-pkgs {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: var(--dk-font-size-sm);
-
-    th,
-    td {
-        padding: var(--dk-space-2) var(--dk-space-4);
-        border-top: 1px solid var(--dk-color-border);
-        text-align: left;
+#security-panel-packages :deep(.security-pkgs) {
+    td,
+    th {
         vertical-align: top;
-    }
-
-    thead th {
-        color: var(--dk-color-text-muted);
-        font-size: var(--dk-font-size-xs);
-        font-weight: 500;
     }
 
     @media (max-width: 767.98px) {
         .security-pkgs__optional {
             display: none;
         }
-
-        th,
-        td {
-            padding: var(--dk-space-2);
-        }
     }
+}
+
+.security-toolbar__tools {
+    margin-left: auto;
 }
 
 .security-pkgs__name {
