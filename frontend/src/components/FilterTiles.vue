@@ -103,7 +103,13 @@ const emit = defineEmits<{
 }
 
 .tile__label {
+    display: block;
     font-weight: 500;
+
+    // Status words are lowercase so they read well inside sentences
+    &::first-letter {
+        text-transform: uppercase;
+    }
 }
 
 .tile__value {
