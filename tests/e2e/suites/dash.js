@@ -23,7 +23,7 @@ const check = (name, ok, extra) => { console.log((ok ? "ok   " : "FAIL ") + name
   check("stacks KPI 4/6", kpis[0][0] === "4" && kpis[0][1] === "/ 6" && kpis[0][2] === "1 stopped · 1 not deployed", kpis[0]);
   check("containers KPI 7 up, 1 unhealthy, 1 stopped", kpis[1][0] === "7" && kpis[1][2] === "1 unhealthy · 1 stopped", kpis[1]);
   check("cpu KPI has cores", /^\d+ cores · load [\d.]+$/.test(kpis[2][2]), kpis[2]);
-  check("memory KPI names top stack", kpis[3][2] === "jellyfin uses 2.1 GB", kpis[3]);
+  check("memory KPI names top stack", kpis[3][2] === "jellyfin uses 2.3 GB", kpis[3]);
   const items = await p.$$eval(".attention__item", els => els.map(e => e.querySelector(".attention__title").textContent.trim()));
   check("attention: unhealthy + exited", items.includes("nextcloud-db-1 unhealthy") && items.includes("paperless stopped"), items);
   const detail = await p.textContent(".attention__item:has-text('paperless stopped') .attention__detail");

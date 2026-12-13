@@ -32,11 +32,11 @@ const check = (name, ok, extra = "") => { console.log(`${ok ? "PASS" : "FAIL"}  
     check("live statuses", statuses === "Healthy,Unhealthy,Running", statuses);
     check("unhealthy is a warning shape", await p.locator(".services .dk-status--warning").count() === 1);
     const appRow = (await rows.first().innerText()).replace(/\s+/g, " ");
-    check("cpu and memory", appRow.includes("8.2%") && appRow.includes("842MiB"), appRow);
+    check("cpu and memory", appRow.includes("8.2%") && appRow.includes("883 MB"), appRow);
     check("image", appRow.includes("nextcloud:29-apache"));
     check("port link", (await rows.first().locator(".services__ports a").getAttribute("href")).endsWith(":8081"));
     await rows.first().locator("button[aria-label='Show details']").click(); await p.waitForTimeout(300);
-    check("details row shows I/O", (await p.locator(".services__details").innerText()).includes("12MB / 3MB"));
+    check("details row shows I/O", (await p.locator(".services__details").innerText()).includes("12.0 MB / 3.00 MB"), (await p.locator(".services__details").innerText()).replace(/\s+/g, " "));
 
     // details
     const details = (await p.locator(".details").innerText()).replace(/\s+/g, " ");

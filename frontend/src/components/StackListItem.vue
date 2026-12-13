@@ -160,7 +160,6 @@ export default {
 .item__meta {
     flex: 0 0 auto;
     color: var(--dk-color-text-muted);
-    font-family: var(--dk-font-mono);
     font-size: var(--dk-font-size-xs);
     font-variant-numeric: tabular-nums;
 }

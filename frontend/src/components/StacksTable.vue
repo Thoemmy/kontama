@@ -408,8 +408,8 @@ function open(row: Row, event: MouseEvent) {
 }
 
 .stacks-table__mono {
-    font-family: var(--dk-font-mono);
     font-size: var(--dk-font-size-sm);
+    font-variant-numeric: tabular-nums;
 }
 
 .stacks-table__none {

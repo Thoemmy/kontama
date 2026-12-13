@@ -10,6 +10,7 @@
  */
 import { effectScope, reactive, watch } from "vue";
 import type { ContainerStats } from "./stack/services";
+import { formatBytes } from "./stack/stackDetails";
 
 /** A container as hostOverview lists it (backend/host-overview.ts) */
 export interface ContainerInfo {
@@ -233,10 +234,31 @@ export function stackSummary(stack: ListStack): StackSummary | undefined {
 }
 
 /**
- * A size in GB with one decimal, as the dashboard shows memory
+ * A size in GB with one decimal, as the dashboard shows memory. Decimal
+ * units, like every other size in the app (formatBytes).
  * @param bytes Bytes
  * @returns e.g. "6.2"
  */
 export function gigabytes(bytes: number): string {
-    return (bytes / 1024 ** 3).toFixed(1);
+    return (bytes / 1e9).toFixed(1);
+}
+
+/**
+ * A size as docker prints it ("842MiB"), in the app's own format ("883 MB")
+ * @param text Docker's size
+ * @returns Formatted size; Docker's text when it can't be read
+ */
+export function dockerSize(text: string | undefined): string {
+    const trimmed = text?.trim() ?? "";
+    const bytes = parseBytes(trimmed);
+    return bytes > 0 || /^0(\.0+)?\s*[a-z]*$/i.test(trimmed) ? formatBytes(bytes) : trimmed;
+}
+
+/**
+ * Two sizes as docker stats prints them ("842MiB / 15.5GiB", NetIO, BlockIO)
+ * @param text Docker's pair
+ * @returns e.g. "883 MB / 16.6 GB"
+ */
+export function dockerSizes(text: string | undefined): string {
+    return (text ?? "").split("/").map(part => dockerSize(part)).join(" / ");
 }
