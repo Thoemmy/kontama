@@ -98,7 +98,7 @@ function items(): HTMLElement[] {
     if (!menuEl.value) {
         return [];
     }
-    return Array.from(menuEl.value.querySelectorAll<HTMLElement>("[role='menuitem']:not([aria-disabled='true'])"));
+    return Array.from(menuEl.value.querySelectorAll<HTMLElement>(":is([role='menuitem'], [role='menuitemcheckbox'], [role='menuitemradio']):not([aria-disabled='true'])"));
 }
 
 /**

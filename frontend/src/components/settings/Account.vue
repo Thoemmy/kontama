@@ -41,6 +41,23 @@
                     </button>
                 </div>
             </SettingsRow>
+            <SettingsRow v-slot="{ labelId }" :label="$t('tableDensity')" :hint="$t('densityHint')">
+                <div class="segmented settings-density" role="radiogroup" :aria-labelledby="labelId">
+                    <button
+                        v-for="option in densities"
+                        :key="option"
+                        type="button"
+                        role="radio"
+                        class="segmented__item"
+                        :class="{ active: density === option }"
+                        :aria-checked="density === option"
+                        :data-density="option"
+                        @click="density = option"
+                    >
+                        {{ option === "compact" ? $t("densityCompact") : $t("densityComfortable") }}
+                    </button>
+                </div>
+            </SettingsRow>
         </SettingsCard>
 
         <SettingsCard v-if="!autoLogin && $root.userSource !== 'oidc'" :title="$t('Change Password')" :description="$t('changePasswordDesc')">
@@ -85,9 +102,12 @@ import SettingsCard from "./SettingsCard.vue";
 import SettingsRow from "./SettingsRow.vue";
 import DkButton from "../ui/DkButton.vue";
 import DkBadge from "../ui/DkBadge.vue";
+import { density, type Density } from "../ui/dataTable";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const root = getCurrentInstance()?.proxy?.$root as any;
+
+const densities: Density[] = [ "comfortable", "compact" ];
 
 /** Sign-in is turned off: everybody is the first admin, there is no password to change */
 const themes = [
