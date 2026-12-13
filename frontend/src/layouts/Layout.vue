@@ -1,13 +1,12 @@
 <template>
     <div :class="classes">
-        <div v-if="! $root.socketIO.connected && ! $root.socketIO.firstConnect" class="lost-connection">
-            <div class="container-fluid">
-                {{ $root.socketIO.connectionErrorMsg }}
-                <div v-if="$root.socketIO.showReverseProxyGuide">
-                    {{ $t("reverseProxyMsg1") }} <a href="https://github.com/louislam/uptime-kuma/wiki/Reverse-Proxy" target="_blank">{{ $t("reverseProxyMsg2") }}</a>
-                </div>
+        <!-- Before sign-in; once signed in the banner sits under the top bar (pages/Dashboard.vue) -->
+        <DkBanner v-if="! $root.socketIO.connected && ! $root.socketIO.firstConnect && ! $root.loggedIn" tone="danger" icon="plug" class="lost-connection lost-connection--fixed">
+            {{ $root.socketIO.connectionErrorMsg }}
+            <div v-if="$root.socketIO.showReverseProxyGuide">
+                {{ $t("reverseProxyMsg1") }} <a href="https://github.com/louislam/uptime-kuma/wiki/Reverse-Proxy" target="_blank">{{ $t("reverseProxyMsg2") }}</a>
             </div>
-        </div>
+        </DkBanner>
 
         <!-- Desktop: labelled sidebar, grouped; folds to an icon rail -->
         <nav v-if="! $root.isMobile && $root.loggedIn" class="rail" :class="{ 'rail--collapsed': navCollapsed }" :aria-label="$t('Navigation')">
@@ -89,6 +88,7 @@
 <script>
 import Login from "../components/Login.vue";
 import CommandPalette from "../components/palette/CommandPalette.vue";
+import DkBanner from "../components/ui/DkBanner.vue";
 import { stackSummary } from "../components/hostData";
 import { EXITED, RUNNING } from "../../../common/util-common";
 
@@ -99,6 +99,7 @@ export default {
     components: {
         Login,
         CommandPalette,
+        DkBanner,
     },
 
     data() {
@@ -492,12 +493,9 @@ main {
     color: var(--dk-color-text);
 }
 
-.lost-connection {
-    padding: 5px;
-    background-color: var(--dk-color-connection-lost);
-    color: white;
+.lost-connection--fixed {
     position: fixed;
-    width: 100%;
     z-index: var(--dk-z-banner);
+    width: 100%;
 }
 </style>

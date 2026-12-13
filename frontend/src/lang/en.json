@@ -1704,5 +1704,6 @@
     "settingsGroupInfrastructure": "Infrastructure",
     "settingsGroupCompliance": "Security & compliance",
     "settingsGroupAutomation": "Automation",
-    "settingsGroupSystem": "System"
+    "settingsGroupSystem": "System",
+    "readOnlyBanner": "You have read-only access. Editors and admins can deploy and change things."
 }

@@ -21,6 +21,7 @@ declare module 'vue' {
     DashPanel: typeof import('./src/components/dashboard/DashPanel.vue')['default']
     DiffFiles: typeof import('./src/components/stack/DiffFiles.vue')['default']
     DkBadge: typeof import('./src/components/ui/DkBadge.vue')['default']
+    DkBanner: typeof import('./src/components/ui/DkBanner.vue')['default']
     DkButton: typeof import('./src/components/ui/DkButton.vue')['default']
     DkMenu: typeof import('./src/components/ui/DkMenu.vue')['default']
     DkMenuDivider: typeof import('./src/components/ui/DkMenuDivider.vue')['default']

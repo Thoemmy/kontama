@@ -188,6 +188,7 @@ const denied = r => r && r.ok === false && r.msg === "permissionDenied";
   await v.waitForSelector("#stack-panel-overview", { timeout: 10000 });
   await sleep(500);
   check("viewer: no stack actions", await v.locator(".stack-toolbar").count() === 0);
+  check("viewer: read-only banner", /read-only access/.test(await v.locator(".banners .readonly-banner").innerText().catch(() => "")));
   check("viewer: no terminal tab", await v.locator("#stack-tab-terminal").count() === 0);
   await v.goto(BASE + "/compose/demo?edit");
   await sleep(800);

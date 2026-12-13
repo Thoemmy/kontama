@@ -65,6 +65,19 @@
                 </DkMenu>
             </header>
 
+            <!-- System banners: one style for all -->
+            <div v-if="connectionLost || readOnly" class="banners">
+                <DkBanner v-if="connectionLost" tone="danger" icon="plug" class="lost-connection">
+                    {{ $root.socketIO.connectionErrorMsg }}
+                    <div v-if="$root.socketIO.showReverseProxyGuide">
+                        {{ $t("reverseProxyMsg1") }} <a href="https://github.com/louislam/uptime-kuma/wiki/Reverse-Proxy" target="_blank">{{ $t("reverseProxyMsg2") }}</a>
+                    </div>
+                </DkBanner>
+                <DkBanner v-if="readOnly" tone="info" icon="eye" class="readonly-banner">
+                    {{ $t("readOnlyBanner") }}
+                </DkBanner>
+            </div>
+
             <div ref="container" class="page__body">
                 <!-- Keyed on the path so a new page gets a fresh component; query changes (stack tabs) keep it -->
                 <router-view :key="$route.path" :calculatedHeight="height" />
@@ -77,6 +90,7 @@
 import { compareVersions } from "compare-versions";
 import StackList from "../components/StackList.vue";
 import DkButton from "../components/ui/DkButton.vue";
+import DkBanner from "../components/ui/DkBanner.vue";
 import DkMenu from "../components/ui/DkMenu.vue";
 import DkMenuItem from "../components/ui/DkMenuItem.vue";
 import DkMenuDivider from "../components/ui/DkMenuDivider.vue";
@@ -87,6 +101,7 @@ export default {
     components: {
         StackList,
         DkButton,
+        DkBanner,
         DkMenu,
         DkMenuItem,
         DkMenuDivider,
@@ -97,6 +112,22 @@ export default {
         };
     },
     computed: {
+        /**
+         * The connection to the server is gone (not while connecting for the first time)
+         * @returns {boolean} Lost
+         */
+        connectionLost() {
+            return !this.$root.socketIO.connected && !this.$root.socketIO.firstConnect;
+        },
+
+        /**
+         * Viewers can look but not change anything
+         * @returns {boolean} Read-only
+         */
+        readOnly() {
+            return this.$root.userRole === "viewer";
+        },
+
         /**
          * The palette's shortcut as this system writes it
          * @returns {string} Ctrl K or ⌘K
@@ -466,6 +497,16 @@ $sidebar-width: 280px;
     color: var(--dk-color-text-muted);
     font-size: var(--dk-font-size-xs);
     line-height: 18px;
+}
+
+.banners {
+    z-index: var(--dk-z-sticky);
+    position: sticky;
+    top: 56px;
+
+    .dashboard--mobile & {
+        top: 0;
+    }
 }
 
 .page__body {

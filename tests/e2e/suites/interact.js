@@ -99,6 +99,14 @@ const check = (name, ok, extra = "") => results.push(`${ok ? "PASS" : "FAIL"}  $
     check("confirm 'No' closes dialog", await p.locator("[role=dialog]").count() === 0);
     check("auth still enabled", await p.locator("button:has-text('Disable Auth')").isVisible());
 
+    // ---------- System banner: lost connection ----------
+    check("no banner while connected", await p.locator(".banners .lost-connection").count() === 0);
+    await p.evaluate(() => document.querySelector("#app")._vnode.component.proxy.getSocket().disconnect()); await p.waitForTimeout(400);
+    const lost = p.locator(".banners .lost-connection");
+    check("lost connection shows as a banner under the top bar", await lost.isVisible() && (await lost.getAttribute("role")) === "alert" && /Lost connection/.test(await lost.innerText()));
+    await p.evaluate(() => document.querySelector("#app")._vnode.component.proxy.getSocket().connect()); await p.waitForTimeout(1500);
+    check("banner goes when connected again", await lost.count() === 0);
+
     console.log(results.join("\n"));
     const relevant = errors.filter(e => !/i18n|Not found|docker/i.test(e));
     console.log("console errors/warnings:", relevant.length ? relevant : "none");
