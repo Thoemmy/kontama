@@ -4,6 +4,8 @@ import { log } from "../log";
 import { callbackError, callbackResult, checkLogin, KontamaSocket } from "../util-server";
 import { LooseObject } from "../../common/util-common";
 import { recordAudit } from "../audit";
+import { createJoinToken } from "../agent-links";
+import { R } from "redbean-node";
 
 export class ManageAgentSocketHandler extends SocketHandler {
 
@@ -45,6 +47,32 @@ export class ManageAgentSocketHandler extends SocketHandler {
 
             } catch (e) {
                 callbackError(e, callback);
+            }
+        });
+
+        // agentJoinToken: a one-time token for "Install agent"
+        socket.on("agentJoinToken", async (requestData : unknown, callback : unknown) => {
+            try {
+                checkLogin(socket);
+                const data = (requestData && typeof requestData === "object" ? requestData : {}) as LooseObject;
+                const user = await R.knex("user").where({ id: socket.userID }).first();
+                const result = await createJoinToken(data.name, user?.username ?? "");
+                recordAudit({ action: "agent_join_token_created",
+                    socket,
+                    ok: true,
+                    target: result.endpoint,
+                    detail: { name: String(data.name ?? "") } });
+                callbackResult({ ok: true,
+                    ...result }, callback);
+            } catch (e) {
+                const msg = e instanceof Error ? e.message : String(e);
+                if ([ "agentNameRequired", "agentNameInvalid", "agentNameTaken" ].includes(msg)) {
+                    callbackResult({ ok: false,
+                        msg,
+                        msgi18n: true }, callback);
+                } else {
+                    callbackError(e, callback);
+                }
             }
         });
 

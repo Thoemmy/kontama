@@ -156,7 +156,7 @@ const ACTION_KIND: Record<string, Category> = {};
 const KIND_ACTIONS: Record<Category, string[]> = {
     auth: [ "login", "login_failed", "login_2fa_failed", "login_blocked", "sso_login", "sso_login_failed", "sso_user_created", "sso_settings", "password_changed", "setup", "sessions_signed_out", "logout", "user_added", "user_updated", "user_password_reset", "user_removed", "permission_denied" ],
     settings: [ "setting_changed", "settings_saved", "template_catalog_added", "template_catalog_removed", "template_catalog_selected" ],
-    hosts: [ "agent_added", "agent_removed", "agent_updated" ],
+    hosts: [ "agent_added", "agent_removed", "agent_updated", "agent_join_token_created", "agent_joined", "agent_join_refused" ],
     security: [ "registry_login", "registry_logout", "scan_setting", "signature_setting", "signature_rule_saved", "signature_rule_deleted", "enforcement_setting", "enforce_override" ],
     jobs: [ "job_saved", "job_enabled", "job_deleted", "job_run", "image_pinned" ],
     git: [ "git_repo_added", "git_repo_updated", "git_repo_removed", "git_stack_linked", "git_stack_unlinked", "git_auto_deploy" ],

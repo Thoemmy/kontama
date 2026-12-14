@@ -26,7 +26,7 @@ const LEVEL: Record<Role, number> = {
 };
 
 /** Events anyone may send, also before signing in */
-export const PUBLIC_EVENTS = new Set([ "setup", "login", "loginByCookie", "loginByToken", "logout", "oidcInfo" ]);
+export const PUBLIC_EVENTS = new Set([ "setup", "login", "loginByCookie", "loginByToken", "logout", "oidcInfo", "agentBridgeLogin" ]);
 
 const VIEWER_EVENTS = [
     // Own account
@@ -76,7 +76,7 @@ const ADMIN_EVENTS = [
     // Settings and logs
     "getSettings", "setSetting", "setSettings", "auditPage", "serverLogPage",
     // Hosts
-    "addAgent", "removeAgent", "updateAgent",
+    "addAgent", "removeAgent", "updateAgent", "agentJoinToken",
     // Templates catalogs
     "addTemplateCatalog", "removeTemplateCatalog", "selectTemplateCatalog",
     // Security settings
