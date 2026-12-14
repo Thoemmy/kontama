@@ -69,6 +69,28 @@ ENTRYPOINT ["/usr/bin/dumb-init", "--"]
 CMD ["tsx", "./backend/index.ts"]
 
 ############################################
+# Headless agent: runs stacks for a main Kontama, which it dials
+# (KONTAMA_CONTROL_URL, KONTAMA_JOIN_TOKEN). No pages and no open port, so
+# no frontend and no healthcheck: the main Kontama shows whether it is
+# connected.
+############################################
+FROM base AS agent
+LABEL org.opencontainers.image.source="https://github.com/Thoemmy/kontama"
+LABEL org.opencontainers.image.description="Kontama agent: runs Docker compose stacks for a main Kontama"
+LABEL org.opencontainers.image.licenses="MIT"
+WORKDIR /app
+COPY --from=build /app/node_modules /app/node_modules
+COPY --chown=node:node ./package.json ./tsconfig.json ./
+COPY --chown=node:node ./backend ./backend
+COPY --chown=node:node ./common ./common
+COPY --chown=node:node ./extra ./extra
+RUN mkdir ./data
+ENV UV_USE_IO_URING=0
+VOLUME /app/data
+ENTRYPOINT ["/usr/bin/dumb-init", "--"]
+CMD ["tsx", "./backend/agent.ts"]
+
+############################################
 # Mark as Nightly
 ############################################
 FROM release AS nightly
