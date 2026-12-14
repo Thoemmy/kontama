@@ -51,7 +51,19 @@
                             <span v-else class="services__none">—</span>
                         </td>
                         <td class="services__actions">
-                            <ServiceActions :row="item" />
+                            <!-- Logs, the action used most, also for a stopped container: why it stopped is in there -->
+                            <DkButton size="sm" variant="outline-neutral" icon="align-left" class="services__logs" :aria-label="$t('logsOfService', [ item.name ])" @click="ctx.showTab('logs', { service: item.name })">
+                                {{ $t("logs") }}
+                            </DkButton>
+                            <!-- The rest in a menu, with words instead of icons to guess -->
+                            <DkMenu v-if="$root.can('editor')" align="end" size="sm" variant="outline-neutral" icon="ellipsis" floating :aria-label="$t('serviceActions', [ item.name ])" class="services__menu">
+                                <template v-if="isRunning(item)">
+                                    <DkMenuItem icon="terminal" @click="ctx.showTab('terminal', { service: item.name })">{{ $t("shell") }}</DkMenuItem>
+                                    <DkMenuItem icon="rotate" :disabled="ctx.processing" @click="ctx.restartService(item.name)">{{ $t("restartStack") }}</DkMenuItem>
+                                    <DkMenuItem icon="stop" :disabled="ctx.processing" @click="ctx.stopService(item.name)">{{ $t("stopStack") }}</DkMenuItem>
+                                </template>
+                                <DkMenuItem v-else icon="play" :disabled="ctx.processing" @click="ctx.startService(item.name)">{{ $t("startStack") }}</DkMenuItem>
+                            </DkMenu>
                             <DkButton
                                 v-if="item.stats.length > 0 || item.details.length > 0"
                                 size="sm"
@@ -123,8 +135,7 @@
  * The stack's services with their live state, ports, CPU and memory, and
  * per-service actions. A table on desktop, cards on phones.
  */
-import { computed, defineComponent, getCurrentInstance, h, onBeforeUnmount, reactive, ref } from "vue";
-import type { PropType } from "vue";
+import { computed, getCurrentInstance, onBeforeUnmount, reactive, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import DkButton from "../ui/DkButton.vue";
 import DkMenu from "../ui/DkMenu.vue";
@@ -261,41 +272,6 @@ function isRunning(row: ServiceRow) {
     return row.up || row.state === "unhealthy" || row.state === "starting";
 }
 
-/** Icon buttons for one service: shell, restart, stop or start */
-const ServiceActions = defineComponent({
-    props: {
-        row: {
-            type: Object as PropType<ServiceRow>,
-            required: true,
-        },
-    },
-    setup(props) {
-        const button = (icon: string, label: string, onClick: () => void, disabled = ctx.processing) => h(DkButton, {
-            size: "sm",
-            variant: "outline-neutral",
-            icon,
-            disabled,
-            title: label,
-            "aria-label": label,
-            onClick,
-        });
-        return () => {
-            const { name } = props.row;
-            // Logs also for a stopped container: why it stopped is in there
-            const buttons = [ button("align-left", t("logsOfService", [ name ]), () => ctx.showTab("logs", { service: name }), false) ];
-            if (!root.can("editor")) {
-                // Viewers: logs only
-            } else if (isRunning(props.row)) {
-                buttons.push(button("terminal", t("openShellIn", [ name ]), () => ctx.showTab("terminal", { service: name }), false));
-                buttons.push(button("rotate", t("restartServiceName", [ name ]), () => ctx.restartService(name)));
-                buttons.push(button("stop", t("stopServiceName", [ name ]), () => ctx.stopService(name)));
-            } else {
-                buttons.push(button("play", t("startServiceName", [ name ]), () => ctx.startService(name)));
-            }
-            return h("div", { class: "service-actions" }, buttons);
-        };
-    },
-});
 </script>
 
 <style scoped lang="scss">
@@ -452,9 +428,9 @@ const ServiceActions = defineComponent({
     }
 }
 
-:deep(.service-actions) {
-    display: inline-flex;
-    gap: var(--dk-space-1);
+.services__logs,
+.services__menu {
+    display: inline-block;
     margin-right: var(--dk-space-1);
 }
 
