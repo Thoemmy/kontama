@@ -23,6 +23,9 @@ import { usernameOf } from "../activity";
 import { bindSession, cookieAnswer, issueToken, REMEMBER_DAYS, revokeSession, SESSION_HOURS, verifyToken } from "../sessions";
 import { ENVIRONMENT_COLORS } from "../../common/util-common";
 import { readSessionCookie } from "../session-cookie";
+import crypto from "crypto";
+import { isAgentMode, isBridgeSecret } from "../agent-mode";
+import { isRole } from "../permissions";
 import { Settings } from "../settings";
 import { IMAGE_CHECK_HOURS, ImageUpdateChecker } from "../image-updates";
 import fs, { promises as fsAsync } from "fs";
@@ -99,6 +102,48 @@ export class MainSocketHandler extends SocketHandler {
         // once more and moves the session into the cookie
         socket.on("loginByToken", async (token : unknown, callback : unknown) => {
             await this.tokenLogin(server, socket, token, true, callback);
+        });
+
+        // Headless agent: a session opened by the control plane through the
+        // local bridge (agent-home.ts). The user and role come from there; a
+        // local account of the same name keeps the activity log readable.
+        socket.on("agentBridgeLogin", async (secret : unknown, who : unknown, callback : unknown) => {
+            if (typeof callback !== "function") {
+                return;
+            }
+            if (!isAgentMode() || !isBridgeSecret(secret)) {
+                callback({ ok: false,
+                    msg: "Not allowed" });
+                return;
+            }
+            try {
+                const data = (who && typeof who === "object" ? who : {}) as { username?: unknown; role?: unknown };
+                const username = typeof data.username === "string" && data.username ? data.username.slice(0, 255) : "control";
+                const role = isRole(data.role) ? data.role : "viewer";
+                let row = await R.knex("user").where({ username }).first();
+                if (!row) {
+                    await R.knex("user").insert({
+                        username,
+                        password: generatePasswordHash(crypto.randomBytes(32).toString("base64url")),
+                        role,
+                        active: true,
+                        auth_source: "control",
+                        created_date: R.knex.fn.now(),
+                    });
+                } else if (row.role !== role) {
+                    await R.knex("user").where({ id: row.id }).update({ role });
+                }
+                row = await R.knex("user").where({ username }).first();
+                const user = await R.findOne("user", " id = ? ", [ row.id ]) as User;
+                // The role of this session, also if the account says otherwise
+                user.role = role;
+                await server.afterLogin(socket, user);
+                callback({ ok: true });
+            } catch (e) {
+                log.error("agent", e);
+                callback({ ok: false,
+                    msg: e instanceof Error ? e.message : String(e) });
+            }
         });
 
         // Login
