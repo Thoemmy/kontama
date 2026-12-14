@@ -35,6 +35,7 @@ const VIEWER_EVENTS = [
     "templateList", "templateDetail", "templateBuild", "templateCatalogs",
     // Dashboard and details
     "hostOverview", "containerHealth", "activityList", "activityPage", "imageUpdates", "stackDetails",
+    "stackLastChange", "objectLastChange",
     // Stacks
     "getStack", "requestStackList", "serviceStatusList", "dockerStats", "getDockerNetworkList", "composeHintsHidden", "stackFiles",
     "enforcementStatus", "gitRepoList", "gitStackStatus", "gitStackDiff",

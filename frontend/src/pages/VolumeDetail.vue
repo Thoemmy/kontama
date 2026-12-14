@@ -15,6 +15,7 @@
                     <span v-else-if="volume.project" class="volume-page__badge">{{ volume.project }}</span>
                     <span v-if="volume.anonymous" class="volume-page__badge">{{ $t("anonymous") }}</span>
                 </div>
+                <DkMetaLine v-if="volume" class="volume-page__meta" :items="metaItems" />
             </div>
             <div v-if="volume && $root.can('editor')" class="volume-page__actions">
                 <DkButton size="sm" variant="outline-neutral" icon="box-archive" :loading="working === 'backup'" :disabled="!!working" @click="backup">{{ $t("backUpNow") }}</DkButton>
@@ -184,6 +185,10 @@ import { computed, getCurrentInstance, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { useI18n } from "vue-i18n";
 import DkButton from "../components/ui/DkButton.vue";
+import DkMetaLine from "../components/ui/DkMetaLine.vue";
+import type { MetaItem } from "../components/ui/DkMetaLine.vue";
+import { agoText, lastChangeItem, onTaskFinished } from "../components/ui/metaLine";
+import type { LastChange } from "../components/ui/metaLine";
 import DkModal from "../components/ui/DkModal.vue";
 import PageTabs from "../components/PageTabs.vue";
 import { hostFromRoute } from "../components/HostPicker.vue";
@@ -237,6 +242,36 @@ const sizeStale = ref(false);
 /** Remounts the backups panel after "Back up now" in the header */
 const backupsKey = ref(0);
 
+// The metadata line: host, when it was made, the last backup or restore and by whom
+const lastChange = ref<LastChange | null>(null);
+
+/** Ask the audit log for the volume's last backup, restore or creation */
+function loadLastChange() {
+    const key = `${endpoint.value}/${name.value}`;
+    root.getSocket().emit("objectLastChange", { kind: "volume",
+        endpoint: endpoint.value,
+        targets: [ name.value ] }, (res: { ok: boolean; change?: LastChange | null }) => {
+        if (res.ok && key === `${endpoint.value}/${name.value}`) {
+            lastChange.value = res.change ?? null;
+        }
+    });
+}
+onTaskFinished(loadLastChange);
+
+const metaItems = computed<(MetaItem | null)[]>(() => {
+    const created = volume.value?.createdAt ? new Date(volume.value.createdAt) : null;
+    return [
+        root.agentCount > 1 ? { key: "host",
+            icon: "server",
+            text: endpoint.value || t("thisHost") } : null,
+        // "Created by anna …" from the log says it better
+        created && !Number.isNaN(created.getTime()) && lastChange.value?.action !== "volume_created" ? { key: "created",
+            text: t("metaCreatedAgo", [ agoText(Date.now() - created.getTime()) ]),
+            title: localDateTime(created) } : null,
+        lastChangeItem(lastChange.value),
+    ];
+});
+
 /** Load the volume */
 function load() {
     const key = `${endpoint.value}/${name.value}`;
@@ -256,7 +291,9 @@ function load() {
 watch([ name, endpoint ], () => {
     volume.value = null;
     error.value = "";
+    lastChange.value = null;
     load();
+    loadLastChange();
 }, { immediate: true });
 
 watch(tab, (value) => {

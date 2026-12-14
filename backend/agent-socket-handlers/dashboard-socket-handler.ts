@@ -3,7 +3,7 @@ import { KontamaServer } from "../kontama-server";
 import { callbackError, callbackResult, checkLogin, KontamaSocket, ValidationError } from "../util-server";
 import { AgentSocket } from "../../common/agent-socket";
 import { getHostOverview } from "../host-overview";
-import { activityPage, activityQuery, getActivity } from "../activity";
+import { activityPage, activityQuery, getActivity, lastStackChange } from "../activity";
 import { ImageUpdateChecker } from "../image-updates";
 import { getStackDetails, STATS_RANGES } from "../stack-details";
 import type { StatsRange } from "../stack-details";
@@ -47,6 +47,19 @@ export class DashboardSocketHandler extends AgentSocketHandler {
                 callbackResult({
                     ok: true,
                     activity: await getActivity(typeof limit === "number" ? limit : 20),
+                }, callback);
+            } catch (e) {
+                callbackError(e, callback);
+            }
+        });
+
+        // The last deploy, update or Git sync of a stack, for the metadata line of its page
+        agentSocket.on("stackLastChange", async (stack : unknown, callback) => {
+            try {
+                checkLogin(socket);
+                callbackResult({
+                    ok: true,
+                    change: typeof stack === "string" && stack !== "" ? await lastStackChange(stack) : null,
                 }, callback);
             } catch (e) {
                 callbackError(e, callback);

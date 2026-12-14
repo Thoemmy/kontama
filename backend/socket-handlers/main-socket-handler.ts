@@ -27,7 +27,7 @@ import { Settings } from "../settings";
 import { IMAGE_CHECK_HOURS, ImageUpdateChecker } from "../image-updates";
 import fs, { promises as fsAsync } from "fs";
 import path from "path";
-import { AUDIT_RETENTION_DAYS, auditPage, auditQuery, recordAudit } from "../audit";
+import { AUDIT_RETENTION_DAYS, auditPage, auditQuery, lastChangeOf, recordAudit } from "../audit";
 
 export class MainSocketHandler extends SocketHandler {
     create(socket : KontamaSocket, server : KontamaServer) {
@@ -389,6 +389,17 @@ export class MainSocketHandler extends SocketHandler {
                         msg: e.message,
                     });
                 }
+            }
+        });
+
+        // Who last pulled an image or backed up a volume, for the metadata line of its page
+        socket.on("objectLastChange", async (query : unknown, callback : unknown) => {
+            try {
+                checkLogin(socket);
+                callbackResult({ ok: true,
+                    change: await lastChangeOf(query) }, callback);
+            } catch (e) {
+                callbackError(e, callback);
             }
         });
 
