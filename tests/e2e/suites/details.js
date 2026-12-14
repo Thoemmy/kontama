@@ -27,7 +27,7 @@ const check = (n, ok, x) => { console.log((ok ? "ok   " : "FAIL ") + n + (ok ? "
   await p.click(".resources__view button:has-text('Table')");
   const table = await p.locator(".resources__table").innerText();
   check("table view: now, average, peak", table.includes("CPU peak") && table.includes("db"), table);
-  await p.locator(".services tbody tr").nth(1).locator("button[aria-expanded]").click();
+  await p.locator(".services tbody tr").nth(1).locator("button[aria-label='Show details']").click();
   const facts = await p.locator(".facts").first().innerText();
   check("expanded: started, restarts, health, image", /Started/.test(facts) && /Restarts\s+3/.test(facts) && /unhealthy/.test(facts), facts);
   const q = await login({ viewport: { width: 1440, height: 900 } }, "/compose/paperless");
