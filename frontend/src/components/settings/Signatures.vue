@@ -59,9 +59,7 @@
 
         <SignatureRuleDialog v-if="dialog" :endpoint="endpoint" :rule="dialog.rule" @close="dialog = null" @saved="apply" />
 
-        <DkModal :model-value="deleteTarget !== null" :title="$t('sigRuleDelete')" :ok-title="$t('sigRuleDelete')" ok-variant="danger" :cancel-title="$t('cancel')" @ok="remove" @update:model-value="!$event && (deleteTarget = null)">
-            {{ $t("sigRuleDeleteConfirm", [ deleteTarget?.pattern ]) }}
-        </DkModal>
+        <DkDangerDialog :model-value="deleteTarget !== null" :title="$t('sigRuleDelete')" :ok-title="$t('sigRuleDelete')" :impact="[ $t('sigRuleDeleteConfirm', [ deleteTarget?.pattern ?? '' ]) ]" @ok="remove($event)" @update:model-value="!$event && (deleteTarget = null)" />
     </div>
 </template>
 
@@ -78,7 +76,8 @@ import { useRoute } from "vue-router";
 import { useI18n } from "vue-i18n";
 import HostPicker, { hostFromRoute } from "../HostPicker.vue";
 import DkButton from "../ui/DkButton.vue";
-import DkModal from "../ui/DkModal.vue";
+import DkDangerDialog from "../ui/DkDangerDialog.vue";
+import { reasonArgs } from "../ui/dangerReason";
 import DkSwitch from "../ui/DkSwitch.vue";
 import SettingsCard from "./SettingsCard.vue";
 import SettingsRow from "./SettingsRow.vue";
@@ -158,14 +157,17 @@ function save(key: string, value: boolean | string) {
     });
 }
 
-/** Remove the rule asked about */
-function remove() {
+/**
+ * Remove the rule asked about
+ * @param reason Optional reason for the audit log
+ */
+function remove(reason?: string) {
     const rule = deleteTarget.value;
     deleteTarget.value = null;
     if (!rule) {
         return;
     }
-    root.emitAgent(endpoint.value, "deleteSignatureRule", rule.id, (res: { ok: boolean; msg?: string; msgi18n?: boolean; status?: SignatureCheckStatus }) => {
+    root.emitAgent(endpoint.value, "deleteSignatureRule", rule.id, ...reasonArgs(reason), (res: { ok: boolean; msg?: string; msgi18n?: boolean; status?: SignatureCheckStatus }) => {
         if (res.ok && res.status) {
             apply(res.status);
             root.toastSuccess(t("sigRuleDeleted"));

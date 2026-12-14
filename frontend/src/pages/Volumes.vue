@@ -136,45 +136,38 @@
         </DkModal>
 
         <!-- Delete: type the name, it deletes data -->
-        <DkModal
+        <DkDangerDialog
             :model-value="!!deleteTarget"
-            :title="$t('deleteVolume')"
+            :title="$t('deleteVolumeNamed', [ deleteTarget?.name ?? '' ])"
             :ok-title="$t('deleteVolume')"
-            ok-variant="danger"
+            :impact="deleteTarget ? volumeDeleteImpact(deleteTarget.sizeBytes) : []"
+            :confirm-text="deleteTarget?.name"
             keep-open-on-ok
             :busy="working === 'delete'"
             @update:model-value="deleteTarget = $event ? deleteTarget : null"
             @ok="deleteVolume"
         >
-            <i18n-t keypath="deleteVolumeMsg" tag="p">
-                <template #name><code class="volumes-delete__name">{{ deleteTarget?.name }}</code></template>
-                <template #size>{{ formatBytes(Math.max(0, deleteTarget?.sizeBytes ?? 0)) }}</template>
-            </i18n-t>
-            <p v-if="deleteTarget && deleteTarget.backups > 0" class="mb-3">{{ $t("deleteVolumeBackupsStay", [ deleteTarget.backups ], deleteTarget.backups) }}</p>
-            <i18n-t keypath="typeNameToConfirm" tag="label" for="delete-confirm" class="form-label">
-                <template #name><code class="volumes-delete__name">{{ deleteTarget?.name }}</code></template>
-            </i18n-t>
-            <input id="delete-confirm" v-model="deleteConfirm" class="form-control volumes-mono" autocomplete="off" @keydown.enter.prevent="deleteVolume">
-        </DkModal>
+            <p v-if="deleteTarget && deleteTarget.backups > 0" class="mb-0">{{ $t("deleteVolumeBackupsStay", [ deleteTarget.backups ], deleteTarget.backups) }}</p>
+        </DkDangerDialog>
 
         <!-- Remove several: the chosen ones, or every unused one -->
-        <DkModal
+        <DkDangerDialog
             :model-value="!!bulk"
             :title="$t(bulk?.kind === 'unused' ? 'removeUnusedTitle' : 'removeSelectedTitle')"
             :ok-title="$t('removeVolumesOk', [ bulk?.names.length ?? 0 ])"
-            ok-variant="danger"
+            :impact="bulk ? [ $t('removeVolumesMsg', [ bulk.names.length, formatBytes(bulk.bytes) ], bulk.names.length) ] : []"
+            :confirm-text="bulk ? $t('removeVolumesConfirmWord', [ bulk.names.length ], bulk.names.length) : undefined"
             keep-open-on-ok
             :busy="working === 'bulk'"
             @update:model-value="bulk = $event ? bulk : null"
             @ok="removeBulk"
         >
-            <p>{{ $t("removeVolumesMsg", [ bulk?.names.length ?? 0, formatBytes(bulk?.bytes ?? 0) ], bulk?.names.length ?? 0) }}</p>
             <ul class="volumes-bulk__list">
                 <li v-for="volName in bulk?.names ?? []" :key="volName" class="volumes-mono">{{ volName }}</li>
             </ul>
             <p v-if="bulk?.kind === 'unused' && keptNamed > 0" id="volumes-kept-named">{{ $t("removeUnusedKeepsNamed", [ keptNamed ], keptNamed) }}</p>
             <p v-if="bulk && bulk.backups > 0" class="mb-0">{{ $t("removeVolumesBackupsStay", [ bulk.backups ], bulk.backups) }}</p>
-        </DkModal>
+        </DkDangerDialog>
     </div>
 </template>
 
@@ -198,6 +191,8 @@ import DkButton from "../components/ui/DkButton.vue";
 import DkMenu from "../components/ui/DkMenu.vue";
 import DkMenuItem from "../components/ui/DkMenuItem.vue";
 import DkModal from "../components/ui/DkModal.vue";
+import DkDangerDialog from "../components/ui/DkDangerDialog.vue";
+import { reasonArgs } from "../components/ui/dangerReason";
 import HostPicker, { hostFromRoute } from "../components/HostPicker.vue";
 import FilterTiles from "../components/FilterTiles.vue";
 import VolumeName from "../components/volumes/VolumeName.vue";
@@ -439,15 +434,18 @@ function openBulk(kind: "selected" | "unused") {
         backups: list.reduce((total, volume) => total + volume.backups, 0) };
 }
 
-/** Remove them */
-function removeBulk() {
+/**
+ * Remove them
+ * @param reason Why, optional: into the audit log
+ */
+function removeBulk(reason?: string) {
     const target = bulk.value;
     if (!target) {
         return;
     }
     working.value = "bulk";
     const names = target.kind === "unused" ? "unused" : target.names;
-    root.emitAgent(endpoint.value, "removeVolumes", names, (res: { ok: boolean; msg?: string; removed?: string[]; freedBytes?: number; failed?: { name: string; msg: string }[] }) => {
+    root.emitAgent(endpoint.value, "removeVolumes", names, ...reasonArgs(reason), (res: { ok: boolean; msg?: string; removed?: string[]; freedBytes?: number; failed?: { name: string; msg: string }[] }) => {
         working.value = "";
         if (!res.ok) {
             root.toastRes(res);
@@ -495,29 +493,35 @@ function createVolume() {
 
 // Delete
 const deleteTarget = ref<VolumeInfo | null>(null);
-const deleteConfirm = ref("");
 
 /**
  * Open the delete dialog
  * @param volume Volume
  */
 function openDelete(volume: VolumeInfo) {
-    deleteConfirm.value = "";
     deleteTarget.value = volume;
 }
 
-/** Delete once the name is typed */
-function deleteVolume() {
+/**
+ * What deleting a volume does, for the delete dialog
+ * @param bytes Its size, negative when unknown
+ * @returns Lines
+ */
+function volumeDeleteImpact(bytes: number): string[] {
+    return [ bytes >= 0 ? t("volumeDeleteData", [ formatBytes(bytes) ]) : t("volumeDeleteDataUnknown") ];
+}
+
+/**
+ * Delete (the dialog checked the typed name)
+ * @param reason Why, optional: into the audit log
+ */
+function deleteVolume(reason?: string) {
     const volume = deleteTarget.value;
     if (!volume) {
         return;
     }
-    if (deleteConfirm.value.trim() !== volume.name) {
-        root.toastError(t("typeNameToConfirm", [ volume.name ]));
-        return;
-    }
     working.value = "delete";
-    root.emitAgent(endpoint.value, "removeVolume", volume.name, (res: { ok: boolean; msg?: string }) => {
+    root.emitAgent(endpoint.value, "removeVolume", volume.name, ...reasonArgs(reason), (res: { ok: boolean; msg?: string }) => {
         working.value = "";
         root.toastRes(res);
         if (res.ok) {

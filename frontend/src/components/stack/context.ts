@@ -88,7 +88,7 @@ export interface StackContext {
     restartStack(): void;
     updateStack(): void;
     downStack(): void;
-    deleteStack(): void;
+    deleteStack(reason?: string): void;
 
     // Git
     loadGitStatus(): void;
@@ -191,7 +191,7 @@ export function createStackContext(vm: StackContext): StackContext {
         restartStack: () => vm.restartStack(),
         updateStack: () => vm.updateStack(),
         downStack: () => vm.downStack(),
-        deleteStack: () => vm.deleteStack(),
+        deleteStack: (reason?: string) => vm.deleteStack(reason),
         loadGitStatus: () => vm.loadGitStatus(),
         refreshGit: (done) => vm.refreshGit(done),
         syncFromGit: (deploy) => vm.syncFromGit(deploy),

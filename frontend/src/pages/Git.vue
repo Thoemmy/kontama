@@ -62,10 +62,15 @@
         <RepoDialog v-if="dialog?.kind === 'add'" :endpoint="endpoint" @close="dialog = null" @saved="load" />
         <RepoDialog v-if="dialog?.kind === 'edit'" :endpoint="endpoint" :repo="dialog.repo" @close="dialog = null" @saved="load" />
         <ImportDialog v-if="dialog?.kind === 'import'" :endpoint="endpoint" :repo="dialog.repo" @close="dialog = null" @imported="load" />
-        <DkModal v-if="dialog?.kind === 'remove'" :model-value="true" :title="$t('removeRepository')" :ok-title="$t('removeRepository')" ok-variant="danger" :cancel-title="$t('cancel')" @ok="remove(dialog.repo)" @update:model-value="!$event && (dialog = null)">
-            <p>{{ $t("removeRepositoryMsg", [ repoName(dialog.repo.url) ]) }}</p>
-            <p v-if="dialog.repo.stacks.length > 0" class="mb-0">{{ $t("removeRepositoryStacks", [ dialog.repo.stacks.join(", ") ]) }}</p>
-        </DkModal>
+        <DkDangerDialog
+            v-if="dialog?.kind === 'remove'"
+            :model-value="true"
+            :title="$t('removeRepository')"
+            :ok-title="$t('removeRepository')"
+            :impact="[ $t('removeRepositoryMsg', [ repoName(dialog.repo.url) ]), ...(dialog.repo.stacks.length > 0 ? [ $t('removeRepositoryStacks', [ dialog.repo.stacks.join(', ') ]) ] : []) ]"
+            @ok="remove(dialog.repo, $event)"
+            @update:model-value="!$event && (dialog = null)"
+        />
     </div>
 </template>
 
@@ -81,7 +86,8 @@ import { useRoute } from "vue-router";
 import DkButton from "../components/ui/DkButton.vue";
 import DkMenu from "../components/ui/DkMenu.vue";
 import DkMenuItem from "../components/ui/DkMenuItem.vue";
-import DkModal from "../components/ui/DkModal.vue";
+import DkDangerDialog from "../components/ui/DkDangerDialog.vue";
+import { reasonArgs } from "../components/ui/dangerReason";
 import HostPicker, { hostFromRoute } from "../components/HostPicker.vue";
 import RepoDialog from "../components/git/RepoDialog.vue";
 import ImportDialog from "../components/git/ImportDialog.vue";
@@ -154,9 +160,10 @@ function refresh(repo?: GitRepo) {
 /**
  * Remove a repository; its stacks stay, unlinked
  * @param repo Repository
+ * @param reason Optional reason for the audit log
  */
-function remove(repo: GitRepo) {
-    root.emitAgent(endpoint.value, "gitRemoveRepo", repo.id, (res: { ok: boolean; msg?: string }) => {
+function remove(repo: GitRepo, reason?: string) {
+    root.emitAgent(endpoint.value, "gitRemoveRepo", repo.id, ...reasonArgs(reason), (res: { ok: boolean; msg?: string }) => {
         root.toastRes(res);
         load();
     });

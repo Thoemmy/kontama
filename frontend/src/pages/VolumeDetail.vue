@@ -157,26 +157,19 @@
         </template>
 
         <!-- Remove: type the name, it deletes data -->
-        <DkModal
+        <DkDangerDialog
             :model-value="showDelete"
-            :title="$t('deleteVolume')"
+            :title="$t('deleteVolumeNamed', [ name ])"
             :ok-title="$t('deleteVolume')"
-            ok-variant="danger"
+            :impact="volumeDeleteImpact(volume?.sizeBytes ?? 0)"
+            :confirm-text="name"
             keep-open-on-ok
             :busy="working === 'delete'"
             @update:model-value="showDelete = $event"
             @ok="deleteVolume"
         >
-            <i18n-t keypath="deleteVolumeMsg" tag="p">
-                <template #name><code class="volume-page__code">{{ name }}</code></template>
-                <template #size>{{ formatBytes(Math.max(0, volume?.sizeBytes ?? 0)) }}</template>
-            </i18n-t>
-            <p v-if="volume && volume.backups > 0" class="mb-3">{{ $t("deleteVolumeBackupsStay", [ volume.backups ], volume.backups) }}</p>
-            <i18n-t keypath="typeNameToConfirm" tag="label" for="volume-delete-confirm" class="form-label">
-                <template #name><code class="volume-page__code">{{ name }}</code></template>
-            </i18n-t>
-            <input id="volume-delete-confirm" v-model="deleteConfirm" class="form-control volume-page__mono" autocomplete="off" @keydown.enter.prevent="deleteVolume">
-        </DkModal>
+            <p v-if="volume && volume.backups > 0" class="mb-0">{{ $t("deleteVolumeBackupsStay", [ volume.backups ], volume.backups) }}</p>
+        </DkDangerDialog>
     </div>
 </template>
 
@@ -195,7 +188,8 @@ import DkMetaLine from "../components/ui/DkMetaLine.vue";
 import type { MetaItem } from "../components/ui/DkMetaLine.vue";
 import { agoText, lastChangeItem, onTaskFinished } from "../components/ui/metaLine";
 import type { LastChange } from "../components/ui/metaLine";
-import DkModal from "../components/ui/DkModal.vue";
+import DkDangerDialog from "../components/ui/DkDangerDialog.vue";
+import { reasonArgs } from "../components/ui/dangerReason";
 import PageTabs from "../components/PageTabs.vue";
 import ObjectHistory from "../components/ObjectHistory.vue";
 import { hostFromRoute } from "../components/HostPicker.vue";
@@ -343,22 +337,28 @@ function backup() {
 
 // Remove
 const showDelete = ref(false);
-const deleteConfirm = ref("");
 
 /** Open the remove dialog */
 function openDelete() {
-    deleteConfirm.value = "";
     showDelete.value = true;
 }
 
-/** Remove once the name is typed, then back to the list */
-function deleteVolume() {
-    if (deleteConfirm.value.trim() !== name.value) {
-        root.toastError(t("typeNameToConfirm", [ name.value ]));
-        return;
-    }
+/**
+ * What deleting a volume does, for the delete dialog
+ * @param bytes Its size, negative when unknown
+ * @returns Lines
+ */
+function volumeDeleteImpact(bytes: number): string[] {
+    return [ bytes >= 0 ? t("volumeDeleteData", [ formatBytes(bytes) ]) : t("volumeDeleteDataUnknown") ];
+}
+
+/**
+ * Remove (the dialog checked the typed name), then back to the list
+ * @param reason Why, optional: into the audit log
+ */
+function deleteVolume(reason?: string) {
     working.value = "delete";
-    root.emitAgent(endpoint.value, "removeVolume", name.value, (res: { ok: boolean; msg?: string }) => {
+    root.emitAgent(endpoint.value, "removeVolume", name.value, ...reasonArgs(reason), (res: { ok: boolean; msg?: string }) => {
         working.value = "";
         root.toastRes(res);
         if (res.ok) {

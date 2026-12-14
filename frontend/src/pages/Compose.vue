@@ -115,6 +115,7 @@ import { normalizeRef, withTag } from "../components/images/images";
 import { STACK_CONTEXT, createStackContext } from "../components/stack/context";
 import { registerCommands } from "../components/palette/commands";
 import { forceOptions, handleBlocked } from "../components/enforcement/enforcement";
+import { reasonArgs } from "../components/ui/dangerReason";
 import dotenv from "dotenv";
 import { defineAsyncComponent, ref } from "vue";
 
@@ -985,8 +986,12 @@ export default {
             });
         },
 
-        deleteStack() {
-            this.$root.emitAgent(this.endpoint, "deleteStack", this.stack.name, (res) => {
+        /**
+         * Delete the stack (after the dialog)
+         * @param {string} reason Why, optional: into the audit log
+         */
+        deleteStack(reason) {
+            this.$root.emitAgent(this.endpoint, "deleteStack", this.stack.name, ...reasonArgs(reason), (res) => {
                 this.$root.toastRes(res);
                 if (res.ok) {
                     this.$router.push("/stacks");

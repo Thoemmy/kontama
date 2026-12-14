@@ -118,9 +118,17 @@
         </DkModal>
 
         <!-- Delete -->
-        <DkModal :model-value="!!deleteTarget" :title="$t(deleteTarget?.type === 'dir' ? 'deleteFolder' : 'deleteFile')" :ok-title="$t('delete')" ok-variant="danger" keep-open-on-ok :busy="busy" @update:model-value="deleteTarget = $event ? deleteTarget : null" @ok="confirmDelete">
-            <p class="mb-0">{{ $t(deleteTarget?.type === "dir" ? "deleteVolumeFolderMsg" : "deleteVolumeFileMsg", [ deleteTarget?.path ]) }}</p>
-        </DkModal>
+        <DkDangerDialog
+            :model-value="!!deleteTarget"
+            :title="$t(deleteTarget?.type === 'dir' ? 'deleteFolder' : 'deleteFile')"
+            :ok-title="$t('delete')"
+            :impact="deleteTarget ? [ $t(deleteTarget.type === 'dir' ? 'deleteVolumeFolderMsg' : 'deleteVolumeFileMsg', [ deleteTarget.path ]) ] : []"
+            :confirm-text="deleteTarget?.type === 'dir' ? deleteTarget.name : undefined"
+            keep-open-on-ok
+            :busy="busy"
+            @update:model-value="deleteTarget = $event ? deleteTarget : null"
+            @ok="confirmDelete"
+        />
 
         <!-- Uploads that would replace files -->
         <DkModal :model-value="!!replacing" :title="$t('replaceFiles')" :ok-title="$t('replace')" ok-variant="danger" @update:model-value="!$event && (replacing = null)" @ok="replacing && startUploads(replacing.files, true)">
@@ -151,6 +159,8 @@ import { yaml } from "@codemirror/lang-yaml";
 import { python } from "@codemirror/lang-python";
 import DkButton from "../ui/DkButton.vue";
 import DkModal from "../ui/DkModal.vue";
+import DkDangerDialog from "../ui/DkDangerDialog.vue";
+import { reasonArgs } from "../ui/dangerReason";
 import { editorTheme } from "../../editorTheme";
 import { formatBytes } from "../stack/stackDetails";
 import { volumeFileURL } from "./volumes";
@@ -476,14 +486,17 @@ function submitName() {
 // Delete
 const deleteTarget = ref<VolumeFileEntry | null>(null);
 
-/** Delete the chosen entry */
-function confirmDelete() {
+/**
+ * Delete the chosen entry (the dialog checked the typed name of a folder)
+ * @param reason Why, optional: into the audit log
+ */
+function confirmDelete(reason?: string) {
     const entry = deleteTarget.value;
     if (!entry || busy.value) {
         return;
     }
     busy.value = true;
-    root.emitAgent(props.endpoint, "volumeDeletePath", props.volume.name, entry.path, (res: Res) => {
+    root.emitAgent(props.endpoint, "volumeDeletePath", props.volume.name, entry.path, ...reasonArgs(reason), (res: Res) => {
         busy.value = false;
         if (!res.ok) {
             root.toastRes(res);

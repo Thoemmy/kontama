@@ -27,9 +27,17 @@
         </DkMenu>
 
         <UpdateDialog v-if="showUpdate" v-model="showUpdate" :stack-name="stack.name" :volumes="volumes" @confirm="runUpdate" />
-        <DkModal v-if="showDelete" v-model="showDelete" :title="$t('deleteStackNamed', [ stack.name ])" :cancel-title="$t('cancel')" :ok-title="$t('deleteStack')" ok-variant="danger" @ok="run('deleteStack')">
-            {{ $t("deleteStackMsg") }}
-        </DkModal>
+        <DkDangerDialog
+            v-if="showDelete"
+            v-model="showDelete"
+            :title="$t('deleteStackNamed', [ stack.name ])"
+            :ok-title="$t('deleteStack')"
+            :impact="stackDeleteImpact($t, !!stack.git)"
+            :confirm-text="stack.name"
+            @ok="run('deleteStack', ...reasonArgs($event))"
+        >
+            <p class="mb-0">{{ $t("stackDeleteKept") }}</p>
+        </DkDangerDialog>
     </div>
 </template>
 
@@ -44,7 +52,9 @@ import DkButton from "./ui/DkButton.vue";
 import DkMenu from "./ui/DkMenu.vue";
 import DkMenuItem from "./ui/DkMenuItem.vue";
 import DkMenuDivider from "./ui/DkMenuDivider.vue";
-import DkModal from "./ui/DkModal.vue";
+import DkDangerDialog from "./ui/DkDangerDialog.vue";
+import { reasonArgs } from "./ui/dangerReason";
+import { stackDeleteImpact } from "./stack/deleteImpact";
 import UpdateDialog from "./stack/UpdateDialog.vue";
 import type { VolumeInfo } from "./volumes/volumes";
 import { RUNNING } from "../../../common/util-common";
@@ -52,7 +62,7 @@ import { forceOptions, handleBlocked } from "./enforcement/enforcement";
 import type { BlockedAction } from "./enforcement/enforcement";
 
 const props = defineProps<{
-    stack: { name: string; endpoint?: string; status: number };
+    stack: { name: string; endpoint?: string; status: number; git?: unknown };
     /** The stack page */
     url: string;
 }>();

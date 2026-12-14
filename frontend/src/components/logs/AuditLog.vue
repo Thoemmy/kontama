@@ -161,7 +161,7 @@ const KIND_ACTIONS: Record<Category, string[]> = {
     jobs: [ "job_saved", "job_enabled", "job_deleted", "job_run", "image_pinned" ],
     git: [ "git_repo_added", "git_repo_updated", "git_repo_removed", "git_stack_linked", "git_stack_unlinked", "git_auto_deploy" ],
     access: [ "console_opened", "shell_opened", "backup_downloaded" ],
-    data: [ "volume_created", "volume_removed", "volumes_removed", "volume_restored", "backup_deleted", "image_removed", "images_pruned", "network_created", "network_removed", "networks_pruned", "stack_path_deleted" ],
+    data: [ "volume_created", "volume_removed", "volumes_removed", "volume_restored", "backup_deleted", "image_removed", "images_pruned", "network_created", "network_removed", "networks_pruned", "stack_path_deleted", "stack_deleted", "volume_path_deleted" ],
 };
 for (const [ kind, actions ] of Object.entries(KIND_ACTIONS)) {
     for (const action of actions) {

@@ -119,9 +119,16 @@
 
         <p class="backups-page__note">{{ $t("backupsWhere") }} <code>data/backups/volumes/</code> · <router-link to="/settings/jobs">{{ $t("backupJobsLink") }}</router-link></p>
 
-        <DkModal :model-value="!!removeTarget" :title="$t('deleteBackup')" :ok-title="$t('delete')" ok-variant="danger" keep-open-on-ok :busy="working === 'delete'" @update:model-value="removeTarget = null" @ok="removeBackup">
-            <p v-if="removeTarget">{{ $t("deleteBackupConfirm", [ removeTarget.volume, localDateTime(removeTarget.createdAt) ]) }}</p>
-        </DkModal>
+        <DkDangerDialog
+            :model-value="!!removeTarget"
+            :title="$t('deleteBackup')"
+            :ok-title="$t('delete')"
+            :impact="removeTarget ? backupDeleteImpact(removeTarget) : []"
+            keep-open-on-ok
+            :busy="working === 'delete'"
+            @update:model-value="removeTarget = null"
+            @ok="removeBackup"
+        />
     </div>
 </template>
 
@@ -142,7 +149,9 @@ import { computed, getCurrentInstance, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { useI18n } from "vue-i18n";
 import DkButton from "../components/ui/DkButton.vue";
-import DkModal from "../components/ui/DkModal.vue";
+import DkDangerDialog from "../components/ui/DkDangerDialog.vue";
+import { reasonArgs } from "../components/ui/dangerReason";
+import { backupDeleteImpact } from "../components/volumes/backupImpact";
 import FilterTiles from "../components/FilterTiles.vue";
 import type { FilterTile } from "../components/FilterTiles.vue";
 import StorageSwitch from "../components/volumes/StorageSwitch.vue";
@@ -426,14 +435,17 @@ async function download(row: Row) {
     link.remove();
 }
 
-/** Delete the backup chosen in the dialog */
-async function removeBackup() {
+/**
+ * Delete the backup chosen in the dialog
+ * @param reason Why, optional: into the audit log
+ */
+async function removeBackup(reason?: string) {
     const row = removeTarget.value;
     if (!row) {
         return;
     }
     working.value = "delete";
-    const res = await ask(row.endpoint, "deleteVolumeBackup", row.volume, row.id);
+    const res = await ask(row.endpoint, "deleteVolumeBackup", row.volume, row.id, ...reasonArgs(reason));
     working.value = "";
     removeTarget.value = null;
     root.toastRes(res);

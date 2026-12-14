@@ -209,45 +209,52 @@
         />
 
         <!-- Remove one image -->
-        <DkModal
+        <DkDangerDialog
             :model-value="!!removeTarget"
             :title="$t('removeImage')"
             :ok-title="$t('removeImage')"
-            ok-variant="danger"
+            :impact="removeTarget ? [
+                ...(removeTarget.tags.length > 1 ? [ $t('removeImageTags', [ removeTarget.tags.length ]) ] : []),
+                $t('removeImageMsg', [ formatBytes(removeTarget.sizeBytes) ]),
+            ] : []"
             keep-open-on-ok
             :busy="busy"
             @update:model-value="removeTarget = $event ? removeTarget : null"
             @ok="removeImage"
         >
-            <p class="mb-2"><strong class="images-mono">{{ removeTarget ? displayName(removeTarget) : "" }}</strong></p>
-            <p v-if="removeTarget && removeTarget.tags.length > 1" class="mb-2">{{ $t("removeImageTags", [ removeTarget.tags.length ]) }}</p>
-            <p class="mb-0">{{ $t("removeImageMsg", [ formatBytes(removeTarget?.sizeBytes ?? 0) ]) }}</p>
-        </DkModal>
+            <p class="mb-0"><strong class="images-mono">{{ removeTarget ? displayName(removeTarget) : "" }}</strong></p>
+        </DkDangerDialog>
 
         <!-- Remove the selected unused images -->
-        <DkModal v-model="showBulkRemove" :title="$t('removeSelectedImagesTitle')" :ok-title="$t('remove')" ok-variant="danger" keep-open-on-ok :busy="busy" @ok="removeSelected">
-            <p>{{ $t("removeSelectedImagesMsg", [ selectedUnused.length, formatBytes(sum(selectedUnused)) ]) }}</p>
+        <DkDangerDialog
+            v-model="showBulkRemove"
+            :title="$t('removeSelectedImagesTitle')"
+            :ok-title="$t('remove')"
+            :impact="[ $t('removeSelectedImagesMsg', [ selectedUnused.length, formatBytes(sum(selectedUnused)) ]) ]"
+            keep-open-on-ok
+            :busy="busy"
+            @ok="removeSelected"
+        >
             <ul class="prune-list">
                 <li v-for="img in selectedUnused" :key="img.id">
                     <span class="images-mono">{{ displayName(img) }}</span>
                     <span>{{ formatBytes(img.sizeBytes) }}</span>
                 </li>
             </ul>
-        </DkModal>
+        </DkDangerDialog>
 
         <!-- Remove the older unused versions of a repository -->
-        <DkModal
+        <DkDangerDialog
             :model-value="!!removeOlderTarget"
             :title="$t('imageRemoveOlder')"
             :ok-title="$t('remove')"
-            ok-variant="danger"
+            :impact="removeOlderTarget ? [ $t('imageRemoveOlderMsg', [ olderUnused(removeOlderTarget).length, removeOlderTarget.repo, formatBytes(sum(olderUnused(removeOlderTarget))) ]) ] : []"
             keep-open-on-ok
             :busy="busy"
             @update:model-value="removeOlderTarget = $event ? removeOlderTarget : null"
             @ok="removeOlder"
         >
             <template v-if="removeOlderTarget">
-                <p>{{ $t("imageRemoveOlderMsg", [ olderUnused(removeOlderTarget).length, removeOlderTarget.repo, formatBytes(sum(olderUnused(removeOlderTarget))) ]) }}</p>
                 <ul class="prune-list">
                     <li v-for="img in olderUnused(removeOlderTarget)" :key="img.id">
                         <span class="images-mono">{{ displayName(img) }}</span>
@@ -255,20 +262,19 @@
                     </li>
                 </ul>
             </template>
-        </DkModal>
+        </DkDangerDialog>
 
         <!-- Prune -->
-        <DkModal
+        <DkDangerDialog
             :model-value="pruneAll !== null"
             :title="pruneAll ? $t('removeAllUnused') : $t('removeDangling')"
             :ok-title="$t('remove')"
-            ok-variant="danger"
+            :impact="[ $t('pruneImagesMsg', [ pruneList.length, formatBytes(sum(pruneList)) ], pruneList.length) ]"
             keep-open-on-ok
             :busy="busy"
             @update:model-value="pruneAll = $event ? pruneAll : null"
             @ok="prune"
         >
-            <p>{{ $t("pruneImagesMsg", [ pruneList.length, formatBytes(sum(pruneList)) ], pruneList.length) }}</p>
             <ul class="prune-list">
                 <li v-for="img in pruneList.slice(0, 8)" :key="img.id">
                     <span class="images-mono">{{ displayName(img) }}</span>
@@ -277,7 +283,7 @@
                 <li v-if="pruneList.length > 8" class="prune-list__more">{{ $t("andMore", [ pruneList.length - 8 ]) }}</li>
             </ul>
             <p class="form-text mb-0">{{ pruneAll ? $t("pruneAllHint") : $t("pruneDanglingHint") }}</p>
-        </DkModal>
+        </DkDangerDialog>
     </div>
 </template>
 
@@ -301,7 +307,8 @@ import { useI18n } from "vue-i18n";
 import DkButton from "../components/ui/DkButton.vue";
 import DkMenu from "../components/ui/DkMenu.vue";
 import DkMenuItem from "../components/ui/DkMenuItem.vue";
-import DkModal from "../components/ui/DkModal.vue";
+import DkDangerDialog from "../components/ui/DkDangerDialog.vue";
+import { reasonArgs } from "../components/ui/dangerReason";
 import HostPicker, { hostFromRoute } from "../components/HostPicker.vue";
 import FilterTiles, { type FilterTile } from "../components/FilterTiles.vue";
 import ImageName from "../components/images/ImageName.vue";
@@ -783,15 +790,16 @@ const selectedUnused = computed(() => unusedOf(table.selectedRows.value));
 
 /**
  * Remove them one by one; stop at the first error
+ * @param reason Why, optional: into the audit log
  * @returns Promise
  */
-async function removeSelected() {
+async function removeSelected(reason?: string) {
     busy.value = true;
     let removed = 0;
     let freed = 0;
     let last: { ok: boolean; msg?: string } = { ok: true };
     for (const image of selectedUnused.value) {
-        last = await removeOne(image);
+        last = await removeOne(image, reason);
         if (!last.ok) {
             break;
         }
@@ -837,13 +845,14 @@ const removeTarget = ref<ImageInfo | null>(null);
 /**
  * Remove an image: each of its tags, or by ID when it has none
  * @param image Image
+ * @param reason Why, optional: into the audit log
  * @returns The last answer
  */
-async function removeOne(image: ImageInfo): Promise<{ ok: boolean; msg?: string }> {
+async function removeOne(image: ImageInfo, reason?: string): Promise<{ ok: boolean; msg?: string }> {
     const refs = image.tags.length > 0 ? image.tags : [ image.id ];
     let last: { ok: boolean; msg?: string } = { ok: true };
     for (const ref of refs) {
-        last = await new Promise(resolve => root.emitAgent(endpoint.value, "removeImage", ref, resolve));
+        last = await new Promise(resolve => root.emitAgent(endpoint.value, "removeImage", ref, ...reasonArgs(reason), resolve));
         if (!last.ok) {
             break;
         }
@@ -853,15 +862,16 @@ async function removeOne(image: ImageInfo): Promise<{ ok: boolean; msg?: string 
 
 /**
  * Remove the image of the confirm dialog
+ * @param reason Why, optional: into the audit log
  * @returns Promise
  */
-async function removeImage() {
+async function removeImage(reason?: string) {
     const image = removeTarget.value;
     if (!image) {
         return;
     }
     busy.value = true;
-    const last = await removeOne(image);
+    const last = await removeOne(image, reason);
     busy.value = false;
     if (last.ok) {
         root.toastSuccess(t("imageRemovedFreed", [ displayName(image), formatBytes(image.sizeBytes) ]));
@@ -877,9 +887,10 @@ const removeOlderTarget = ref<Group | null>(null);
 
 /**
  * Remove them one by one; stop at the first error
+ * @param reason Why, optional: into the audit log
  * @returns Promise
  */
-async function removeOlder() {
+async function removeOlder(reason?: string) {
     const group = removeOlderTarget.value;
     if (!group) {
         return;
@@ -889,7 +900,7 @@ async function removeOlder() {
     let freed = 0;
     let last: { ok: boolean; msg?: string } = { ok: true };
     for (const image of olderUnused(group)) {
-        last = await removeOne(image);
+        last = await removeOne(image, reason);
         if (!last.ok) {
             break;
         }
@@ -918,10 +929,13 @@ function askPrune(all: boolean) {
     pruneAll.value = all;
 }
 
-/** Prune and tell how much space it freed */
-function prune() {
+/**
+ * Prune and tell how much space it freed
+ * @param reason Why, optional: into the audit log
+ */
+function prune(reason?: string) {
     busy.value = true;
-    root.emitAgent(endpoint.value, "pruneImages", pruneAll.value === true, (res: { ok: boolean; msg?: string; freedBytes?: number; failed?: string[] }) => {
+    root.emitAgent(endpoint.value, "pruneImages", pruneAll.value === true, ...reasonArgs(reason), (res: { ok: boolean; msg?: string; freedBytes?: number; failed?: string[] }) => {
         busy.value = false;
         if (res.ok) {
             root.toastSuccess(t("imagesPruned", [ formatBytes(res.freedBytes ?? 0) ]));
