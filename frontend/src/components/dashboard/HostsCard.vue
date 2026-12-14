@@ -1,6 +1,9 @@
 <template>
     <component :is="settings ? SettingsCard : DashPanel" v-bind="settings ? { flush: true, description: $t('hostsListDesc') } : {}" :title="settings ? $t('connectedHosts') : $t('hostsAndAgents')">
         <template #actions>
+            <button type="button" class="hosts__install" @click="openInstallDialog">
+                <font-awesome-icon icon="plus" aria-hidden="true" /> {{ $t("installAgent") }}
+            </button>
             <button type="button" class="hosts__add" @click="openAddDialog">
                 <font-awesome-icon icon="plus" aria-hidden="true" /> {{ $t("addAgent") }}
             </button>
@@ -10,10 +13,13 @@
             <li v-for="host in hostRows" :key="host.endpoint" class="hosts__row">
                 <span class="hosts__dot" :class="`hosts__dot--${host.status}`" aria-hidden="true" />
                 <span class="hosts__text">
-                    <span class="hosts__name">{{ host.name }}</span>
-                    <span class="hosts__url">{{ host.address }}</span>
+                    <span class="hosts__name">
+                        {{ host.name }}
+                        <span v-if="host.endpoint !== ''" class="hosts__kind" :data-kind="host.kind">{{ host.kind === "agent" ? $t("hostKindAgent") : $t("hostKindInstance") }}</span>
+                    </span>
+                    <span class="hosts__url" :title="host.detail">{{ host.address }}</span>
                 </span>
-                <span class="hosts__meta">{{ host.meta }}</span>
+                <span class="hosts__meta" :title="host.lastSeenFull">{{ host.meta }}</span>
                 <template v-if="host.endpoint !== ''">
                     <button type="button" class="hosts__icon" :title="$t('renameAgent')" :aria-label="`${$t('renameAgent')}: ${host.name}`" @click="openRenameDialog(host)">
                         <font-awesome-icon icon="pen" />
@@ -49,6 +55,29 @@
         </form>
     </DkModal>
 
+    <!-- Install a headless agent: name, then a join token and the compose file -->
+    <DkModal v-model="showInstallDialog" :title="$t('installAgent')" :ok-title="$t('agentCreateToken')" keep-open-on-ok :busy="creatingToken" size="lg" @ok="createJoinToken">
+        <template v-if="joinInfo" #footer>
+            <DkButton variant="primary" @click="showInstallDialog = false">{{ $t("Close") }}</DkButton>
+        </template>
+        <form v-if="!joinInfo" id="install-agent-form" @submit.prevent="createJoinToken">
+            <p class="hosts__help">{{ $t("installAgentIntro") }}</p>
+            <label for="agent-install-name" class="form-label">{{ $t("agentInstallName") }}</label>
+            <input id="agent-install-name" v-model="installName" type="text" class="form-control" required maxlength="64" autocomplete="off" :placeholder="$t('agentInstallNamePlaceholder')">
+            <p v-if="installError" class="hosts__error" role="alert">{{ installError }}</p>
+            <button type="submit" class="visually-hidden" tabindex="-1">{{ $t("agentCreateToken") }}</button>
+        </form>
+        <div v-else class="hosts__install-result">
+            <p class="hosts__help">{{ $t("installAgentStep", [ joinInfo.endpoint ]) }}</p>
+            <div class="hosts__snippet">
+                <pre id="agent-compose">{{ composeSnippet }}</pre>
+                <DkButton variant="outline-neutral" size="sm" icon="copy" class="hosts__copy" @click="copy(composeSnippet)">{{ $t("copy") }}</DkButton>
+            </div>
+            <p class="hosts__help">{{ $t("installAgentExpires", [ new Date(joinInfo.expiresAt).toLocaleString() ]) }}</p>
+            <p class="hosts__help mb-0">{{ $t("installAgentOnce") }}</p>
+        </div>
+    </DkModal>
+
     <!-- Rename -->
     <DkModal :model-value="!!renameTarget" :title="$t('renameAgent')" :ok-title="$t('Save')" @update:model-value="renameTarget = $event ? renameTarget : null" @ok="renameAgent">
         <label for="agent-new-name" class="form-label">{{ $t("friendlyName") }}</label>
@@ -57,7 +86,7 @@
     </DkModal>
 
     <!-- Remove -->
-    <DkDangerDialog :model-value="!!removeTarget" :title="$t('removeAgent')" :ok-title="$t('removeAgent')" :impact="[ $t('removeAgentMsg') ]" @update:model-value="removeTarget = $event ? removeTarget : null" @ok="removeAgent($event)">
+    <DkDangerDialog :model-value="!!removeTarget" :title="$t('removeAgent')" :ok-title="$t('removeAgent')" :impact="removeTarget?.kind === 'agent' ? [ $t('removeAgentMsg'), $t('removeHeadlessAgentMsg') ] : [ $t('removeAgentMsg') ]" @update:model-value="removeTarget = $event ? removeTarget : null" @ok="removeAgent($event)">
         <p><strong>{{ removeTarget?.name }}</strong> · {{ removeTarget?.address }}</p>
     </DkDangerDialog>
 </template>
@@ -74,6 +103,7 @@ import DkModal from "../ui/DkModal.vue";
 import DkDangerDialog from "../ui/DkDangerDialog.vue";
 import { reasonArgs } from "../ui/dangerReason";
 import SettingsCard from "../settings/SettingsCard.vue";
+import DkButton from "../ui/DkButton.vue";
 
 interface HostRow {
     endpoint: string;
@@ -83,6 +113,20 @@ interface HostRow {
     /** online, offline, connecting */
     status: string;
     meta: string;
+    /** agent (headless, dials home) or instance (full Kontama at a URL) */
+    kind: string;
+    /** Host name and version of an agent */
+    detail: string;
+    lastSeenFull: string;
+}
+
+interface AgentInfo {
+    url: string;
+    name: string;
+    kind?: string;
+    lastSeen?: string;
+    version?: string;
+    hostname?: string;
 }
 
 const props = defineProps<{
@@ -96,7 +140,7 @@ const { t } = useI18n();
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const root = getCurrentInstance()?.proxy?.$root as any;
 
-const hostRows = computed<HostRow[]>(() => Object.entries(root.agentList as Record<string, { url: string; name: string }>)
+const hostRows = computed<HostRow[]>(() => Object.entries(root.agentList as Record<string, AgentInfo>)
     .map(([ endpoint, agent ]) => {
         const status = root.agentStatusList[endpoint] ?? "connecting";
         const count = props.stackCounts
@@ -106,12 +150,110 @@ const hostRows = computed<HostRow[]>(() => Object.entries(root.agentList as Reco
             endpoint,
             url: agent.url,
             name: endpoint === "" ? t("thisHost") : agent.name || endpoint,
-            address: endpoint === "" ? location.host : endpoint,
+            address: endpoint === "" ? location.host : agent.kind === "agent" && agent.hostname ? `${endpoint} · ${agent.hostname}` : endpoint,
             status,
-            meta: status === "online" ? t("stackCount", [ count ], count) : t(status === "offline" ? "agentOffline" : status),
+            meta: status === "online"
+                ? t("stackCount", [ count ], count)
+                : status === "offline" && agent.kind === "agent" && agent.lastSeen
+                    ? t("agentOfflineSince", [ ago(agent.lastSeen) ])
+                    : t(status === "offline" ? "agentOffline" : status),
+            kind: agent.kind === "agent" ? "agent" : "instance",
+            detail: [ agent.hostname, agent.version ? "v" + agent.version : "" ].filter(Boolean).join(" · "),
+            lastSeenFull: agent.lastSeen ? new Date(agent.lastSeen).toLocaleString() : "",
         };
     })
     .sort((a, b) => (a.endpoint === "" ? -1 : b.endpoint === "" ? 1 : a.name.localeCompare(b.name))));
+
+/**
+ * How long ago, in words
+ * @param time ISO time
+ * @returns e.g. "5 minutes ago"
+ */
+function ago(time: string): string {
+    const minutes = Math.max(0, Math.round((Date.now() - new Date(time).getTime()) / 60000));
+    if (minutes < 1) {
+        return t("justNow");
+    }
+    if (minutes < 60) {
+        return t("timeAgo", [ t("unitMinutes", [ minutes ]) ]);
+    }
+    const hours = Math.round(minutes / 60);
+    if (hours < 48) {
+        return t("timeAgo", [ t("unitHours", [ hours ]) ]);
+    }
+    return t("timeAgo", [ t("unitDays", [ Math.round(hours / 24) ]) ]);
+}
+
+// Install a headless agent
+const showInstallDialog = ref(false);
+const creatingToken = ref(false);
+const installName = ref("");
+const installError = ref("");
+const joinInfo = ref<{ token: string; endpoint: string; expiresAt: string } | null>(null);
+
+/** Open the install dialog at its first step */
+function openInstallDialog() {
+    installName.value = "";
+    installError.value = "";
+    joinInfo.value = null;
+    showInstallDialog.value = true;
+}
+
+/** Ask for a join token for the name in the form */
+function createJoinToken() {
+    const formEl = document.getElementById("install-agent-form") as HTMLFormElement | null;
+    if (formEl && !formEl.reportValidity()) {
+        return;
+    }
+    creatingToken.value = true;
+    installError.value = "";
+    root.getSocket().emit("agentJoinToken", { name: installName.value.trim() }, (res: { ok: boolean; msg?: string; msgi18n?: boolean; token?: string; endpoint?: string; expiresAt?: string }) => {
+        creatingToken.value = false;
+        if (res.ok && res.token && res.endpoint && res.expiresAt) {
+            joinInfo.value = { token: res.token,
+                endpoint: res.endpoint,
+                expiresAt: res.expiresAt };
+        } else {
+            installError.value = res.msgi18n ? t(res.msg ?? "") : res.msg ?? "";
+        }
+    });
+}
+
+/** The compose file that starts the agent on the other host */
+const composeSnippet = computed(() => {
+    if (!joinInfo.value) {
+        return "";
+    }
+    return [
+        "services:",
+        "  kontama-agent:",
+        "    image: ghcr.io/thoemmy/kontama-agent:1",
+        "    restart: unless-stopped",
+        "    environment:",
+        `      KONTAMA_CONTROL_URL: ${location.origin}`,
+        `      KONTAMA_JOIN_TOKEN: ${joinInfo.value.token}`,
+        "      KONTAMA_STACKS_DIR: /opt/stacks",
+        "    volumes:",
+        "      - /var/run/docker.sock:/var/run/docker.sock",
+        "      - ./data:/app/data",
+        "      # Same path inside and outside, so compose finds relative paths",
+        "      - /opt/stacks:/opt/stacks",
+        "",
+    ].join("\n");
+});
+
+/**
+ * Copy a text
+ * @param text Text
+ */
+async function copy(text: string) {
+    try {
+        await navigator.clipboard.writeText(text);
+        root.toastSuccess(t("copied"));
+    } catch {
+        root.toastError(t("copyFailed"));
+    }
+}
 
 // Add
 const showAddDialog = ref(false);
@@ -279,8 +421,54 @@ function removeAgent(reason?: string) {
     }
 }
 
-.hosts__add {
+.hosts__kind {
+    margin-left: var(--dk-space-1);
+    padding: 0 var(--dk-space-1);
+    border: 1px solid var(--dk-color-border);
+    border-radius: var(--dk-radius-xs);
+    color: var(--dk-color-text-muted);
+    font-size: var(--dk-font-size-xs);
+    font-weight: 500;
+}
+
+.hosts__help {
+    color: var(--dk-color-text-muted);
+    font-size: var(--dk-font-size-sm);
+}
+
+.hosts__error {
+    margin: var(--dk-space-2) 0 0;
+    color: var(--dk-color-danger);
+    font-size: var(--dk-font-size-sm);
+}
+
+.hosts__snippet {
+    position: relative;
+    margin-bottom: var(--dk-space-3);
+
+    pre {
+        margin: 0;
+        padding: var(--dk-space-3);
+        border: 1px solid var(--dk-color-border);
+        border-radius: var(--dk-radius-sm);
+        background: var(--dk-color-surface-sunken);
+        font-family: var(--dk-font-mono);
+        font-size: var(--dk-font-size-xs);
+        white-space: pre;
+    }
+}
+
+.hosts__copy {
+    position: absolute;
+    top: var(--dk-space-2);
+    right: var(--dk-space-2);
+}
+
+
+.hosts__add,
+.hosts__install {
     padding: 0;
+    margin-left: var(--dk-space-3);
     border: 0;
     background: transparent;
     color: var(--dk-color-action-text);
