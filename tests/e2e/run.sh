@@ -26,7 +26,7 @@ export KONTAMA_EPSS_URL="http://localhost:5055/epss"
 GROUP1="auto git area details editor mobile5 stack palette dash interact theme logs8 images"
 GROUP2="volumes table update picker files bugs networks transfer fixes16 gitint templates csp"
 GROUP3="arcane rowactions voldetail history settings registries scans security sbom imagedetail updates"
-GROUP4="signatures enforcement activity logs jobs backups hints health users tlsca oidc review session notify meta objhistory reasons governance"
+GROUP4="signatures enforcement activity logs jobs backups hints health users tlsca oidc review session notify meta objhistory reasons governance agents"
 ALL="$GROUP1 $GROUP2 $GROUP3 $GROUP4"
 if [ "${1:-}" = "--group" ]; then
     case "${2:-}" in
@@ -62,6 +62,7 @@ fi
 
 stop_all() {
     pkill -f "$W/seed-start.mts" 2> /dev/null
+    pkill -f "$E2E_REPO/backend/agent.ts" 2> /dev/null
     pkill -f "$W/registry.js" 2> /dev/null
     pkill -f "$W/oidc.js" 2> /dev/null
     pkill -f "$W/gitsrv/server.js" 2> /dev/null
