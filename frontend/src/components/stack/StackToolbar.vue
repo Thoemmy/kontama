@@ -1,16 +1,16 @@
 <template>
-    <!-- Viewers see the stack but change nothing -->
-    <div v-if="$root.can('editor')" class="stack-toolbar" :class="`stack-toolbar--${layout}`" :role="layout === 'bar' ? 'toolbar' : undefined" :aria-label="layout === 'bar' ? $t('stackActions') : undefined">
+    <!-- Viewers see the actions greyed, with the reason -->
+    <div class="stack-toolbar" :class="`stack-toolbar--${layout}`" :role="layout === 'bar' ? 'toolbar' : undefined" :aria-label="layout === 'bar' ? $t('stackActions') : undefined">
         <!-- Editing -->
         <template v-if="ctx.isEditMode">
             <template v-if="layout !== 'menu'">
-                <DkButton v-if="!ctx.isAdd" :size="size" :disabled="ctx.processing" @click="ctx.discardStack">
+                <DkButton v-if="!ctx.isAdd" needs="editor" :size="size" :disabled="ctx.processing" @click="ctx.discardStack">
                     {{ $t("discardStack") }}
                 </DkButton>
-                <DkButton :size="size" :icon="layout === 'bar' ? undefined : 'save'" :disabled="ctx.processing" @click="ctx.saveStack">
+                <DkButton needs="editor" :size="size" :icon="layout === 'bar' ? undefined : 'save'" :disabled="ctx.processing" @click="ctx.saveStack">
                     {{ $t("saveDraft") }}
                 </DkButton>
-                <DkButton :size="size" variant="primary" :icon="layout === 'bar' ? undefined : 'rocket'" :disabled="ctx.processing" @click="ctx.deployStack">
+                <DkButton needs="editor" :size="size" variant="primary" :icon="layout === 'bar' ? undefined : 'rocket'" :disabled="ctx.processing" @click="ctx.deployStack">
                     {{ $t("saveAndDeploy") }}
                 </DkButton>
             </template>
@@ -18,19 +18,19 @@
 
         <!-- Phones: three buttons in the bar, Restart or Start as the primary one -->
         <template v-else-if="layout === 'bar'">
-            <DkButton v-if="ctx.active" :disabled="ctx.processing" @click="ctx.stopStack">
+            <DkButton v-if="ctx.active" needs="editor" :disabled="ctx.processing" @click="ctx.stopStack">
                 {{ $t("stopStack") }}
             </DkButton>
-            <DkButton v-else :disabled="ctx.processing" @click="ctx.enableEditMode">
+            <DkButton v-else needs="editor" :disabled="ctx.processing" @click="ctx.enableEditMode">
                 {{ $t("editStack") }}
             </DkButton>
-            <DkButton :disabled="ctx.processing" @click="ctx.updateStack">
+            <DkButton needs="editor" :disabled="ctx.processing" @click="ctx.updateStack">
                 {{ $t("updateStack") }}
             </DkButton>
-            <DkButton v-if="ctx.active" variant="primary" :disabled="ctx.processing" @click="ctx.restartStack">
+            <DkButton v-if="ctx.active" needs="editor" variant="primary" :disabled="ctx.processing" @click="ctx.restartStack">
                 {{ $t("restartStack") }}
             </DkButton>
-            <DkButton v-else variant="primary" :disabled="ctx.processing" @click="ctx.startStack">
+            <DkButton v-else needs="editor" variant="primary" :disabled="ctx.processing" @click="ctx.startStack">
                 {{ $t("startStack") }}
             </DkButton>
         </template>
@@ -38,36 +38,36 @@
         <!-- Viewing: one primary action, Restart when running, Start otherwise -->
         <template v-else>
             <template v-if="layout === 'inline'">
-                <DkButton :size="size" icon="pen" :disabled="ctx.processing" @click="ctx.enableEditMode">
+                <DkButton needs="editor" :size="size" icon="pen" :disabled="ctx.processing" @click="ctx.enableEditMode">
                     {{ $t("editStack") }}
                 </DkButton>
-                <DkButton :size="size" icon="cloud-arrow-down" :disabled="ctx.processing" @click="ctx.updateStack">
+                <DkButton needs="editor" :size="size" icon="cloud-arrow-down" :disabled="ctx.processing" @click="ctx.updateStack">
                     {{ $t("updateStack") }}
                 </DkButton>
-                <DkButton v-if="ctx.active" :size="size" icon="stop" :disabled="ctx.processing" @click="ctx.stopStack">
+                <DkButton v-if="ctx.active" needs="editor" :size="size" icon="stop" :disabled="ctx.processing" @click="ctx.stopStack">
                     {{ $t("stopStack") }}
                 </DkButton>
-                <DkButton v-if="ctx.active" :size="size" variant="primary" icon="rotate" :disabled="ctx.processing" @click="ctx.restartStack">
+                <DkButton v-if="ctx.active" needs="editor" :size="size" variant="primary" icon="rotate" :disabled="ctx.processing" @click="ctx.restartStack">
                     {{ $t("restartStack") }}
                 </DkButton>
-                <DkButton v-else :size="size" variant="primary" icon="play" :disabled="ctx.processing" @click="ctx.startStack">
+                <DkButton v-else needs="editor" :size="size" variant="primary" icon="play" :disabled="ctx.processing" @click="ctx.startStack">
                     {{ $t("startStack") }}
                 </DkButton>
             </template>
 
             <DkMenu align="end" :size="size" icon="ellipsis" :aria-label="$t('More actions')">
                 <!-- On phones Edit is only in the bar while the stack is stopped -->
-                <DkMenuItem v-if="layout === 'menu' && ctx.active" icon="pen" :disabled="ctx.processing" @click="ctx.enableEditMode">
+                <DkMenuItem v-if="layout === 'menu' && ctx.active" needs="editor" icon="pen" :disabled="ctx.processing" @click="ctx.enableEditMode">
                     {{ $t("editStack") }}
                 </DkMenuItem>
-                <DkMenuItem icon="stop" @click="ctx.downStack">
+                <DkMenuItem needs="editor" icon="stop" @click="ctx.downStack">
                     {{ $t("downStack") }}
                 </DkMenuItem>
-                <DkMenuItem v-if="!ctx.gitStatus" icon="code-branch" @click="showLinkDialog = true">
+                <DkMenuItem v-if="!ctx.gitStatus" needs="editor" icon="code-branch" @click="showLinkDialog = true">
                     {{ $t("linkToGit") }}
                 </DkMenuItem>
                 <DkMenuDivider />
-                <DkMenuItem icon="trash" danger @click="showDeleteDialog = true">
+                <DkMenuItem needs="editor" icon="trash" danger @click="showDeleteDialog = true">
                     {{ $t("deleteStack") }}
                 </DkMenuItem>
             </DkMenu>
@@ -145,6 +145,11 @@ const size = "sm";
 
     > :deep(.btn-primary) {
         flex-grow: 1.4;
+    }
+
+    // A greyed button's reason sits above it and must not be cut off
+    > :deep(.btn.dk-btn--denied) {
+        overflow: visible;
     }
 }
 </style>

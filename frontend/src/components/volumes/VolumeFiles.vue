@@ -13,10 +13,10 @@
                         <font-awesome-icon icon="folder-open" aria-hidden="true" /> /{{ currentDir }}
                     </span>
                     <span class="volume-files__buttons">
-                        <DkButton v-if="$root.can('editor')" size="sm" variant="outline-neutral" icon="file-circle-plus" :title="$t('newFile')" :aria-label="$t('newFileIn', [ '/' + currentDir ])" @click="openName('newFile')" />
-                        <DkButton v-if="$root.can('editor')" size="sm" variant="outline-neutral" icon="folder-plus" :title="$t('newFolder')" :aria-label="$t('newFolderIn', [ '/' + currentDir ])" @click="openName('newFolder')" />
+                        <DkButton needs="editor" size="sm" variant="outline-neutral" icon="file-circle-plus" :title="$t('newFile')" :aria-label="$t('newFileIn', [ '/' + currentDir ])" @click="openName('newFile')" />
+                        <DkButton needs="editor" size="sm" variant="outline-neutral" icon="folder-plus" :title="$t('newFolder')" :aria-label="$t('newFolderIn', [ '/' + currentDir ])" @click="openName('newFolder')" />
                         <input ref="fileInput" type="file" multiple class="visually-hidden" tabindex="-1" aria-hidden="true" @change="pickUploads">
-                        <DkButton v-if="$root.can('editor')" size="sm" variant="outline-neutral" icon="upload" :disabled="!!uploading" :title="$t('uploadFiles')" :aria-label="$t('uploadFilesInto', [ '/' + currentDir ])" @click="fileInput?.click()" />
+                        <DkButton needs="editor" size="sm" variant="outline-neutral" icon="upload" :disabled="!!uploading" :title="$t('uploadFiles')" :aria-label="$t('uploadFilesInto', [ '/' + currentDir ])" @click="fileInput?.click()" />
                         <DkButton size="sm" variant="outline-neutral" icon="download" :title="$t('downloadVolume')" :aria-label="$t('downloadVolume')" @click="download('')" />
                         <DkButton size="sm" variant="outline-neutral" icon="rotate" :title="$t('refresh')" :aria-label="$t('refresh')" @click="reloadAll" />
                     </span>

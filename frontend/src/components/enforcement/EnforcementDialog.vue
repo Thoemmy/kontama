@@ -26,6 +26,7 @@
         <p v-if="!$root.can('admin')" class="enf-dialog__note enf-dialog__admin-only">{{ $t("enforceAnywayAdminOnly") }}</p>
         <template v-if="!$root.can('admin')" #footer="{ cancel }">
             <DkButton variant="outline-neutral" @click="cancel">{{ $t("Close") }}</DkButton>
+            <DkButton needs="admin" variant="danger" class="enf-dialog__anyway">{{ $t(`enforceAnyway_${state.action}`) }}</DkButton>
         </template>
     </DkModal>
 </template>

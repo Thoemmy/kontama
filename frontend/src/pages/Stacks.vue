@@ -7,7 +7,7 @@
                 <DkMenu variant="outline-neutral" icon="ellipsis" align="end" :aria-label="$t('moreActions')" class="stacks-head__more stacks-head__more--phone">
                     <DkMenuItem icon="arrows-rotate" @click="scanFolder">{{ $t("scanFolder") }}</DkMenuItem>
                 </DkMenu>
-                <DkButton v-if="$root.can('editor')" to="/compose" variant="primary" icon="plus" class="stacks-head__new" :aria-label="$t('newStack')" :title="$t('newStack')" />
+                <DkButton needs="editor" to="/compose" variant="primary" icon="plus" class="stacks-head__new" :aria-label="$t('newStack')" :title="$t('newStack')" />
             </template>
             <template v-else #actions>
                 <DkButton to="/settings/git" size="sm" variant="outline-neutral" icon="code-branch">{{ $t("gitRepositories") }}</DkButton>
@@ -15,7 +15,7 @@
                 <DkMenu size="sm" variant="outline-neutral" icon="ellipsis" align="end" :aria-label="$t('moreActions')" class="stacks-head__more">
                     <DkMenuItem icon="arrows-rotate" @click="scanFolder">{{ $t("scanFolder") }}</DkMenuItem>
                 </DkMenu>
-                <DkButton v-if="$root.can('editor')" to="/compose" size="sm" variant="primary" icon="plus">{{ $t("newStack") }}</DkButton>
+                <DkButton needs="editor" to="/compose" size="sm" variant="primary" icon="plus">{{ $t("newStack") }}</DkButton>
             </template>
         </DkPageHeader>
         <StackList v-if="$root.isMobile" filters />

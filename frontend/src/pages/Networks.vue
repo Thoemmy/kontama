@@ -16,8 +16,8 @@
                 </div>
                 <span class="networks-toolbar__spacer" />
                 <DkTableTools v-if="!$root?.isMobile" :table="table" />
-                <DkButton v-if="$root.can('editor')" size="sm" variant="outline-neutral" icon="broom" :disabled="prunableNets.length === 0 || !!working" @click="showPrune = true">{{ $t("removeUnusedNetworks") }}</DkButton>
-                <DkButton v-if="$root.can('editor')" size="sm" variant="outline-neutral" icon="plus" @click="openCreate">{{ $t("createNetwork") }}</DkButton>
+                <DkButton needs="editor" size="sm" variant="outline-neutral" icon="broom" :disabled="prunableNets.length === 0 || !!working" @click="showPrune = true">{{ $t("removeUnusedNetworks") }}</DkButton>
+                <DkButton needs="editor" size="sm" variant="outline-neutral" icon="plus" @click="openCreate">{{ $t("createNetwork") }}</DkButton>
             </header>
 
             <DkSkeleton v-if="loading && networks.length === 0" :rows="5" />

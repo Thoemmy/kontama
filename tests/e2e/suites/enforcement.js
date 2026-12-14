@@ -83,6 +83,24 @@ const ups = stack => read("docker-calls.log").split("\n").filter(l => l.startsWi
   check("override logged with the user", entries.some(e => e.stack === "demo" && e.action === "enforce_override" && e.username === "admin" && (e.detail ?? "").includes("nginx")), entries.slice(0, 5));
   check("block logged", entries.some(e => e.stack === "demo" && e.action === "enforce_blocked"), entries.slice(0, 5));
 
+  // An editor sees the dialog too, with "Restart anyway" greyed: only admins may go ahead
+  const main = (...args) => p.evaluate(a => new Promise(r => document.querySelector("#app")._vnode.component.proxy.getSocket().emit(...a, r)), args);
+  const edUser = await main("addUser", { username: "enzo", password: "Sh0tsPassw0rd!xe", role: "editor" });
+  const ep = await (await b.newContext({ viewport: { width: 1400, height: 1000 } })).newPage();
+  ep.on("pageerror", e => errors.push(e.message));
+  await ep.goto(BASE + "/compose/demo");
+  await ep.fill("#floatingInput", "enzo"); await ep.fill("#floatingPassword", "Sh0tsPassw0rd!xe"); await ep.click("button[type=submit]");
+  await ep.waitForSelector(".stack-toolbar", { timeout: 15000 });
+  await ep.locator(".stack-toolbar button:has-text('Restart')").first().click();
+  await ep.waitForSelector(".enforcement-dialog", { timeout: 20000 });
+  const anyway = ep.locator(".enforcement-dialog .enf-dialog__anyway");
+  check("editor: Restart anyway greyed, only admins", await anyway.count() === 1 && /Restart anyway/.test(await anyway.innerText()) && await anyway.getAttribute("aria-disabled") === "true" && await anyway.getAttribute("data-reason") === "Only admins can do this");
+  before = ups("demo");
+  await anyway.click({ force: true }); await ep.waitForTimeout(1000);
+  check("editor: clicking it starts nothing", ups("demo") === before && await ep.locator(".enforcement-dialog").count() === 1);
+  await ep.context().close();
+  await main("deleteUser", edUser.user?.id);
+
   // A matching rule: the image passes
   await agent("saveSignatureRule", { ...rule, id: ruleId, identity: "^https://github.com/nginx/.*" });
   before = ups("demo");

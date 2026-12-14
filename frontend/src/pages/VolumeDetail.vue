@@ -17,9 +17,10 @@
                 </div>
                 <DkMetaLine v-if="volume" class="volume-page__meta" :items="metaItems" />
             </div>
-            <div v-if="volume && $root.can('editor')" class="volume-page__actions">
-                <DkButton size="sm" variant="outline-neutral" icon="box-archive" :loading="working === 'backup'" :disabled="!!working" @click="backup">{{ $t("backUpNow") }}</DkButton>
+            <div v-if="volume" class="volume-page__actions">
+                <DkButton needs="editor" size="sm" variant="outline-neutral" icon="box-archive" :loading="working === 'backup'" :disabled="!!working" @click="backup">{{ $t("backUpNow") }}</DkButton>
                 <DkButton
+                    needs="editor"
                     size="sm"
                     variant="outline-neutral"
                     icon="trash"

@@ -4,8 +4,8 @@
             <p class="volume-backups__where">{{ $t("backupsStoredIn") }} <code>data/backups/volumes/{{ volume.name }}/</code></p>
             <div class="volume-backups__buttons">
                 <input ref="fileInput" type="file" accept=".gz,.tgz,application/gzip" class="visually-hidden" tabindex="-1" aria-hidden="true" @change="upload">
-                <DkButton v-if="$root.can('editor')" size="sm" variant="outline-neutral" icon="upload" :disabled="!!working" @click="fileInput?.click()">{{ $t("uploadBackup") }}</DkButton>
-                <DkButton v-if="$root.can('editor')" size="sm" variant="primary" icon="box-archive" :loading="working === 'backup'" :disabled="!!working" @click="backup">{{ $t("backUpNow") }}</DkButton>
+                <DkButton needs="editor" size="sm" variant="outline-neutral" icon="upload" :disabled="!!working" @click="fileInput?.click()">{{ $t("uploadBackup") }}</DkButton>
+                <DkButton needs="editor" size="sm" variant="primary" icon="box-archive" :loading="working === 'backup'" :disabled="!!working" @click="backup">{{ $t("backUpNow") }}</DkButton>
             </div>
         </div>
 

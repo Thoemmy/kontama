@@ -1849,5 +1849,7 @@
     "historyEmptyTitle": "Noch nichts aufgezeichnet",
     "historyEmptyText_stack": "Deploys, Neustarts, Git-Syncs und geöffnete Shells dieses Stacks erscheinen hier.",
     "historyEmptyText_image": "Pulls, Pins und das Entfernen dieses Images erscheinen hier.",
-    "historyEmptyText_volume": "Backups, Wiederherstellungen und Downloads dieses Volumes erscheinen hier."
+    "historyEmptyText_volume": "Backups, Wiederherstellungen und Downloads dieses Volumes erscheinen hier.",
+    "needEditor": "Bearbeiter und Admins können das",
+    "needAdmin": "Nur Admins können das"
 }

@@ -16,7 +16,7 @@
             <DkEmptyState v-if="all.length === 0" class="dk-panel__state" icon="layer-group" :title="$t('noStacksTitle')" :text="$t('noStacksText')">
                 <DkButton to="/settings/git" size="sm" variant="outline-neutral" icon="code-branch">{{ $t("gitRepositories") }}</DkButton>
                 <DkButton to="/templates" size="sm" variant="outline-neutral" icon="shapes">{{ $t("fromTemplate") }}</DkButton>
-                <DkButton v-if="root.can('editor')" to="/compose" size="sm" variant="primary" icon="plus">{{ $t("newStack") }}</DkButton>
+                <DkButton needs="editor" to="/compose" size="sm" variant="primary" icon="plus">{{ $t("newStack") }}</DkButton>
             </DkEmptyState>
             <DkEmptyState v-else-if="rows.length === 0" compact class="dk-panel__state" :title="$t('noMatchTitle')" :text="$t('noMatchText')">
                 <DkButton size="sm" variant="outline-neutral" @click="clearFilters">{{ $t("clearFilters") }}</DkButton>
@@ -33,7 +33,7 @@
                 :row-attrs="row => ({ 'data-stack': row.stack.name })"
                 :select-all-label="$t('selectAllStacks')"
                 :select-label="row => $t('selectVolume', [ row.stack.name ])"
-                :unselectable-title="() => $t('stackNotManaged')"
+                :unselectable-title="root.can('editor') ? () => $t('stackNotManaged') : undefined"
                 @sort="sortBy($event as SortKey)"
                 @row-click="open"
             >

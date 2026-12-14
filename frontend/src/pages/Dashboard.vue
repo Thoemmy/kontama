@@ -4,7 +4,7 @@
         <aside v-if="!$root.isMobile && inStackArea" class="sidebar" :aria-label="$t('stacks')">
             <div class="sidebar__head">
                 <h2 class="sidebar__title">{{ $t("stacks") }}</h2>
-                <DkButton v-if="$root.can('editor')" to="/compose" variant="primary" size="sm" icon="plus">{{ $t("newStack") }}</DkButton>
+                <DkButton needs="editor" to="/compose" variant="primary" size="sm" icon="plus">{{ $t("newStack") }}</DkButton>
             </div>
             <StackList />
         </aside>
