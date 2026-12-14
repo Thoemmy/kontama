@@ -19,11 +19,8 @@
                 <button v-if="ctx.gitStatus" type="button" class="stack-head__git" :title="$t('showGitDetails')" @click="ctx.showTab('overview')">
                     <GitStatePill :summary="ctx.gitStatus" />
                 </button>
-                <span v-if="$root.agentCount > 1" class="stack-head__chip">
-                    <font-awesome-icon icon="server" aria-hidden="true" />
-                    {{ ctx.endpoint ? ctx.endpointDisplay : $t("thisHost") }}
-                </span>
             </h1>
+            <DkMetaLine v-if="!ctx.isEditMode && !ctx.isAdd" class="stack-head__meta-line" :items="metaItems" />
 
             <div v-if="!ctx.isAdd && (urls.length > 0 || ctx.stack.isManagedByKontama)" class="stack-head__meta">
                 <a v-for="item in urls" :key="item.url" :href="item.url" target="_blank" rel="noopener" class="stack-head__link">
@@ -48,15 +45,65 @@
  * compose file, and the actions. "Degraded" when the stack runs but not all
  * of its services are up.
  */
-import { computed } from "vue";
+import { computed, getCurrentInstance, onBeforeUnmount, ref, watch } from "vue";
+import { useI18n } from "vue-i18n";
 import Uptime from "../Uptime.vue";
 import DkStatus from "../ui/DkStatus.vue";
 import StackToolbar from "./StackToolbar.vue";
 import GitStatePill from "../git/GitStatePill.vue";
+import DkMetaLine from "../ui/DkMetaLine.vue";
+import type { MetaItem } from "../ui/DkMetaLine.vue";
+import { lastChangeItem } from "../ui/metaLine";
+import type { LastChange } from "../ui/metaLine";
 import { useStackContext } from "./context";
 import { isUp, serviceState } from "./services";
 
 const ctx = useStackContext();
+const { t } = useI18n();
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const root = getCurrentInstance()?.proxy?.$root as any;
+
+// The metadata line: host, Git source, the last deploy
+const lastChange = ref<LastChange | null>(null);
+const now = ref(Date.now());
+const clock = setInterval(() => now.value = Date.now(), 60 * 1000);
+onBeforeUnmount(() => clearInterval(clock));
+
+/** Ask the stack's host who deployed it last */
+function loadLastChange() {
+    const name = ctx.stack.name;
+    if (ctx.isAdd || !name) {
+        lastChange.value = null;
+        return;
+    }
+    root.emitAgent(ctx.endpoint, "stackLastChange", name, (res: { ok: boolean; change?: LastChange | null }) => {
+        if (res.ok && name === ctx.stack.name) {
+            lastChange.value = res.change ?? null;
+            now.value = Date.now();
+        }
+    });
+}
+// Again after a deploy, update or sync ends
+watch(() => [ ctx.stack.name, ctx.endpoint, ctx.isAdd ], loadLastChange, { immediate: true });
+watch(() => ctx.processing, (busy, was) => {
+    if (was && !busy) {
+        loadLastChange();
+    }
+});
+
+const metaItems = computed<(MetaItem | null)[]>(() => {
+    const git = ctx.gitStatus;
+    return [
+        root.agentCount > 1 ? { key: "host",
+            icon: "server",
+            text: ctx.endpoint ? ctx.endpointDisplay : t("thisHost") } : null,
+        git ? { key: "git",
+            icon: "code-branch",
+            text: t("metaGit", [ git.syncedCommit ? `${git.branch}@${git.syncedCommit.slice(0, 7)}` : git.branch ]),
+            title: t("metaGitTitle", [ git.url, git.path || "/" ]) } : null,
+        lastChangeItem(lastChange.value, now.value),
+    ];
+});
 
 const serviceNames = computed(() => Object.keys(ctx.jsonConfig.services ?? {}));
 const serviceCount = computed(() => serviceNames.value.length);
@@ -153,19 +200,6 @@ const urls = computed(() => {
     background-color: var(--dk-color-surface-sunken);
     color: var(--dk-color-text-muted);
     font-weight: 400;
-}
-
-.stack-head__chip {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.4em;
-    padding: 0.15em 0.65em;
-    border: 1px solid var(--dk-color-border);
-    border-radius: var(--dk-radius-pill);
-    color: var(--dk-color-text-muted);
-    font-size: var(--dk-font-size-sm);
-    font-weight: 400;
-    letter-spacing: 0;
 }
 
 .stack-head__meta {

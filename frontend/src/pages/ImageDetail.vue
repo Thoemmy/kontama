@@ -14,6 +14,7 @@
                     <span v-if="image.createdAt" :title="localDateTime(image.createdAt)">· {{ $t("imageBuiltAgo", [ shortDuration(Date.now() - new Date(image.createdAt).getTime()) ]) }}</span>
                     <span v-if="pin" class="image-page__pinned" :title="pin.core ? $t('pinCore') : $t('pinnedImagesDesc')"><font-awesome-icon icon="thumbtack" aria-hidden="true" /> {{ $t("imagePinnedChip") }}</span>
                 </div>
+                <DkMetaLine v-if="image" :items="metaItems" />
             </div>
             <DkMenu v-if="image" class="image-page__more" size="sm" variant="outline-neutral" icon="ellipsis" align="end" floating :aria-label="`${$t('actions')}: ${title}`">
                 <DkMenuItem v-if="image.tags.length > 0 && $root.can('editor')" icon="cloud-arrow-down" class="image-page__pull" :disabled="!!pulling" @click="pull(image.tags[0])">{{ $t("imagePullAgain") }}</DkMenuItem>
@@ -503,6 +504,10 @@
  * packages with the SBOM download.
  */
 import DkSkeleton from "../components/ui/DkSkeleton.vue";
+import DkMetaLine from "../components/ui/DkMetaLine.vue";
+import type { MetaItem } from "../components/ui/DkMetaLine.vue";
+import { lastChangeItem, onTaskFinished } from "../components/ui/metaLine";
+import type { LastChange } from "../components/ui/metaLine";
 import { handleBlocked } from "../components/enforcement/enforcement";
 import { computed, getCurrentInstance, nextTick, onBeforeUnmount, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
@@ -583,7 +588,11 @@ function load() {
         }
         error.value = "";
         const scannedBefore = scan.value?.scannedAt;
+        const tagsBefore = image.value?.tags.join();
         image.value = res.image;
+        if (res.image.tags.join() !== tagsBefore || !scanning.value) {
+            loadLastChange();
+        }
         scan.value = res.scan ?? null;
         status.value = res.scanStatus ?? null;
         signature.value = res.signature ?? null;
@@ -601,6 +610,35 @@ function load() {
     loadList();
     loadPins();
 }
+
+// The metadata line: host, who pulled the image last
+const lastChange = ref<LastChange | null>(null);
+
+/** Ask the audit log who pulled one of the image's tags last */
+function loadLastChange() {
+    const key = `${endpoint.value} ${id.value}`;
+    const targets = image.value?.tags ?? [];
+    if (targets.length === 0) {
+        lastChange.value = null;
+        return;
+    }
+    root.getSocket().emit("objectLastChange", { kind: "image",
+        endpoint: endpoint.value,
+        targets }, (res: { ok: boolean; change?: LastChange | null }) => {
+        if (res.ok && key === `${endpoint.value} ${id.value}`) {
+            lastChange.value = res.change ?? null;
+        }
+    });
+}
+
+onTaskFinished(loadLastChange);
+
+const metaItems = computed<(MetaItem | null)[]>(() => [
+    root.agentCount > 1 ? { key: "host",
+        icon: "server",
+        text: endpoint.value || t("thisHost") } : null,
+    lastChangeItem(lastChange.value),
+]);
 
 /** Images the cleanup never removes (Settings → Scheduled jobs) */
 const pins = ref<ImagePin[]>([]);
