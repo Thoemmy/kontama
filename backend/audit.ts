@@ -431,3 +431,66 @@ export async function lastChangeOf(input: unknown): Promise<LastChange | null> {
         time: String(row.created_date),
         username: row.username ? String(row.username) : undefined };
 }
+
+/** The audit actions the History tab of each kind of object shows */
+const HISTORY_ACTIONS: Record<string, string[]> = {
+    stack: [ "git_stack_linked", "git_stack_unlinked", "git_auto_deploy" ],
+    image: [ "image_pulled", "image_removed", "image_pinned" ],
+    volume: [ "volume_created", "volume_removed", "backup_created", "volume_restored", "backup_tested", "backup_deleted", "backup_downloaded" ],
+};
+
+/** Stack actions whose target is "stack/service" or "stack/path" */
+const HISTORY_STACK_PATH_ACTIONS = [ "shell_opened", "stack_path_deleted" ];
+
+/**
+ * The audit entries of one stack, image or volume, for its History tab.
+ * Address, browser and detail only for admins: anyone who may see the
+ * page may see who did what and when, as in the metadata line.
+ * @param input { kind, endpoint, targets: names it is known by, before, limit }
+ * @param full With address, browser and detail
+ * @returns Entries, newest first, and whether older ones exist
+ */
+export async function objectHistory(input: unknown, full: boolean): Promise<{ entries: AuditEntry[]; hasMore: boolean }> {
+    const q = (input && typeof input === "object" ? input : {}) as Record<string, unknown>;
+    const kind = String(q.kind);
+    const actions = HISTORY_ACTIONS[kind];
+    const targets = Array.isArray(q.targets) ? q.targets.filter((t): t is string => typeof t === "string" && t !== "").slice(0, 50).map(t => t.slice(0, 500)) : [];
+    if (!actions || targets.length === 0) {
+        return { entries: [],
+            hasMore: false };
+    }
+    const limit = typeof q.limit === "number" && Number.isInteger(q.limit) && q.limit > 0 ? Math.min(q.limit, 200) : 50;
+    const query = R.knex("audit")
+        .where("endpoint", typeof q.endpoint === "string" ? q.endpoint : "")
+        .where((w: Knex.QueryBuilder) => {
+            w.where((a: Knex.QueryBuilder) => a.whereIn("action", actions).whereIn("target", targets));
+            if (kind === "stack") {
+                // "!" escapes, the same in SQLite and MySQL
+                const like = targets[0].replace(/[!%_]/g, c => "!" + c) + "/%";
+                w.orWhere((a: Knex.QueryBuilder) => a.whereIn("action", HISTORY_STACK_PATH_ACTIONS).whereRaw("target LIKE ? ESCAPE '!'", [ like ]));
+            }
+        })
+        .orderBy("id", "desc")
+        .limit(limit + 1);
+    if (typeof q.before === "number" && Number.isInteger(q.before) && q.before > 0) {
+        query.where("id", "<", q.before);
+    }
+    const rows = await query;
+    return {
+        entries: rows.slice(0, limit).map((row: Record<string, unknown>) => ({
+            id: row.id as number,
+            time: String(row.created_date),
+            action: String(row.action),
+            result: row.result ? String(row.result) : undefined,
+            username: row.username ? String(row.username) : undefined,
+            endpoint: String(row.endpoint ?? ""),
+            target: row.target ? String(row.target) : undefined,
+            ...(full ? {
+                ip: row.ip ? String(row.ip) : undefined,
+                userAgent: row.user_agent ? String(row.user_agent) : undefined,
+                detail: row.detail ? String(row.detail) : undefined,
+            } : {}),
+        })),
+        hasMore: rows.length > limit,
+    };
+}
