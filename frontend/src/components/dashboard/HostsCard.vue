@@ -464,7 +464,6 @@ function removeAgent(reason?: string) {
     right: var(--dk-space-2);
 }
 
-
 .hosts__add,
 .hosts__install {
     padding: 0;
