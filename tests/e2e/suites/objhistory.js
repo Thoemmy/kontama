@@ -15,7 +15,8 @@ const PW = "Sh0tsPassw0rd!x";
   };
   const p = await signIn("admin", PW);
   const root = "document.querySelector('#app')._vnode.component.proxy";
-  const agentOf = page => (...a) => page.evaluate(([r, a]) => new Promise(res => eval(r).emitAgent(...a, res)), [ root, a ]);
+  // An answer within a minute, or { ok: false, timeout: true }, so a stuck call says which one
+  const agentOf = page => (...a) => page.evaluate(([r, a]) => new Promise(res => { setTimeout(() => res({ ok: false, timeout: true, event: a[1] }), 60000); eval(r).emitAgent(...a, res); }), [ root, a ]);
   const mainOf = page => (...a) => page.evaluate(([r, a]) => new Promise(res => eval(r).getSocket().emit(...a, res)), [ root, a ]);
   const agent = agentOf(p); const main = mainOf(p);
   const rows = page => page.$$eval("[data-testid=object-history] .history-row", els => els.map(e => ({
@@ -25,7 +26,18 @@ const PW = "Sh0tsPassw0rd!x";
 
   // Something to show
   check("update ran", (await agent("", "updateStack", "jellyfin", {})).ok);
-  check("backup ran", (await agent("", "backupVolume", "old-wiki_data")).ok);
+  // Another backup of the volume may still be running from an earlier suite: try again
+  const backup = async () => {
+    let res;
+    for (let i = 0; i < 20; i++) {
+      res = await agent("", "backupVolume", "old-wiki_data");
+      if (res.ok || !/already running/.test(String(res.msg))) break;
+      await p.waitForTimeout(1500);
+    }
+    return res;
+  };
+  const bk1 = await backup();
+  check("backup ran", bk1.ok, bk1);
   check("pull ran", (await agent("", "pullImage", "nginx:alpine", { force: false })).ok);
 
   // Stack: the tab, the activity, the audit link for admins
@@ -76,7 +88,8 @@ const PW = "Sh0tsPassw0rd!x";
   // The event: admins get everything, paging, nothing for unknown kinds
   let h = await main("objectHistory", { kind: "volume", endpoint: "", targets: [ "old-wiki_data" ] });
   check("objectHistory: admin gets address", h.ok && h.full === true && h.entries.some(e => e.ip), h);
-  check("second backup ran", (await agent("", "backupVolume", "old-wiki_data")).ok);
+  const bk2 = await backup();
+  check("second backup ran", bk2.ok, bk2);
   const one = await main("objectHistory", { kind: "volume", endpoint: "", targets: [ "old-wiki_data" ], limit: 1 });
   const older = await main("objectHistory", { kind: "volume", endpoint: "", targets: [ "old-wiki_data" ], limit: 1, before: one.entries?.[0]?.id });
   check("objectHistory: pages", one.entries?.length === 1 && one.hasMore === true && older.entries?.length === 1 && older.entries[0].id < one.entries[0].id, [ one, older ]);
