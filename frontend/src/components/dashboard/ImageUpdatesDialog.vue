@@ -36,7 +36,7 @@
         <p class="images__hint">{{ $t("imageUpdatesHint") }}</p>
 
         <template #footer>
-            <DkButton v-if="$root.can('editor')" icon="arrows-rotate" :loading="checking" @click="emit('check')">{{ $t("checkNow") }}</DkButton>
+            <DkButton needs="editor" icon="arrows-rotate" :loading="checking" @click="emit('check')">{{ $t("checkNow") }}</DkButton>
             <DkButton variant="primary" @click="emit('update:modelValue', false)">{{ $t("Close") }}</DkButton>
         </template>
     </DkModal>

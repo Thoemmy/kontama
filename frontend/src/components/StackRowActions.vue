@@ -8,24 +8,22 @@
         <DkButton v-else-if="canEdit" size="sm" variant="outline-neutral" icon="play" :disabled="busy" :title="$t('startStack')" :aria-label="$t('startStackNamed', [ stack.name ])" @click="run('startStack')" />
 
         <DkMenu align="end" size="sm" variant="outline-neutral" icon="ellipsis" :aria-label="$t('moreActionsFor', [ stack.name ])">
-            <DkMenuItem v-if="canEdit" icon="cloud-arrow-down" :disabled="busy" @click="update">
+            <DkMenuItem needs="editor" icon="cloud-arrow-down" :disabled="busy" @click="update">
                 {{ $t("updateStack") }}
             </DkMenuItem>
             <DkMenuItem icon="file-lines" :to="`${url}?tab=logs`">
                 {{ $t("logs") }}
             </DkMenuItem>
-            <template v-if="canEdit">
-                <DkMenuItem icon="pen" :to="`${url}?edit=1`">
-                    {{ $t("editStack") }}
-                </DkMenuItem>
-                <DkMenuItem v-if="active" icon="stop" :disabled="busy" @click="run('downStack')">
-                    {{ $t("downStack") }}
-                </DkMenuItem>
-                <DkMenuDivider />
-                <DkMenuItem icon="trash" danger :disabled="busy" @click="showDelete = true">
-                    {{ $t("deleteStack") }}
-                </DkMenuItem>
-            </template>
+            <DkMenuItem needs="editor" icon="pen" :to="`${url}?edit=1`">
+                {{ $t("editStack") }}
+            </DkMenuItem>
+            <DkMenuItem v-if="active" needs="editor" icon="stop" :disabled="busy" @click="run('downStack')">
+                {{ $t("downStack") }}
+            </DkMenuItem>
+            <DkMenuDivider />
+            <DkMenuItem needs="editor" icon="trash" danger :disabled="busy" @click="showDelete = true">
+                {{ $t("deleteStack") }}
+            </DkMenuItem>
         </DkMenu>
 
         <UpdateDialog v-if="showUpdate" v-model="showUpdate" :stack-name="stack.name" :volumes="volumes" @confirm="runUpdate" />
@@ -63,7 +61,7 @@ const props = defineProps<{
 const root = getCurrentInstance()?.proxy?.$root as any;
 
 const active = computed(() => props.stack.status === RUNNING);
-/** Viewers only get the logs link */
+/** Viewers get no row buttons; the menu shows the actions greyed */
 const canEdit = computed(() => root.can("editor"));
 const endpoint = computed(() => props.stack.endpoint ?? "");
 const busy = ref(false);

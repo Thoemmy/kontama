@@ -17,15 +17,15 @@
                     <template v-if="checkedAt">{{ $t("updatesCheckedAgo", [ ago(checkedAt) ]) }}</template>
                     <template v-else>{{ $t("updatesNotChecked") }}</template>
                 </span>
-                <DkButton v-if="$root.can('editor')" id="upd-check" size="sm" variant="outline-neutral" icon="arrows-rotate" :loading="checking" :disabled="checking" @click="checkUpdates">{{ checking ? $t("checkingForUpdates") : $t("updCheckButton") }}</DkButton>
-                <DkButton v-if="sigOn && $root.can('editor')" id="sig-check-all" size="sm" variant="outline-neutral" icon="certificate" :loading="sigStarting" :disabled="sigBusy" @click="checkSignatures('all')">{{ sigBusy ? $t("sigProgress", [ sigRemaining ]) : $t("sigCheckAll") }}</DkButton>
-                <DkButton v-if="scansOn && $root.can('editor')" id="scan-all" size="sm" variant="outline-neutral" icon="shield-halved" :loading="scanStarting === 'all'" :disabled="scansBusy" @click="scan('all')">{{ scansBusy ? $t("scanProgress", [ scanRemaining ]) : $t("scanAll") }}</DkButton>
+                <DkButton id="upd-check" needs="editor" size="sm" variant="outline-neutral" icon="arrows-rotate" :loading="checking" :disabled="checking" @click="checkUpdates">{{ checking ? $t("checkingForUpdates") : $t("updCheckButton") }}</DkButton>
+                <DkButton v-if="sigOn" id="sig-check-all" needs="editor" size="sm" variant="outline-neutral" icon="certificate" :loading="sigStarting" :disabled="sigBusy" @click="checkSignatures('all')">{{ sigBusy ? $t("sigProgress", [ sigRemaining ]) : $t("sigCheckAll") }}</DkButton>
+                <DkButton v-if="scansOn" id="scan-all" needs="editor" size="sm" variant="outline-neutral" icon="shield-halved" :loading="scanStarting === 'all'" :disabled="scansBusy" @click="scan('all')">{{ scansBusy ? $t("scanProgress", [ scanRemaining ]) : $t("scanAll") }}</DkButton>
                 <DkButton v-if="scansOn" size="sm" variant="outline-neutral" icon="chart-line" class="images-security-link" :to="{ path: '/security', query: endpoint ? { host: endpoint } : {} }">{{ $t("securityOpen") }}</DkButton>
-                <DkMenu v-if="$root.can('editor')" :label="$t('cleanUp')" icon="broom" size="sm" align="end" variant="outline-neutral">
-                    <DkMenuItem icon="trash" :disabled="danglingImages.length === 0" @click="askPrune(false)">
+                <DkMenu :label="$t('cleanUp')" icon="broom" size="sm" align="end" variant="outline-neutral">
+                    <DkMenuItem needs="editor" icon="trash" :disabled="danglingImages.length === 0" @click="askPrune(false)">
                         {{ $t("removeDangling") }} · {{ formatBytes(sum(danglingImages)) }}
                     </DkMenuItem>
-                    <DkMenuItem icon="trash" :disabled="prunableImages.length === 0" @click="askPrune(true)">
+                    <DkMenuItem needs="editor" icon="trash" :disabled="prunableImages.length === 0" @click="askPrune(true)">
                         {{ $t("removeAllUnused") }} · {{ formatBytes(sum(prunableImages)) }}
                     </DkMenuItem>
                 </DkMenu>

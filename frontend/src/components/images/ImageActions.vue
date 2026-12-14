@@ -3,9 +3,9 @@
         <UpdateMenu v-if="$root.can('editor')" :image="image" :endpoint="endpoint" :name="name" :busy="pulling" @pull="emit('pull', $event)" />
         <DkMenu class="image-more" size="sm" variant="outline-neutral" icon="ellipsis" align="end" floating :aria-label="`${$t('actions')}: ${name}`">
             <DkMenuItem icon="arrow-up-right-from-square" class="image-more__open" :to="imageLink(image.id, endpoint)">{{ $t("imageOpenDetails") }}</DkMenuItem>
-            <DkMenuItem v-if="scansOn && $root.can('editor')" icon="shield-halved" class="image-more__scan" :disabled="scanQueued" @click="emit('scan')">{{ $t("scanImage") }}</DkMenuItem>
-            <DkMenuItem v-if="sigOn && $root.can('editor')" icon="certificate" class="image-more__sig" :disabled="sigQueued" @click="emit('sign')">{{ $t("sigCheckOne") }}</DkMenuItem>
-            <DkMenuItem v-if="!image.dangling && $root.can('editor')" icon="cloud-arrow-down" class="image-more__pull" :disabled="pulling" @click="emit('pull', image.tags[0])">{{ $t("imagePullAgain") }}</DkMenuItem>
+            <DkMenuItem v-if="scansOn" needs="editor" icon="shield-halved" class="image-more__scan" :disabled="scanQueued" @click="emit('scan')">{{ $t("scanImage") }}</DkMenuItem>
+            <DkMenuItem v-if="sigOn" needs="editor" icon="certificate" class="image-more__sig" :disabled="sigQueued" @click="emit('sign')">{{ $t("sigCheckOne") }}</DkMenuItem>
+            <DkMenuItem v-if="!image.dangling" needs="editor" icon="cloud-arrow-down" class="image-more__pull" :disabled="pulling" @click="emit('pull', image.tags[0])">{{ $t("imagePullAgain") }}</DkMenuItem>
             <template v-if="scansOn">
                 <DkMenuDivider />
                 <DkMenuItem v-for="f in SBOM_FORMATS" :key="f.key" icon="download" :class="`image-more__sbom image-more__sbom--${f.key}`" :disabled="!!making" @click="download(endpoint, image.id, f.key)">
@@ -15,9 +15,9 @@
             <DkMenuDivider />
             <DkMenuItem v-if="!image.dangling" icon="copy" class="image-more__copy" @click="copy(image.tags[0])">{{ $t("imageCopyRef") }}</DkMenuItem>
             <DkMenuItem icon="copy" class="image-more__copy-id" @click="copy(image.id)">{{ $t("imageCopyId") }}</DkMenuItem>
-            <template v-if="image.users.length === 0 && $root.can('editor')">
+            <template v-if="image.users.length === 0">
                 <DkMenuDivider />
-                <DkMenuItem icon="trash" danger class="image-more__remove" :disabled="busy" @click="emit('remove')">{{ $t("removeImage") }}</DkMenuItem>
+                <DkMenuItem needs="editor" icon="trash" danger class="image-more__remove" :disabled="busy" @click="emit('remove')">{{ $t("removeImage") }}</DkMenuItem>
             </template>
         </DkMenu>
     </div>

@@ -4,8 +4,8 @@
             <h1 v-if="!inSettings" class="dk-page-title git-page__title">{{ $t("gitRepositories") }}</h1>
             <HostPicker />
             <div class="git-page__actions">
-                <DkButton v-if="$root.can('editor')" size="sm" variant="outline-neutral" icon="rotate" :loading="refreshing === 'all'" :disabled="!!refreshing || repos.length === 0" @click="refresh()">{{ $t("checkForChanges") }}</DkButton>
-                <DkButton v-if="$root.can('admin')" size="sm" variant="primary" icon="plus" @click="dialog = { kind: 'add' }">{{ $t("addRepository") }}</DkButton>
+                <DkButton needs="editor" size="sm" variant="outline-neutral" icon="rotate" :loading="refreshing === 'all'" :disabled="!!refreshing || repos.length === 0" @click="refresh()">{{ $t("checkForChanges") }}</DkButton>
+                <DkButton needs="admin" size="sm" variant="primary" icon="plus" @click="dialog = { kind: 'add' }">{{ $t("addRepository") }}</DkButton>
             </div>
         </header>
 
@@ -16,7 +16,7 @@
         <div v-else-if="repos.length === 0" class="dk-panel git-empty">
             <font-awesome-icon icon="code-branch" class="git-empty__icon" aria-hidden="true" />
             <p>{{ $t("noRepositories") }}</p>
-            <DkButton v-if="$root.can('admin')" variant="primary" icon="plus" @click="dialog = { kind: 'add' }">{{ $t("addRepository") }}</DkButton>
+            <DkButton needs="admin" variant="primary" icon="plus" @click="dialog = { kind: 'add' }">{{ $t("addRepository") }}</DkButton>
         </div>
 
         <section v-for="repo in repos" :key="repo.id" class="dk-panel git-repo" :aria-labelledby="`repo-${repo.id}`">
@@ -29,8 +29,8 @@
                     <span v-if="repo.hasToken" class="git-repo__chip" :title="$t('usesToken')"><font-awesome-icon icon="key" aria-hidden="true" /><span class="visually-hidden">{{ $t("usesToken") }}</span></span>
                 </div>
                 <div class="git-repo__actions">
-                    <DkButton v-if="$root.can('editor')" size="sm" variant="outline-neutral" icon="rotate" :loading="refreshing === repo.id" :disabled="!!refreshing" :title="$t('checkForChanges')" :aria-label="`${$t('checkForChanges')}: ${repoName(repo.url)}`" @click="refresh(repo)" />
-                    <DkButton v-if="$root.can('editor')" size="sm" variant="outline-neutral" icon="file-import" :disabled="!repo.headCommit" @click="dialog = { kind: 'import', repo }">{{ $t("importStacksButton") }}</DkButton>
+                    <DkButton needs="editor" size="sm" variant="outline-neutral" icon="rotate" :loading="refreshing === repo.id" :disabled="!!refreshing" :title="$t('checkForChanges')" :aria-label="`${$t('checkForChanges')}: ${repoName(repo.url)}`" @click="refresh(repo)" />
+                    <DkButton needs="editor" size="sm" variant="outline-neutral" icon="file-import" :disabled="!repo.headCommit" @click="dialog = { kind: 'import', repo }">{{ $t("importStacksButton") }}</DkButton>
                     <DkMenu v-if="$root.can('admin')" align="end" size="sm" icon="ellipsis" :aria-label="$t('repositoryActions', [ repoName(repo.url) ])">
                         <DkMenuItem icon="pen" @click="dialog = { kind: 'edit', repo }">{{ $t("editRepository") }}</DkMenuItem>
                         <DkMenuItem icon="trash" danger @click="dialog = { kind: 'remove', repo }">{{ $t("removeRepository") }}</DkMenuItem>

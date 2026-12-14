@@ -6,9 +6,9 @@
             <span class="stack-git__checked">
                 <template v-if="status.fetchedAt">{{ $t("checkedAgo", [ $t("timeAgo", [ ago(status.fetchedAt) ]) ]) }}</template>
             </span>
-            <DkButton v-if="$root.can('editor')" size="sm" variant="outline-neutral" icon="rotate" :loading="refreshing" :disabled="refreshing || ctx.processing" :title="$t('checkForChanges')" :aria-label="$t('checkForChanges')" @click="refresh" />
-            <DkMenu v-if="$root.can('editor')" align="end" size="sm" icon="ellipsis" :aria-label="$t('gitActions')">
-                <DkMenuItem icon="link-slash" danger @click="showUnlink = true">{{ $t("unlinkFromGit") }}</DkMenuItem>
+            <DkButton needs="editor" size="sm" variant="outline-neutral" icon="rotate" :loading="refreshing" :disabled="refreshing || ctx.processing" :title="$t('checkForChanges')" :aria-label="$t('checkForChanges')" @click="refresh" />
+            <DkMenu align="end" size="sm" icon="ellipsis" :aria-label="$t('gitActions')">
+                <DkMenuItem needs="editor" icon="link-slash" danger @click="showUnlink = true">{{ $t("unlinkFromGit") }}</DkMenuItem>
             </DkMenu>
         </header>
 
@@ -98,8 +98,8 @@
 
             <div v-if="status.behind || status.changedFiles.length > 0" class="stack-git__actions">
                 <DkButton v-if="status.changedFiles.length > 0" size="sm" variant="outline-neutral" icon="code-compare" @click="showDiff = true">{{ $t("showChanges", [ status.changedFiles.length ], status.changedFiles.length) }}</DkButton>
-                <DkButton v-if="$root.can('editor')" size="sm" variant="outline-neutral" icon="file-import" :disabled="ctx.processing" @click="confirm(false)">{{ $t("syncFiles") }}</DkButton>
-                <DkButton v-if="$root.can('editor')" size="sm" variant="primary" icon="cloud-arrow-down" :disabled="ctx.processing" @click="confirm(true)">{{ $t("syncAndDeploy") }}</DkButton>
+                <DkButton needs="editor" size="sm" variant="outline-neutral" icon="file-import" :disabled="ctx.processing" @click="confirm(false)">{{ $t("syncFiles") }}</DkButton>
+                <DkButton needs="editor" size="sm" variant="primary" icon="cloud-arrow-down" :disabled="ctx.processing" @click="confirm(true)">{{ $t("syncAndDeploy") }}</DkButton>
             </div>
         </div>
 

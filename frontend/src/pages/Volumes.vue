@@ -15,10 +15,10 @@
                     <input v-model="search" type="search" class="form-control form-control-sm" :placeholder="$t('searchVolumes')" :aria-label="$t('searchVolumes')">
                 </div>
                 <span class="volumes-toolbar__hint">{{ $t("volumeSizesHint") }}</span>
-                <DkButton v-if="$root.can('editor') && unusedCount > 0" size="sm" variant="outline-neutral" icon="broom" :disabled="!!working" @click="openBulk('unused')">{{ $t("removeUnusedVolumes", [ unusedCount ]) }}</DkButton>
+                <DkButton v-if="unusedCount > 0" needs="editor" size="sm" variant="outline-neutral" icon="broom" :disabled="!!working" @click="openBulk('unused')">{{ $t("removeUnusedVolumes", [ unusedCount ]) }}</DkButton>
                 <DkTableTools v-if="!$root?.isMobile" :table="table" />
                 <DkButton size="sm" variant="outline-neutral" icon="rotate" :disabled="loading" :title="$t('measureNow')" :aria-label="$t('measureNow')" @click="load(true)" />
-                <DkButton v-if="$root.can('editor')" size="sm" variant="outline-neutral" icon="plus" @click="openCreate">{{ $t("createVolume") }}</DkButton>
+                <DkButton needs="editor" size="sm" variant="outline-neutral" icon="plus" @click="openCreate">{{ $t("createVolume") }}</DkButton>
             </header>
 
             <DkSkeleton v-if="loading && volumes.length === 0" :rows="5" />
@@ -75,10 +75,10 @@
                     <div class="volume-card__top">
                         <VolumeName :volume="vol" :endpoint="endpoint" :to="volumeLink(vol.name, endpoint)" />
                         <DkMenu align="end" size="sm" icon="ellipsis" :aria-label="$t('volumeActions', [ vol.name ])">
-                            <DkMenuItem v-if="$root.can('editor')" icon="box-archive" :disabled="!!working" @click="backup(vol)">{{ $t("backUpNow") }}</DkMenuItem>
+                            <DkMenuItem needs="editor" icon="box-archive" :disabled="!!working" @click="backup(vol)">{{ $t("backUpNow") }}</DkMenuItem>
                             <DkMenuItem icon="folder-open" :to="volumeLink(vol.name, endpoint, 'files')">{{ $t("files") }}</DkMenuItem>
                             <DkMenuItem icon="clock-rotate-left" :to="volumeLink(vol.name, endpoint, 'backups')">{{ $t("backups") }}</DkMenuItem>
-                            <DkMenuItem v-if="vol.status === 'unused' && $root.can('editor')" icon="trash" danger @click="openDelete(vol)">{{ $t("deleteVolume") }}</DkMenuItem>
+                            <DkMenuItem v-if="vol.status === 'unused'" needs="editor" icon="trash" danger @click="openDelete(vol)">{{ $t("deleteVolume") }}</DkMenuItem>
                         </DkMenu>
                     </div>
                     <div class="volume-card__meta">

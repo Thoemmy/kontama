@@ -8,8 +8,8 @@
                     {{ feedsText }}
                 </span>
                 <DkButton
-                    v-if="overview?.enabled && $root.can('editor')"
-                    id="security-scan-all"
+                    v-if="overview?.enabled" id="security-scan-all"
+                    needs="editor"
                     size="sm"
                     variant="outline-neutral"
                     icon="rotate"
