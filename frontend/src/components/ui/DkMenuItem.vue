@@ -112,7 +112,8 @@ function onClick(event: MouseEvent) {
 </script>
 
 <style lang="scss">
-.dropdown-item.dk-menu-item--denied {
+.dropdown-item.disabled.dk-menu-item--denied {
+    color: var(--dk-color-text-subtle);
     cursor: not-allowed;
 }
 
@@ -120,6 +121,7 @@ function onClick(event: MouseEvent) {
     display: block;
     margin-top: 2px;
     padding-left: calc(1em + 0.25rem);
+    color: var(--dk-color-text-muted);
     font-size: var(--dk-font-size-xs, 12px);
     white-space: normal;
 }

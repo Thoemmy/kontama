@@ -8,8 +8,11 @@
         :class="classes"
         aria-disabled="true"
         :data-reason="reason"
+        :data-tip="tipSide"
         :aria-describedby="reasonId"
         @click.prevent.stop
+        @mouseenter="placeTip"
+        @focus="placeTip"
     >
         <font-awesome-icon v-if="icon" :icon="icon" :class="{ 'me-1': hasLabel() }" aria-hidden="true" />
         <template v-if="icon && hasLabel()">{{ " " }}</template>
@@ -56,7 +59,7 @@ export type ButtonVariant =
  * It renders Bootstrap's .btn classes for now, so the look stays the same;
  * when the visual refresh lands only this file needs to change.
  */
-import { Comment, Fragment, Text, computed, getCurrentInstance, useAttrs, useId, useSlots } from "vue";
+import { Comment, Fragment, Text, computed, getCurrentInstance, ref, useAttrs, useId, useSlots } from "vue";
 import { useI18n } from "vue-i18n";
 import type { VNode } from "vue";
 import { RouterLink } from "vue-router";
@@ -105,6 +108,16 @@ const reasonId = useId();
 /** The user's role is too low for this action */
 const denied = computed(() => !!props.needs && !!root?.can && !root.can(props.needs));
 const reason = computed(() => props.needs === "admin" ? t("needAdmin") : t("needEditor"));
+/** Which edge the reason lines up with: the one away from the nearer side of the window */
+const tipSide = ref<"start" | "end">("end");
+/**
+ * Line the reason up so it stays inside the window
+ * @param event Hover or focus
+ */
+function placeTip(event: Event) {
+    const rect = (event.currentTarget as HTMLElement).getBoundingClientRect();
+    tipSide.value = rect.left + rect.width / 2 < window.innerWidth / 2 ? "start" : "end";
+}
 /** Attributes of a denied button: no click handler and no title (the reason shows instead) */
 const deniedAttrs = computed(() => {
     const rest: Record<string, unknown> = {};
@@ -194,32 +207,46 @@ const classes = computed(() => [
 </script>
 
 <style lang="scss">
-// A button the role does not allow: greyed like a disabled one, but it can
-// be focused, so the reason shows on hover, on focus and on a tap
-.btn.dk-btn--denied {
+// A button the role does not allow: greyed (not with opacity, which would
+// fade the reason too), but it can be focused, so the reason shows on hover,
+// on focus and on a tap
+.btn.dk-btn--denied,
+.btn.dk-btn--denied:hover,
+.btn.dk-btn--denied:active {
     position: relative;
-    opacity: 0.55;
+    overflow: visible;
+    border-color: transparent;
+    background-color: var(--dk-color-surface-sunken);
+    box-shadow: none;
+    color: var(--dk-color-text-subtle);
     cursor: not-allowed;
+}
 
-    &:hover::after,
-    &:focus::after {
-        content: attr(data-reason);
-        position: absolute;
-        right: 0;
-        bottom: calc(100% + 6px);
-        z-index: 1090;
-        width: max-content;
-        max-width: 16rem;
-        padding: 4px 8px;
-        border-radius: var(--dk-radius-sm, 6px);
-        background: var(--dk-color-text, #1f2937);
-        color: var(--dk-color-surface, #fff);
-        font-size: var(--dk-font-size-xs, 12px);
-        font-weight: 400;
-        line-height: 1.4;
-        text-align: left;
-        white-space: normal;
-        pointer-events: none;
-    }
+.btn.dk-btn--denied:hover::after,
+.btn.dk-btn--denied:focus::after {
+    content: attr(data-reason);
+    position: absolute;
+    right: 0;
+    bottom: calc(100% + 6px);
+    z-index: 1090;
+    width: max-content;
+    max-width: 16rem;
+    padding: 4px 8px;
+    border-radius: var(--dk-radius-sm, 6px);
+    background: var(--dk-color-text, #1f2937);
+    box-shadow: 0 4px 12px rgb(0 0 0 / 18%);
+    color: var(--dk-color-surface, #fff);
+    font-size: var(--dk-font-size-xs, 12px);
+    font-weight: 500;
+    line-height: 1.4;
+    text-align: left;
+    white-space: normal;
+    pointer-events: none;
+}
+
+.btn.dk-btn--denied[data-tip="start"]:hover::after,
+.btn.dk-btn--denied[data-tip="start"]:focus::after {
+    right: auto;
+    left: 0;
 }
 </style>

@@ -146,5 +146,10 @@ const size = "sm";
     > :deep(.btn-primary) {
         flex-grow: 1.4;
     }
+
+    // A greyed button's reason sits above it and must not be cut off
+    > :deep(.btn.dk-btn--denied) {
+        overflow: visible;
+    }
 }
 </style>
