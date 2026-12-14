@@ -224,6 +224,19 @@ function entryOf(row: Record<string, unknown>): ActivityEntry {
     };
 }
 
+/** Actions that put a new version of a stack in place: deploys, updates, Git syncs, update jobs */
+const CHANGE_ACTIONS = [ "deploy", "update", "git_sync", "git_import", "git_auto_deployed", "job_stack_update_ok", "job_stack_update_warning" ];
+
+/**
+ * The last time a stack was deployed, updated or synced, for the metadata line of its page
+ * @param stack Stack name
+ * @returns The entry, or null when the log has none
+ */
+export async function lastStackChange(stack: string): Promise<ActivityEntry | null> {
+    const row = await R.knex("activity").where("stack_name", stack).whereIn("action", CHANGE_ACTIONS).orderBy("id", "desc").first();
+    return row ? entryOf(row) : null;
+}
+
 /** Stack statuses at the last check of the watcher */
 let lastStatuses: Map<string, number> | undefined;
 

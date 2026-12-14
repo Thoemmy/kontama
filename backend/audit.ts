@@ -37,7 +37,7 @@ const CATEGORY_ACTIONS: Record<AuditCategory, string[]> = {
     jobs: [ "job_saved", "job_enabled", "job_deleted", "job_run", "image_pinned" ],
     git: [ "git_repo_added", "git_repo_updated", "git_repo_removed", "git_stack_linked", "git_stack_unlinked", "git_auto_deploy" ],
     access: [ "console_opened", "shell_opened", "backup_downloaded" ],
-    data: [ "volume_created", "volume_removed", "volumes_removed", "volume_restored", "backup_tested", "backup_deleted", "image_removed", "images_pruned", "network_created", "network_removed", "networks_pruned", "stack_path_deleted" ],
+    data: [ "volume_created", "volume_removed", "volumes_removed", "volume_restored", "backup_created", "backup_tested", "backup_deleted", "image_pulled", "image_removed", "images_pruned", "network_created", "network_removed", "networks_pruned", "stack_path_deleted" ],
 };
 
 /** An entry as the audit page shows it */
@@ -209,6 +209,8 @@ const AGENT_EVENTS: Record<string, AgentAudit> = {
         target: a => a[0] },
     removeVolumes: { action: "volumes_removed",
         target: a => Array.isArray(a[0]) ? a[0].join(", ") : a[0] },
+    backupVolume: { action: "backup_created",
+        target: a => a[0] },
     restoreVolume: { action: "volume_restored",
         target: a => a[0],
         detail: a => a[1] },
@@ -218,6 +220,8 @@ const AGENT_EVENTS: Record<string, AgentAudit> = {
     deleteVolumeBackup: { action: "backup_deleted",
         target: a => a[0],
         detail: a => a[1] },
+    pullImage: { action: "image_pulled",
+        target: a => a[0] },
     removeImage: { action: "image_removed",
         target: a => a[0] },
     pruneImages: { action: "images_pruned",
@@ -384,4 +388,46 @@ export async function auditPage(query: AuditQuery): Promise<{ entries: AuditEntr
         users: users.map((row: { username: string }) => String(row.username)),
         retentionDays: await auditRetention(),
     };
+}
+
+/** What the metadata line of an object page shows: who did the last change, and when */
+export interface LastChange {
+    action: string;
+    time: string;
+    username?: string;
+}
+
+/** The changes the metadata line of each kind of object shows */
+const META_ACTIONS: Record<string, string[]> = {
+    image: [ "image_pulled" ],
+    volume: [ "backup_created", "volume_restored", "volume_created" ],
+};
+
+/**
+ * The last successful change of an image or volume in the audit log, for
+ * its metadata line. Only the action, time and user: no address or browser,
+ * so anyone who sees the page may see it.
+ * @param input { kind: "image" | "volume", endpoint, targets: names it is known by }
+ * @returns The change, or null when the log has none
+ */
+export async function lastChangeOf(input: unknown): Promise<LastChange | null> {
+    const q = (input && typeof input === "object" ? input : {}) as Record<string, unknown>;
+    const actions = META_ACTIONS[String(q.kind)];
+    const targets = Array.isArray(q.targets) ? q.targets.filter((t): t is string => typeof t === "string" && t !== "").slice(0, 50).map(t => t.slice(0, 500)) : [];
+    if (!actions || targets.length === 0) {
+        return null;
+    }
+    const row = await R.knex("audit")
+        .whereIn("action", actions)
+        .whereIn("target", targets)
+        .where("endpoint", typeof q.endpoint === "string" ? q.endpoint : "")
+        .where((w: Knex.QueryBuilder) => w.whereNull("result").orWhereNot("result", "failed"))
+        .orderBy("id", "desc")
+        .first();
+    if (!row) {
+        return null;
+    }
+    return { action: String(row.action),
+        time: String(row.created_date),
+        username: row.username ? String(row.username) : undefined };
 }
