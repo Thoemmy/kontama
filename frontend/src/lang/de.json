@@ -1841,5 +1841,13 @@
     "metaNoBackup": "Noch kein Backup",
     "audit_image_pulled": "Image gepullt",
     "audit_backup_created": "Volume gesichert",
-    "metaJustNow": "gerade eben"
+    "metaJustNow": "gerade eben",
+    "history": "Verlauf",
+    "historyFullAudit": "Im Audit-Log öffnen",
+    "historyLoadFailed": "Verlauf konnte nicht geladen werden",
+    "historyLoadFailedText": "Der Server hat nicht rechtzeitig geantwortet.",
+    "historyEmptyTitle": "Noch nichts aufgezeichnet",
+    "historyEmptyText_stack": "Deploys, Neustarts, Git-Syncs und geöffnete Shells dieses Stacks erscheinen hier.",
+    "historyEmptyText_image": "Pulls, Pins und das Entfernen dieses Images erscheinen hier.",
+    "historyEmptyText_volume": "Backups, Wiederherstellungen und Downloads dieses Volumes erscheinen hier."
 }
