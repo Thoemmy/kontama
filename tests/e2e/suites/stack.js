@@ -68,7 +68,11 @@ const check = (name, ok, extra = "") => { console.log(`${ok ? "PASS" : "FAIL"}  
     // shell from the table
     await p.locator("[role=tab]", { hasText: "Overview" }).click(); await p.waitForTimeout(500);
     check("overview has no tab query", !new URL(p.url()).searchParams.has("tab"));
-    await rows.nth(2).locator("button[aria-label='Open a shell in redis']").click(); await p.waitForTimeout(800);
+    check("one labelled Logs button per row", (await rows.nth(2).locator(".services__logs").innerText()).trim() === "Logs" && await rows.nth(2).locator("button[aria-label='Logs of redis']").count() === 1);
+    await rows.nth(2).locator("button[aria-label='Actions for redis']").click();
+    const items = await p.locator("[role=menuitem]:visible").allInnerTexts();
+    check("the rest in the menu, with words", [ "Shell", "Restart", "Stop" ].every(w => items.some(i => i.trim() === w)), items);
+    await p.locator("[role=menuitem]:visible", { hasText: "Shell" }).click(); await p.waitForTimeout(800);
     check("shell button opens terminal tab", new URL(p.url()).searchParams.get("service") === "redis" && await selected() === "Terminal");
     check("service preselected", await p.inputValue("#stack-shell-service") === "redis");
     check("interactive terminal", await p.locator("#stack-panel-terminal [data-terminal-input]").count() === 1);
@@ -94,7 +98,9 @@ const check = (name, ok, extra = "") => { console.log(`${ok ? "PASS" : "FAIL"}  
     // exited stack: Start is primary, service has a start button
     await p.goto(BASE + "/compose/paperless"); await p.waitForTimeout(2500);
     check("exited: Start primary", (await p.locator(".stack-toolbar .btn-primary").innerText()).trim() === "Start");
-    check("exited service start button", await p.locator(".services button[aria-label='Start paperless']").count() === 1);
+    await p.click(".services button[aria-label='Actions for paperless']");
+    check("exited service: Start in the menu", (await p.locator("[role=menuitem]:visible").allInnerTexts()).map(x => x.trim()).join() === "Start");
+    await p.keyboard.press("Escape");
     check("exited status square", await p.locator(".services .dk-status--exited").count() === 1);
 
     // not managed
