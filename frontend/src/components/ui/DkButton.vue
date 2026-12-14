@@ -1,7 +1,25 @@
 <template>
+    <!-- Not allowed for this role: shown greyed, with the reason on hover, focus and for screen readers -->
+    <button
+        v-if="denied"
+        v-bind="deniedAttrs"
+        type="button"
+        class="btn dk-btn--denied"
+        :class="classes"
+        aria-disabled="true"
+        :data-reason="reason"
+        :aria-describedby="reasonId"
+        @click.prevent.stop
+    >
+        <font-awesome-icon v-if="icon" :icon="icon" :class="{ 'me-1': hasLabel() }" aria-hidden="true" />
+        <template v-if="icon && hasLabel()">{{ " " }}</template>
+        <slot />
+        <span :id="reasonId" class="visually-hidden">{{ reason }}</span>
+    </button>
     <component
         :is="tag"
-        v-bind="tagAttrs"
+        v-else
+        v-bind="{ ...$attrs, ...tagAttrs }"
         class="btn"
         :class="classes"
     >
@@ -32,11 +50,14 @@ export type ButtonVariant =
  *   <DkButton variant="primary" icon="rocket" @click="deploy">Deploy</DkButton>
  *   <DkButton to="/compose" icon="plus">Compose</DkButton>
  *   <DkButton icon="trash" aria-label="Delete" />   (icon-only: give it an aria-label)
+ *   <DkButton needs="editor" @click="deploy">Deploy</DkButton>
+ *       (greyed for viewers, with "Editors and admins can do this" on hover and focus)
  *
  * It renders Bootstrap's .btn classes for now, so the look stays the same;
  * when the visual refresh lands only this file needs to change.
  */
-import { Comment, Fragment, Text, computed, useSlots } from "vue";
+import { Comment, Fragment, Text, computed, getCurrentInstance, useAttrs, useId, useSlots } from "vue";
+import { useI18n } from "vue-i18n";
 import type { VNode } from "vue";
 import { RouterLink } from "vue-router";
 
@@ -56,6 +77,11 @@ const props = withDefaults(defineProps<{
     icon?: string;
     /** Pressed / selected state */
     active?: boolean;
+    /**
+     * The role the action needs. Lower roles see the button greyed, with
+     * the reason; the server checks the role anyway.
+     */
+    needs?: "editor" | "admin";
 }>(), {
     variant: "neutral",
     size: "md",
@@ -64,9 +90,31 @@ const props = withDefaults(defineProps<{
     target: undefined,
     type: "button",
     icon: undefined,
+    needs: undefined,
 });
 
+defineOptions({ inheritAttrs: false });
+
 const slots = useSlots();
+const attrs = useAttrs();
+const { t } = useI18n();
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const root = getCurrentInstance()?.proxy?.$root as any;
+const reasonId = useId();
+
+/** The user's role is too low for this action */
+const denied = computed(() => !!props.needs && !!root?.can && !root.can(props.needs));
+const reason = computed(() => props.needs === "admin" ? t("needAdmin") : t("needEditor"));
+/** Attributes of a denied button: no click handler and no title (the reason shows instead) */
+const deniedAttrs = computed(() => {
+    const rest: Record<string, unknown> = {};
+    for (const [ key, value ] of Object.entries(attrs)) {
+        if (key !== "title" && !/^on[A-Z]/.test(key)) {
+            rest[key] = value;
+        }
+    }
+    return rest;
+});
 /**
  * Whether the slot renders anything: a slot whose content is all v-if'd away
  * (DkMenu's icon-only trigger) is no label
@@ -144,3 +192,34 @@ const classes = computed(() => [
     },
 ]);
 </script>
+
+<style lang="scss">
+// A button the role does not allow: greyed like a disabled one, but it can
+// be focused, so the reason shows on hover, on focus and on a tap
+.btn.dk-btn--denied {
+    position: relative;
+    opacity: 0.55;
+    cursor: not-allowed;
+
+    &:hover::after,
+    &:focus::after {
+        content: attr(data-reason);
+        position: absolute;
+        right: 0;
+        bottom: calc(100% + 6px);
+        z-index: 1090;
+        width: max-content;
+        max-width: 16rem;
+        padding: 4px 8px;
+        border-radius: var(--dk-radius-sm, 6px);
+        background: var(--dk-color-text, #1f2937);
+        color: var(--dk-color-surface, #fff);
+        font-size: var(--dk-font-size-xs, 12px);
+        font-weight: 400;
+        line-height: 1.4;
+        text-align: left;
+        white-space: normal;
+        pointer-events: none;
+    }
+}
+</style>
