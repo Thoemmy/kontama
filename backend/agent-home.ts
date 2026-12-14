@@ -96,13 +96,35 @@ export function startAgentHome(server: KontamaServer, version: string) {
         log.info("agent", `Connected to ${controlUrl}` + (saved ? ` as ${saved.endpoint}` : ""));
     });
 
+    // Why the main Kontama ended the connection, if it said so
+    let stopped = "";
+    const retry = (seconds: number) => setTimeout(() => {
+        if (!stopped && !link.connected) {
+            link.connect();
+        }
+    }, seconds * 1000);
+
     link.on("connect_error", (err) => {
         log.warn("agent", `Cannot reach ${controlUrl}: ${err.message}`);
         if ([ "joinTokenInvalid", "agentUnknown" ].includes(err.message)) {
+            stopped = err.message;
             log.error("agent", err.message === "joinTokenInvalid"
                 ? "The join token is unknown, used or expired: create a new one on the main Kontama"
                 : "The main Kontama doesn't know this agent (removed?): add it again with a new join token");
+        } else if (!link.active) {
+            // Refused by the server for another reason: socket.io gives up, so try again later
+            retry(30);
         }
+    });
+
+    link.on("removed", () => {
+        stopped = "removed";
+        log.error("agent", "This agent was removed on the main Kontama: add it again with a new join token");
+    });
+
+    link.on("replaced", () => {
+        stopped = "replaced";
+        log.error("agent", "Another agent with the same key connected to the main Kontama (a copied data folder?): this one stops");
     });
 
     link.on("joined", (data: { id: number; endpoint: string; secret: string }) => {
@@ -116,6 +138,10 @@ export function startAgentHome(server: KontamaServer, version: string) {
 
     link.on("disconnect", (reason) => {
         log.warn("agent", `Disconnected from ${controlUrl}: ${reason}`);
+        // socket.io reconnects by itself, except when the server ended the connection
+        if (reason === "io server disconnect") {
+            retry(5);
+        }
         for (const client of sessions.values()) {
             client.disconnect();
         }

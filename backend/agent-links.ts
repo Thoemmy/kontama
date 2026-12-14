@@ -179,7 +179,9 @@ export function startAgentLinks(server: KontamaServer) {
         const endpoint: string = socket.data.endpoint;
         const old = agentLinks.links.get(endpoint);
         if (old && old.id !== socket.id) {
-            old.disconnect(true);
+            // Another process with the same key: the newer one wins
+            old.emit("replaced");
+            setTimeout(() => old.disconnect(true), 250);
         }
         agentLinks.links.set(endpoint, socket);
         log.info("agent-link", `Agent ${endpoint} connected (${socket.data.hostname || "?"}, ${socket.data.version || "?"})`);
@@ -227,7 +229,10 @@ export function startAgentLinks(server: KontamaServer) {
  * @param endpoint Endpoint
  */
 export function kickAgent(endpoint: string) {
-    agentLinks.links.get(endpoint)?.disconnect(true);
+    const link = agentLinks.links.get(endpoint);
+    // Say why first, then hang up
+    link?.emit("removed");
+    setTimeout(() => link?.disconnect(true), 250);
 }
 
 /**
