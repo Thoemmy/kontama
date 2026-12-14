@@ -28,3 +28,6 @@ export class Agent extends BeanModel {
     }
 
 }
+
+// redbean loads models by their default export (database.ts: autoloadModels)
+export default Agent;
