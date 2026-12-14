@@ -56,7 +56,7 @@ const check = (name, ok, extra = "") => { console.log(`${ok ? "PASS" : "FAIL"}  
     await p.keyboard.press("ArrowRight"); await p.waitForTimeout(500);
     check("compose editor read-only", await p.locator("section[aria-labelledby=stack-file-compose] .cm-content").getAttribute("contenteditable") === "false");
     await p.keyboard.press("End"); await p.waitForTimeout(300);
-    check("End goes to last tab", await selected() === "Terminal");
+    check("End goes to last tab", await selected() === "History");
     await p.goBack(); await p.waitForTimeout(500);
     check("back returns to previous tab", await selected() === "Compose", await selected());
     await p.reload(); await p.waitForTimeout(2500);

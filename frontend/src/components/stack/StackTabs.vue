@@ -110,7 +110,7 @@ function onKeydown(event: KeyboardEvent) {
 
     .stack-tabs__tab {
         min-height: 44px;
-        padding: var(--dk-space-2) 6px;
+        padding: var(--dk-space-2) 5px;
         font-size: var(--dk-font-size-sm);
     }
 }

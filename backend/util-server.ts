@@ -79,7 +79,12 @@ export function callbackError(error : unknown, callback : unknown) {
             msgi18n: true,
         });
     } else {
+        // Anything else thrown still gets an answer, or the browser waits for ever
         log.debug("console", "Unknown error: " + error);
+        callback({
+            ok: false,
+            msg: String(error),
+        });
     }
 }
 

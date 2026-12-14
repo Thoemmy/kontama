@@ -437,7 +437,7 @@
             </section>
 
             <!-- Vulnerabilities and packages need a scan -->
-            <section v-else-if="!scan" :id="`image-panel-${tab}`" role="tabpanel" :aria-labelledby="`image-tab-${tab}`" class="dk-panel image-noscan">
+            <section v-else-if="!scan && tab !== 'history'" :id="`image-panel-${tab}`" role="tabpanel" :aria-labelledby="`image-tab-${tab}`" class="dk-panel image-noscan">
                 <font-awesome-icon icon="shield-halved" class="image-noscan__icon" aria-hidden="true" />
                 <template v-if="!scansOn">
                     <p>{{ $t("imageScansOff") }}</p>
@@ -467,7 +467,7 @@
                 <ScanFindings v-else v-model:layer="layerFilter" :scan="fullScan" :layers="numberedLayers" fill @open-layer="openLayer" />
             </section>
 
-            <section v-else id="image-panel-packages" role="tabpanel" aria-labelledby="image-tab-packages" class="dk-panel image-scan">
+            <section v-else-if="tab === 'packages'" id="image-panel-packages" role="tabpanel" aria-labelledby="image-tab-packages" class="dk-panel image-scan">
                 <div class="image-scan__summary">
                     <span class="image-scan__meta">{{ $t("imageSbomHint") }}</span>
                     <SbomMenu :endpoint="endpoint" :image-id="image.id" />
@@ -475,6 +475,10 @@
                 <DkSkeleton v-if="!fullScan" :rows="4" />
                 <ScanPackages v-else :endpoint="endpoint" :image-id="image.id" :count="fullScan.packages" :scanned-at="fullScan.scannedAt" fill />
             </section>
+
+            <div v-else id="image-panel-history" role="tabpanel" aria-labelledby="image-tab-history">
+                <ObjectHistory kind="image" :endpoint="endpoint" :targets="image.tags" />
+            </div>
         </template>
 
         <!-- Remove this image -->
@@ -522,6 +526,7 @@ import UpdateMenu from "../components/images/UpdateMenu.vue";
 import UpdateCompare from "../components/images/UpdateCompare.vue";
 import VersionFinder from "../components/images/VersionFinder.vue";
 import PageTabs from "../components/PageTabs.vue";
+import ObjectHistory from "../components/ObjectHistory.vue";
 import { hostFromRoute } from "../components/HostPicker.vue";
 import VulnBadges from "../components/scans/VulnBadges.vue";
 import SignatureBadge from "../components/signatures/SignatureBadge.vue";
@@ -539,8 +544,8 @@ import type { CompareState, ImageDetails, ImageInfo } from "../components/images
 import { ago, stackLink } from "../components/volumes/volumes";
 import { formatBytes, localDateTime, shortDuration } from "../components/stack/stackDetails";
 
-type Tab = "overview" | "origin" | "layers" | "vulns" | "packages";
-const TABS: Tab[] = [ "overview", "origin", "layers", "vulns", "packages" ];
+type Tab = "overview" | "origin" | "layers" | "vulns" | "packages" | "history";
+const TABS: Tab[] = [ "overview", "origin", "layers", "vulns", "packages", "history" ];
 
 const { t } = useI18n();
 const route = useRoute();
@@ -929,6 +934,10 @@ const tabs = computed(() => [
     {
         value: "packages",
         label: fullScan.value ? `${t("sbomPackages")} (${fullScan.value.packages})` : t("sbomPackages"),
+    },
+    {
+        value: "history",
+        label: t("history"),
     },
 ]);
 watch(tab, (value) => {

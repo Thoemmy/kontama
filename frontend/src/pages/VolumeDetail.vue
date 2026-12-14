@@ -145,8 +145,13 @@
             </div>
 
             <!-- Backups -->
-            <div v-else id="volume-panel-backups" role="tabpanel" aria-labelledby="volume-tab-backups">
+            <div v-else-if="tab === 'backups'" id="volume-panel-backups" role="tabpanel" aria-labelledby="volume-tab-backups">
                 <VolumeBackups :key="backupsKey" :volume="volume" :endpoint="endpoint" @changed="load()" />
+            </div>
+
+            <!-- History -->
+            <div v-else id="volume-panel-history" role="tabpanel" aria-labelledby="volume-tab-history">
+                <ObjectHistory kind="volume" :endpoint="endpoint" :targets="[ name ]" />
             </div>
         </template>
 
@@ -191,6 +196,7 @@ import { agoText, lastChangeItem, onTaskFinished } from "../components/ui/metaLi
 import type { LastChange } from "../components/ui/metaLine";
 import DkModal from "../components/ui/DkModal.vue";
 import PageTabs from "../components/PageTabs.vue";
+import ObjectHistory from "../components/ObjectHistory.vue";
 import { hostFromRoute } from "../components/HostPicker.vue";
 import MountStatus from "../components/volumes/MountStatus.vue";
 import VolumeFiles from "../components/volumes/VolumeFiles.vue";
@@ -199,7 +205,7 @@ import { ago, stackLink, volumeLink } from "../components/volumes/volumes";
 import type { VolumeInfo } from "../components/volumes/volumes";
 import { formatBytes, localDateTime } from "../components/stack/stackDetails";
 
-type Tab = "overview" | "files" | "backups";
+type Tab = "overview" | "files" | "backups" | "history";
 
 const { t } = useI18n();
 const route = useRoute();
@@ -219,10 +225,12 @@ const tabs = computed(() => [
         label: t("files") },
     { value: "backups",
         label: t("backups") },
+    { value: "history",
+        label: t("history") },
 ]);
 
 const tab = computed<Tab>({
-    get: () => (route.query.tab === "files" || route.query.tab === "backups" ? route.query.tab : "overview"),
+    get: () => ([ "files", "backups", "history" ].includes(String(route.query.tab)) ? route.query.tab as Tab : "overview"),
     set: (value) => {
         const query = { ...route.query };
         if (value === "overview") {

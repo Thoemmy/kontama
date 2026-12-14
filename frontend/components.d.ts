@@ -73,6 +73,7 @@ declare module 'vue' {
     NetworkInput: typeof import('./src/components/NetworkInput.vue')['default']
     NetworkName: typeof import('./src/components/networks/NetworkName.vue')['default']
     NetworkUsers: typeof import('./src/components/networks/NetworkUsers.vue')['default']
+    ObjectHistory: typeof import('./src/components/ObjectHistory.vue')['default']
     PageTabs: typeof import('./src/components/PageTabs.vue')['default']
     Registries: typeof import('./src/components/settings/Registries.vue')['default']
     RegistryDialog: typeof import('./src/components/settings/RegistryDialog.vue')['default']

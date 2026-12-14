@@ -1841,5 +1841,13 @@
     "metaNoBackup": "No backup yet",
     "audit_image_pulled": "Image pulled",
     "audit_backup_created": "Volume backed up",
-    "metaJustNow": "just now"
+    "metaJustNow": "just now",
+    "history": "History",
+    "historyFullAudit": "Open in audit log",
+    "historyLoadFailed": "Couldn't load the history",
+    "historyLoadFailedText": "The server did not answer in time.",
+    "historyEmptyTitle": "Nothing recorded yet",
+    "historyEmptyText_stack": "Deploys, restarts, Git syncs and shells opened in this stack show up here.",
+    "historyEmptyText_image": "Pulls, pins and removals of this image show up here.",
+    "historyEmptyText_volume": "Backups, restores and downloads of this volume show up here."
 }

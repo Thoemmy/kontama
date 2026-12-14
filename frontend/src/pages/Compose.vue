@@ -33,6 +33,10 @@
                     <div v-if="currentTab === 'terminal'" id="stack-panel-terminal" role="tabpanel" aria-labelledby="stack-tab-terminal">
                         <LazyStackShell />
                     </div>
+
+                    <div v-if="currentTab === 'history'" id="stack-panel-history" role="tabpanel" aria-labelledby="stack-tab-history">
+                        <LazyObjectHistory kind="stack" :endpoint="endpoint" :targets="[ stack.name ]" />
+                    </div>
                 </template>
 
                 <!-- Logs: always mounted, so lines keep coming in while other tabs are open -->
@@ -120,6 +124,7 @@ import { defineAsyncComponent, ref } from "vue";
 const LazyStackEditors = defineAsyncComponent(() => import("../components/stack/StackEditors.vue"));
 const LazyStackEditor = defineAsyncComponent(() => import("../components/stack/StackEditor.vue"));
 const LazyStackShell = defineAsyncComponent(() => import("../components/stack/StackShell.vue"));
+const LazyObjectHistory = defineAsyncComponent(() => import("../components/ObjectHistory.vue"));
 const LazyStackFiles = defineAsyncComponent(() => import("../components/stack/StackFiles.vue"));
 // The deploy output: loaded after the page is shown, not before
 const ProgressTerminal = defineAsyncComponent(() => import("../components/Terminal.vue"));
@@ -147,6 +152,7 @@ export default {
         StackDetails,
         StackResources,
         LazyStackShell,
+        LazyObjectHistory,
         LazyStackEditors,
         LazyStackEditor,
         ProgressTerminal,
@@ -243,6 +249,10 @@ export default {
                     value: "terminal",
                     label: this.$t("terminal"),
                 }] : []),
+                {
+                    value: "history",
+                    label: this.$t("history"),
+                },
             ];
         },
 
