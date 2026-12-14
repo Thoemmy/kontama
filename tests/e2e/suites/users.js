@@ -183,11 +183,11 @@ const denied = r => r && r.ok === false && r.msg === "permissionDenied";
   await v.fill("#floatingInput", "vera"); await v.fill("#floatingPassword", PW + "v"); await v.click("button[type=submit]");
   await v.waitForSelector(".rail__item", { timeout: 15000 });
   check("viewer: no console in the rail", await v.locator(".rail__item[href='/console']").count() === 0);
-  check("viewer: no new stack", await v.locator("a[href='/compose']").count() === 0);
+  check("viewer: no new stack link", await v.locator("a[href='/compose']").count() === 0);
   await v.goto(BASE + "/compose/demo");
   await v.waitForSelector("#stack-panel-overview", { timeout: 10000 });
   await sleep(500);
-  check("viewer: no stack actions", await v.locator(".stack-toolbar").count() === 0);
+  check("viewer: stack actions greyed with the reason", await v.locator(".stack-toolbar .btn:not(.dk-btn--denied)").count() === 1 && await v.locator(".stack-toolbar .dk-btn--denied").count() > 0);
   check("viewer: read-only banner", /read-only access/.test(await v.locator(".banners .readonly-banner").innerText().catch(() => "")));
   await v.click(".topbar__user-btn"); await sleep(300);
   check("viewer: user menu opens over the banner", await v.evaluate(() => {
@@ -219,7 +219,7 @@ const denied = r => r && r.ok === false && r.msg === "permissionDenied";
   await v.goto(BASE + "/images");
   await v.waitForSelector(".images-table, .images-group, .dk-panel", { timeout: 10000 });
   await sleep(500);
-  check("viewer: images without write actions", await v.locator("#upd-check, #scan-all, .images-group__menu").count() === 0);
+  check("viewer: image write actions greyed, row menus hidden", await v.locator("#upd-check.dk-btn--denied").count() === 1 && await v.locator(".images-group__menu").count() === 0);
 
   // German
   await v.evaluate(() => localStorage.setItem("locale", "de"));
