@@ -107,7 +107,8 @@ const CALLS = path.join(S, "scan-calls.log");
 
   // Scan all
   await p.click("#scan-all"); await p.waitForTimeout(600);
-  check("scan all: toast", /images? queued for a scan/.test(await p.innerText("body")));
+  // Queued scans are a task in the notification centre: the bell says it runs, or it already ended
+  check("scan all: task", !!await p.$("[data-testid=notify-running]") || await p.evaluate(() => JSON.parse(localStorage.getItem("kontama.tasks") || "[]")[0]?.kind === "scan"));
   check("scan all: progress in the button", /Scanning… \d+ left/.test(await p.innerText("#scan-all")), await p.innerText("#scan-all"));
   check("scan all finished", await waitIdle(p, 90000));
   await p.waitForTimeout(3500);

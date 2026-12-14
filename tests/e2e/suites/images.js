@@ -102,9 +102,11 @@ const check = (n, ok, x) => { console.log((ok ? "ok   " : "FAIL ") + n + (ok ? "
   const pm = await p.locator(".modal").innerText();
   check("prune confirm: count + size + list", pm.includes("2 images") && pm.includes("534 MB") && pm.includes("jjj0"), pm);
   await p.click(".modal .btn-danger");
-  await p.waitForSelector(".Vue-Toastification__toast:has-text(\"Removed unused\")", { timeout: 8000 });
-  const toast = await p.locator(".Vue-Toastification__toast:has-text(\"Removed unused\")").innerText();
-  check("toast: freed 534 MB", toast.includes("534 MB"), toast);
+  // A long task: the result goes to the notification centre
+  const lastTask = () => p.evaluate(() => JSON.parse(localStorage.getItem("kontama.tasks") || "[]")[0] ?? {});
+  await p.waitForFunction(() => JSON.parse(localStorage.getItem("kontama.tasks") || "[]")[0]?.kind === "prune", null, { timeout: 8000 });
+  const toast = (await lastTask()).result ?? "";
+  check("result: freed 534 MB", toast.includes("Removed unused") && toast.includes("534 MB"), toast);
   await p.waitForFunction(() => document.querySelectorAll(".images-table tbody tr").length === 8);
   check("dangling gone", true, null);
   // Remove the older unused versions of a repository
@@ -151,8 +153,9 @@ const check = (n, ok, x) => { console.log((ok ? "ok   " : "FAIL ") + n + (ok ? "
   await p.click(".dropdown-item:has-text('Remove all unused')");
   const am = await p.locator(".modal").innerText();
   check("remove all unused: lists the unpinned one, not cosign", am.includes("example/old") && !am.includes("cosign"), am);
+  const tasksBefore = await p.evaluate(() => JSON.parse(localStorage.getItem("kontama.tasks") || "[]").length);
   await p.click(".modal .btn-danger");
-  await p.waitForSelector(".Vue-Toastification__toast:has-text(\"Removed unused\")", { timeout: 8000 });
+  await p.waitForFunction(n => JSON.parse(localStorage.getItem("kontama.tasks") || "[]").length > n && JSON.parse(localStorage.getItem("kontama.tasks") || "[]")[0].kind === "prune", tasksBefore, { timeout: 8000 });
   await p.waitForTimeout(800);
   const left = fs.readFileSync(IMAGES, "utf-8");
   check("remove all unused: cosign still there, the other gone", left.includes("sha256:zero1") && !left.includes("sha256:old9"), left);

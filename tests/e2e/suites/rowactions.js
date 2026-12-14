@@ -82,7 +82,7 @@ const TMP = S + "/dk-stacks/rowtest";
   check("bulk update asks first", (await p.innerText(".modal-content:visible")).includes("demo"));
   await p.uncheck("#stacks-bulk-backup");
   await p.click(".modal-content:visible .modal-footer button:has-text('Update')");
-  await p.waitForSelector(".Vue-Toastification__toast--success:has-text('Done for 1 of 1')", { timeout: 20000 }).catch(() => {});
+  await p.waitForFunction(() => JSON.parse(localStorage.getItem("kontama.tasks") || "[]")[0]?.kind === "bulk_updateStack", null, { timeout: 20000 }).catch(() => {});
   check("bulk update recreated demo", demoUps() === upsBefore + 1, [ upsBefore, demoUps() ]);
   check("selection cleared after", await p.$(".dk-table__bulk") === null);
 

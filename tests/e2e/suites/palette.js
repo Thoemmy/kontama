@@ -53,8 +53,9 @@ const check = (name, ok, extra = "") => {
     check("action match", label === "Update", label);
     await p.keyboard.press("Enter"); await p.waitForTimeout(1500);
     check("action closes palette", !(await open()));
-    const toasts = (await p.locator(".Vue-Toastification__toast").allInnerTexts()).join(" / ");
-    check("action ran (toast)", toasts.length > 0, toasts.replace(/\s+/g, " ").slice(0, 80));
+    // A long task: it shows in the notification centre, not as a toast
+    const task = await p.evaluate(() => JSON.parse(localStorage.getItem("kontama.tasks") || "[]")[0]?.kind ?? "") || (await p.$("[data-testid=notify-running]") ? "running" : "");
+    check("action ran (task)", task === "update" || task === "running", task);
 
     // navigate to a stack
     await p.click(".search__kbd"); await p.waitForTimeout(400);

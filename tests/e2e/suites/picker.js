@@ -30,6 +30,8 @@ const check = (n, ok, x) => { console.log((ok ? "ok   " : "FAIL ") + n + (ok ? "
   await p.click(".mount-form button:has-text('Save')"); await p.waitForTimeout(300);
   await p.click(".volume-picker button:has-text('Add storage')");
   await p.click(".mount-form .segmented__item:has-text('Host folder')");
+  // The stack's folders load in the background when the editor opens: a slow runner may not have them yet
+  await p.waitForFunction(() => document.querySelectorAll(".mount-form datalist[id$='-folders'] option").length > 0, null, { timeout: 10000 }).catch(() => {});
   const folders = await p.$$eval(".mount-form datalist[id$='-folders'] option", o => o.map(x => x.value));
   check("suggests stack folders", folders.includes("./data") && folders.includes("./old-config"), folders);
   await p.fill(".mount-form input#" + await p.locator(".mount-form input.form-control").first().getAttribute("id"), "./dumps"); await p.fill(".mount-form input[placeholder='/data']", "/dumps");

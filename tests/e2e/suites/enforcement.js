@@ -77,7 +77,7 @@ const ups = stack => read("docker-calls.log").split("\n").filter(l => l.startsWi
   check("dialog: image and reason", dlg.includes("Blocked by enforcement") && dlg.includes("localhost:5055/nginx:alpine") && dlg.includes("doesn't match the trust rule localhost:5055/*") && dlg.includes("Restart anyway"), dlg);
   await p.waitForTimeout(600); await p.screenshot({ path: path.join(S, "enforcement-dialog.png") });
   await p.click(".enforcement-dialog .modal-footer >> text=Restart anyway");
-  await p.waitForSelector(".Vue-Toastification__toast--success, .toast-success", { timeout: 15000 }).catch(() => {});
+  await p.waitForFunction(() => JSON.parse(localStorage.getItem("kontama.tasks") || "[]")[0]?.kind === "restart", null, { timeout: 15000 }).catch(() => {});
   const act = await agent("activityList", 20);
   const entries = act.activity ?? [];
   check("override logged with the user", entries.some(e => e.stack === "demo" && e.action === "enforce_override" && e.username === "admin" && (e.detail ?? "").includes("nginx")), entries.slice(0, 5));

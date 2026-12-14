@@ -114,6 +114,7 @@ import type { StackSummary } from "./hostData";
 import type { ImageUpdateReport } from "./dashboard/images";
 import { formatBytes } from "./stack/stackDetails";
 import { EXITED, RUNNING } from "../../../common/util-common";
+import { finishTask, startTask } from "../tasks";
 
 interface ListStack {
     name: string;
@@ -379,11 +380,15 @@ const isRunning = (row: Row) => row.stack.status === RUNNING;
 async function runAll(action: BulkAction, options?: { backup: boolean }) {
     showBulkUpdate.value = false;
     const picked = table.selectedRows.value.filter(row => action === "startStack" ? !isRunning(row) : action === "updateStack" ? true : isRunning(row));
+    // One task in the notification centre for the whole run
+    const task = startTask(`bulk_${action}`, "", "", "/stacks");
+    task.count = picked.length;
     let done = 0;
-    for (const row of picked) {
-        working.value = t("bulkWorking", [ row.stack.name, done + 1, picked.length ]);
+    for (const [ index, row ] of picked.entries()) {
+        working.value = t("bulkWorking", [ row.stack.name, index + 1, picked.length ]);
+        task.progress = t("taskOf", [ index + 1, picked.length ]);
         const args: unknown[] = [ row.stack.name, ...(options ? [ options ] : []) ];
-        const res = await new Promise<{ ok: boolean; msg?: string }>(resolve => root.emitAgent(row.stack.endpoint ?? "", action, ...args, resolve));
+        const res = await new Promise<{ ok: boolean; msg?: string }>(resolve => root.emitAgentUntracked(row.stack.endpoint ?? "", action, ...args, resolve));
         if (res.ok) {
             done++;
         } else {
@@ -392,9 +397,7 @@ async function runAll(action: BulkAction, options?: { backup: boolean }) {
         }
     }
     working.value = "";
-    if (done > 0) {
-        root.toastSuccess(t("bulkDone", [ done, picked.length ]));
-    }
+    finishTask(task, done === picked.length, t("bulkDone", [ done, picked.length ]));
     table.clearSelection();
 }
 

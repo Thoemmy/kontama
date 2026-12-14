@@ -4,6 +4,7 @@ import { defineComponent } from "vue";
 import type { Terminal } from "@xterm/xterm";
 import { AgentSocket } from "../../../common/agent-socket";
 import { withManagedFlag } from "../../../common/util-common";
+import { track } from "../tasks";
 
 let socket : Socket;
 
@@ -333,7 +334,25 @@ export default defineComponent({
             return socket;
         },
 
+        /**
+         * Send an event to a host. Long ones (deploy, pull, backup, scan, ...)
+         * show in the notification centre (tasks.ts)
+         * @param endpoint Host, "" for this one
+         * @param eventName Event
+         * @param args Arguments, the callback last
+         */
         emitAgent(endpoint : string, eventName : string, ...args : unknown[]) {
+            this.getSocket().emit("agent", endpoint, eventName, ...track(endpoint, eventName, args));
+        },
+
+        /**
+         * Send an event to a host without a task in the notification centre,
+         * for steps of a task that has its own (bulk actions)
+         * @param endpoint Host, "" for this one
+         * @param eventName Event
+         * @param args Arguments, the callback last
+         */
+        emitAgentUntracked(endpoint : string, eventName : string, ...args : unknown[]) {
             this.getSocket().emit("agent", endpoint, eventName, ...args);
         },
 

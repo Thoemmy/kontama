@@ -22,6 +22,7 @@ import socket from "./mixins/socket";
 import lang from "./mixins/lang";
 import theme from "./mixins/theme";
 import mobile from "./mixins/mobile";
+import { installTasks, takeSuccessToast, noteErrorToast } from "./tasks";
 
 // Set Title
 document.title = document.title + " - " + location.host;
@@ -60,6 +61,9 @@ function rootApp() {
         computed: {
 
         },
+        created() {
+            installTasks(this);
+        },
         methods: {
 
             /**
@@ -80,14 +84,18 @@ function rootApp() {
                 // An answer without a message (the caller says what happened): no empty toast
                 if (!msg) {
                     if (!res.ok) {
+                        noteErrorToast(this.$t("actionFailed"));
                         toast.error(this.$t("actionFailed"));
                     }
                     return;
                 }
 
                 if (res.ok) {
-                    toast.success(msg);
+                    if (!takeSuccessToast(msg)) {
+                        toast.success(msg);
+                    }
                 } else {
+                    noteErrorToast(msg);
                     toast.error(msg);
                 }
             },
@@ -97,7 +105,9 @@ function rootApp() {
              * @returns {void}
              */
             toastSuccess(msg : string) {
-                toast.success(this.$t(msg));
+                if (!takeSuccessToast(this.$t(msg))) {
+                    toast.success(this.$t(msg));
+                }
             },
 
             /**
@@ -106,6 +116,7 @@ function rootApp() {
              * @returns {void}
              */
             toastError(msg : string) {
+                noteErrorToast(this.$t(msg));
                 toast.error(this.$t(msg));
             },
         },
