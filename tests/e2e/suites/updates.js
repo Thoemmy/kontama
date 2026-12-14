@@ -103,7 +103,8 @@ fs.rmSync(REG_CALLS, { force: true });
   // Pull 1.6.0
   await menu("kontama");
   await row(p, "kontama").first().locator(".image-update-action", { hasText: "Pull 1.6.0" }).click();
-  await p.waitForSelector(".Vue-Toastification__toast:has-text('Pulled localhost:5055/kontama:1.6.0')", { timeout: 15000 });
+  // A long task: the result goes to the notification centre
+  await p.waitForFunction(() => (JSON.parse(localStorage.getItem("kontama.tasks") || "[]")[0]?.result ?? "").includes("Pulled localhost:5055/kontama:1.6.0"), null, { timeout: 15000 });
   check("docker pull ran", read(DOCKER_CALLS).includes("pull localhost:5055/kontama:1.6.0"));
   await p.waitForSelector(".images-table tbody tr:has-text('1.6.0') .image-tag:has-text('1.6.0')", { timeout: 10000 });
   const newRow = row(p, "localhost:5055/kontama").filter({ has: p.locator(".image-tag", { hasText: "1.6.0" }) });
