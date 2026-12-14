@@ -12,7 +12,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     p.on("pageerror", e => errors.push(e.message));
     await p.goto(BASE + "/stacks");
     await p.fill("#floatingInput", user); await p.fill("#floatingPassword", password); await p.click("button[type=submit]");
-    await p.waitForSelector(".rail__item, .mobile-header", { timeout: 15000 });
+    await p.waitForSelector(".rail__item, .mobile-header__tools", { timeout: 15000 });
     return p;
   };
   const root = "document.querySelector('#app')._vnode.component.proxy";
