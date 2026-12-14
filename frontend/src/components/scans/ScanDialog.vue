@@ -4,8 +4,8 @@
             <router-link :to="imageLink(imageId, endpoint)" class="btn btn-outline-neutral scan-dialog__details" @click="emit('close')">{{ $t("imageOpenDetails") }}</router-link>
             <DkButton variant="secondary" @click="emit('close')">{{ $t("Close") }}</DkButton>
         </template>
-        <p v-if="loading" class="scan-dialog__empty">{{ $t("loading") }}</p>
-        <p v-else-if="error" class="scan-dialog__empty" role="alert">{{ error }}</p>
+        <DkSkeleton v-if="loading" :rows="5" />
+        <DkErrorState v-else-if="error" :message="error" retry @retry="load" />
         <p v-else-if="!scan" class="scan-dialog__empty">{{ $t("scanNotScanned") }}</p>
         <template v-else>
             <div class="scan-dialog__summary">
@@ -36,6 +36,8 @@
  * An image's latest scan in a dialog: findings and packages, SBOM download,
  * scan again, and a link to the image's page.
  */
+import DkSkeleton from "../ui/DkSkeleton.vue";
+import DkErrorState from "../ui/DkErrorState.vue";
 import { computed, getCurrentInstance, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import DkModal from "../ui/DkModal.vue";

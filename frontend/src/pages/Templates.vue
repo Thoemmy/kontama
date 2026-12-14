@@ -1,19 +1,16 @@
 <template>
     <div class="templates-page">
-        <header class="templates-page__head">
-            <div>
-                <h1 class="dk-page-title templates-page__title">{{ $t("appTemplates") }}</h1>
-                <div v-if="catalogs.length > 0" class="templates-page__source">
-                    <label for="templates-catalog">{{ $t("templateCatalogLabel") }}</label>
-                    <select id="templates-catalog" v-model="active" class="form-select form-select-sm templates-catalog" :disabled="switching" @change="switchCatalog">
-                        <option v-for="item in catalogs" :key="item.url" :value="item.url">{{ item.name }}</option>
-                    </select>
-                    <span v-if="catalog">{{ $t("timeAgo", [ ago(catalog.fetchedAt) ]) }}</span>
-                    <router-link to="/settings/templates" class="templates-page__link">{{ $t("manageCatalogs") }}</router-link>
-                </div>
+        <DkPageHeader :title="$t('appTemplates')">
+            <template #meta><HostPicker /></template>
+            <div v-if="catalogs.length > 0" class="templates-page__source">
+                <label for="templates-catalog">{{ $t("templateCatalogLabel") }}</label>
+                <select id="templates-catalog" v-model="active" class="form-select form-select-sm templates-catalog" :disabled="switching" @change="switchCatalog">
+                    <option v-for="item in catalogs" :key="item.url" :value="item.url">{{ item.name }}</option>
+                </select>
+                <span v-if="catalog">{{ $t("timeAgo", [ ago(catalog.fetchedAt) ]) }}</span>
+                <router-link to="/settings/templates" class="templates-page__link">{{ $t("manageCatalogs") }}</router-link>
             </div>
-            <HostPicker />
-        </header>
+        </DkPageHeader>
 
         <FilterTiles v-model="group" :tiles="tiles" :ariaLabel="$t('filterTemplates')" />
 
@@ -32,13 +29,14 @@
                 <DkButton size="sm" variant="outline-neutral" icon="rotate" class="ms-auto" :disabled="loading" :title="$t('reloadCatalog')" :aria-label="$t('reloadCatalog')" @click="load(true)" />
             </header>
 
-            <p v-if="loading && !catalog" class="dk-panel__empty">{{ $t("loadingTemplates") }}</p>
-            <div v-else-if="error && !catalog" class="dk-panel__empty templates-error">
-                <p class="mb-2">{{ error }}</p>
+            <DkSkeleton v-if="loading && !catalog" :rows="4" :label="$t('loadingTemplates')" />
+            <DkErrorState v-else-if="error && !catalog" class="dk-panel__state templates-error" :title="$t('templatesLoadFailed')" :message="error" retry @retry="load(true)">
                 <DkButton size="sm" variant="outline-neutral" to="/settings/templates">{{ $t("manageCatalogs") }}</DkButton>
                 <DkButton v-if="active !== DEFAULT_CATALOG" size="sm" variant="outline-neutral" :disabled="switching" @click="active = DEFAULT_CATALOG; switchCatalog()">{{ $t("useDefaultCatalog") }}</DkButton>
-            </div>
-            <p v-else-if="shown.length === 0" class="dk-panel__empty">{{ $t("noMatchingTemplates") }}</p>
+            </DkErrorState>
+            <DkEmptyState v-else-if="shown.length === 0" compact class="dk-panel__state" :title="$t('noMatchTitle')" :text="$t('noMatchText')">
+                <DkButton size="sm" variant="outline-neutral" @click="clearFilters">{{ $t("clearFilters") }}</DkButton>
+            </DkEmptyState>
             <template v-else>
                 <ul class="template-grid">
                     <li v-for="item in visible" :key="item.id">
@@ -70,6 +68,10 @@
  * App templates from a catalog in the Portainer format: filter by group,
  * search, pick one, fill in the short form, review it in the editor.
  */
+import DkSkeleton from "../components/ui/DkSkeleton.vue";
+import DkEmptyState from "../components/ui/DkEmptyState.vue";
+import DkErrorState from "../components/ui/DkErrorState.vue";
+import DkPageHeader from "../components/ui/DkPageHeader.vue";
 import { computed, getCurrentInstance, ref, watch } from "vue";
 import { useRoute } from "vue-router";
 import { useI18n } from "vue-i18n";
@@ -209,23 +211,16 @@ function switchCatalog() {
         load();
     });
 }
+
+/** "Clear filters" in the nothing-matches state */
+function clearFilters() {
+    search.value = "";
+    group.value = "all";
+    kind.value = "all";
+}
 </script>
 
 <style scoped lang="scss">
-
-.templates-page__head {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: var(--dk-space-3) var(--dk-space-4);
-    margin-bottom: var(--dk-space-4);
-}
-
-.templates-page__title {
-    margin: 0;
-    font-size: var(--dk-font-size-xl, 1.5rem);
-}
 
 .templates-page__source {
     display: flex;
@@ -358,16 +353,6 @@ function switchCatalog() {
     padding: 0 5px;
     border: 1px solid var(--dk-color-border);
     border-radius: var(--dk-radius-xs);
-}
-
-.templates-error {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--dk-space-2);
-
-    p {
-        flex: 1 1 100%;
-    }
 }
 
 .templates-more {

@@ -11,7 +11,7 @@
         <!-- Desktop: labelled sidebar, grouped; folds to an icon rail -->
         <nav v-if="! $root.isMobile && $root.loggedIn" class="rail" :class="{ 'rail--collapsed': navCollapsed }" :aria-label="$t('Navigation')">
             <router-link to="/" class="rail__logo" :title="'Kontama'">
-                <img width="28" height="28" src="/icon.svg" alt="" aria-hidden="true">
+                <KontamaLogo :size="28" />
                 <span class="rail__brand" :class="{ 'visually-hidden': navCollapsed }">
                     Kontama
                     <EnvChip v-if="! navCollapsed" :name="$root.info.environmentName" :color="$root.info.environmentColor" class="rail__env" />
@@ -39,7 +39,7 @@
         <!-- Mobile header -->
         <header v-if="$root.isMobile" class="mobile-header">
             <router-link to="/" class="mobile-header__brand text-decoration-none">
-                <img width="28" height="28" src="/icon.svg" alt="" aria-hidden="true">
+                <KontamaLogo :size="28" />
                 <span class="title">Kontama</span>
                 <EnvChip :name="$root.info.environmentName" :color="$root.info.environmentColor" />
             </router-link>
@@ -91,6 +91,7 @@
 </template>
 
 <script>
+import KontamaLogo from "../components/ui/KontamaLogo.vue";
 import Login from "../components/Login.vue";
 import CommandPalette from "../components/palette/CommandPalette.vue";
 import DkBanner from "../components/ui/DkBanner.vue";
@@ -103,6 +104,7 @@ const NAV_KEY = "navCollapsed";
 export default {
 
     components: {
+        KontamaLogo,
         Login,
         CommandPalette,
         DkBanner,
@@ -499,7 +501,8 @@ main {
     gap: var(--dk-space-2);
     font-size: var(--dk-font-size-lg);
 
-    img {
+    .kontama-logo {
+        color: var(--dk-color-text-strong);
         pointer-events: none;
     }
 

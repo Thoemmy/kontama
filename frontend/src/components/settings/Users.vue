@@ -4,8 +4,8 @@
             <template #actions>
                 <DkButton id="user-add" size="sm" variant="primary" icon="plus" @click="openAdd">{{ $t("userAdd") }}</DkButton>
             </template>
-            <p v-if="!loaded" class="users__empty">{{ $t("loading") }}</p>
-            <p v-else-if="error" class="users__empty" role="alert">{{ error }}</p>
+            <DkSkeleton v-if="!loaded" :rows="3" />
+            <DkErrorState v-else-if="error" :message="error" retry @retry="load" />
             <div v-else class="users__table" role="table" :aria-label="$t('users')">
                 <div class="users__row users__row--head" role="row">
                     <span role="columnheader">{{ $t("Username") }}</span>
@@ -111,6 +111,8 @@
  * The server keeps at least one active admin and refuses changes to your
  * own role, active state or account.
  */
+import DkSkeleton from "../ui/DkSkeleton.vue";
+import DkErrorState from "../ui/DkErrorState.vue";
 import { getCurrentInstance, onMounted, reactive, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import SettingsCard from "./SettingsCard.vue";

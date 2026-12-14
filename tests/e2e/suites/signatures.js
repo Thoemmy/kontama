@@ -255,7 +255,7 @@ const GH = "https://token.actions.githubusercontent.com";
   // A narrower window with the extra columns on: the name keeps its room, the table scrolls in its panel
   for (const w of [ 1050, 820 ]) {
     await p.setViewportSize({ width: w, height: 1000 }); await p.waitForTimeout(300);
-    const nameW = await p.locator(".images-table thead th").first().evaluate(th => th.getBoundingClientRect().width);
+    const nameW = await p.locator(".images-table thead th:not(.dk-table__check)").first().evaluate(th => th.getBoundingClientRect().width);
     const rowH = await p.locator(".images-table tbody tr").first().evaluate(tr => tr.getBoundingClientRect().height);
     check(`${w}px: name column keeps its width, rows stay low`, nameW >= 280 && rowH < 140, [ nameW, rowH ]);
     check(`${w}px: no page scrollbar`, await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), await p.evaluate(() => [ document.documentElement.scrollWidth, innerWidth ]));

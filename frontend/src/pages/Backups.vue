@@ -1,12 +1,8 @@
 <template>
     <div class="backups-page">
-        <header class="backups-page__head">
-            <div>
-                <h1 class="dk-page-title backups-page__title">{{ $t("backups") }}</h1>
-                <p class="backups-page__lead">{{ $t("backupsLead") }}</p>
-            </div>
-            <StorageSwitch v-if="$root?.isMobile" />
-        </header>
+        <DkPageHeader :title="$t('backups')" :lead="$t('backupsLead')">
+            <template v-if="$root?.isMobile" #actions><StorageSwitch /></template>
+        </DkPageHeader>
 
         <FilterTiles v-model="filter" :tiles="tiles" :ariaLabel="$t('filterBackups')" />
 
@@ -55,8 +51,13 @@
             </template>
 
             <template v-else>
-                <p v-if="loading && groups.length === 0 && !loaded" class="dk-panel__empty">{{ $t("loading") }}</p>
-                <p v-else-if="groups.length === 0" class="dk-panel__empty">{{ backups.length === 0 ? $t("noBackupsAnywhere") : $t("noMatchingBackups") }}</p>
+                <DkSkeleton v-if="loading && groups.length === 0 && !loaded" :rows="4" />
+                <DkEmptyState v-else-if="backups.length === 0" class="dk-panel__state" icon="box-archive" :title="$t('noBackupsTitle')" :text="$t('noBackupsText')">
+                    <DkButton to="/volumes" size="sm" variant="outline-neutral" icon="hard-drive">{{ $t("volumes") }}</DkButton>
+                </DkEmptyState>
+                <DkEmptyState v-else-if="groups.length === 0" compact class="dk-panel__state" :title="$t('noMatchTitle')" :text="$t('noMatchText')">
+                    <DkButton size="sm" variant="outline-neutral" @click="clearFilters">{{ $t("clearFilters") }}</DkButton>
+                </DkEmptyState>
 
                 <div v-for="group in groups" :key="group.key" class="backups-group" :data-volume="group.volume" :data-host="group.endpoint || 'local'">
                     <div class="backups-group__head">
@@ -134,6 +135,9 @@
  * space backups use on each host's disk; a filter shows volumes that have no
  * backup at all.
  */
+import DkSkeleton from "../components/ui/DkSkeleton.vue";
+import DkEmptyState from "../components/ui/DkEmptyState.vue";
+import DkPageHeader from "../components/ui/DkPageHeader.vue";
 import { computed, getCurrentInstance, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { useI18n } from "vue-i18n";
@@ -490,28 +494,15 @@ watch(() => JSON.stringify(endpoints.value), (now, before) => {
 });
 
 onMounted(load);
+
+/** "Clear filters" in the nothing-matches state */
+function clearFilters() {
+    search.value = "";
+    filter.value = "all";
+}
 </script>
 
 <style scoped lang="scss">
-.backups-page__head {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: var(--dk-space-3) var(--dk-space-4);
-    margin-bottom: var(--dk-space-4);
-}
-
-.backups-page__title {
-    margin: 0;
-    font-size: var(--dk-font-size-xl, 1.5rem);
-}
-
-.backups-page__lead {
-    margin: var(--dk-space-1) 0 0;
-    color: var(--dk-color-text-muted);
-    font-size: var(--dk-font-size-sm);
-}
 
 .backups-page__note {
     margin-top: var(--dk-space-3);

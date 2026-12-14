@@ -322,7 +322,8 @@ $sidebar-width: 280px;
 }
 
 .topbar {
-    z-index: var(--dk-z-sticky);
+    // Above the system banners below it, so the user menu opens over them
+    z-index: calc(var(--dk-z-sticky) + 1);
     position: sticky;
     top: 0;
     display: flex;

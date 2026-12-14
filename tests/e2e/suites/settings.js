@@ -23,8 +23,8 @@ const BASE = "http://localhost:5001";
   const nav = await p.locator(".settings__link").allInnerTexts();
   check("nav lists all pages", ["Users", "Sign-in & SSO", "Hosts & agents", "Git repositories", "Template catalogs", "Image updates", "Global .env", "General", "About"].every(x => nav.some(n => n.includes(x))), nav);
   const groups = await p.locator(".settings__group-title").allInnerTexts();
-  check("nav groups", groups.join(",") === "Infrastructure,Security & compliance,Automation,System", groups);
-  check("no My profile in the menu", await p.locator(".settings__link[href='/settings/account']").count() === 0);
+  check("nav groups", groups.join(",") === "Personal,Infrastructure,Security & compliance,Automation,System", groups);
+  check("My profile in the menu", await p.locator(".settings__link[href='/settings/account']").count() === 1);
   const system = await p.locator(".settings__group:last-child .settings__link").allInnerTexts();
   check("system group: general, users, sign-in, about", system.map(x => x.trim()).join("|") === "General|Users|Sign-in & SSO|About", system);
   check("general has no language or theme", await p.locator("#settings-language, .settings-theme").count() === 0);
@@ -118,9 +118,7 @@ const BASE = "http://localhost:5001";
 
   // pages render
   for (const [path, text, shot] of [["account", "Change password", "set-account"], ["security", "Disable auth", "set-security"], ["hosts", "This host", "set-hosts"], ["templates", "Add a catalog", "set-templates"], ["imageUpdates", "Check on its own", "set-images"], ["globalEnv", "global.env", "set-env"], ["about", "Frontend version", "set-about"]]) {
-    // My profile is not in the menu on computers: open it by its address
-    if (path === "account") await p.goto(BASE + "/settings/account");
-    else await p.click(`.settings__link[href='/settings/${path}']`);
+    await p.click(`.settings__link[href='/settings/${path}']`);
     await p.waitForTimeout(1200);
     check(`${path} renders`, (await p.innerText(".settings__content")).includes(text), (await p.innerText(".settings__content")).slice(0, 200));
     await p.screenshot({ path: `${S}/${shot}.png`, fullPage: true });

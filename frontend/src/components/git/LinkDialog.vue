@@ -2,7 +2,7 @@
     <DkModal :model-value="true" :title="$t('linkToGit')" :busy="busy" keep-open-on-ok :ok-title="$t('linkToGit')" :cancel-title="$t('cancel')" @ok="submit" @update:model-value="!$event && emit('close')">
         <p class="link__intro">{{ $t("linkToGitIntro") }}</p>
 
-        <p v-if="loading" class="link__muted">{{ $t("loading") }}</p>
+        <DkSkeleton v-if="loading" variant="lines" :rows="3" />
         <p v-else-if="repos.length === 0" class="link__muted">
             {{ $t("noRepositoriesYet") }}
             <router-link :to="gitPage" @click="emit('close')">{{ $t("gitRepositories") }}</router-link>
@@ -35,6 +35,7 @@
  * Link an existing stack to a folder of a repository. Nothing is written
  * until the first sync; the stack page then shows what differs.
  */
+import DkSkeleton from "../ui/DkSkeleton.vue";
 import { computed, getCurrentInstance, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import DkModal from "../ui/DkModal.vue";

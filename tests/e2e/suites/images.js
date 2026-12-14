@@ -72,18 +72,24 @@ const check = (n, ok, x) => { console.log((ok ? "ok   " : "FAIL ") + n + (ok ? "
   // filters
   await tile(2).click();
   check("unused filter: 4", await rows().count() === 4, await rows().count());
+  await p.check(".images-table thead .dk-table__check input");
+  check("tick all: bulk bar offers removing the unused ones", (await p.innerText(".dk-table__bulk")).includes("Remove 4 unused"), await p.innerText(".dk-table__bulk"));
+  await p.click(".dk-table__bulk-clear");
   await tile(3).click();
   check("dangling filter: 2", await rows().count() === 2, null);
   await tile(3).click();
   check("click again: back to all", await rows().count() === 11, null);
   // sort by size
-  await p.click("button:has-text('Size')");
+  await p.click(".images-table__sort:has-text('Size')");
   check("sort by size, largest first: the group by its total", (await rows().first().innerText()).includes("nextcloud") && (await rows().nth(1).innerText()).includes("jellyfin"), await rows().first().innerText());
   check("aria-sort", await p.locator("th[aria-sort=descending]").innerText().then(t => t.includes("Size")), null);
   // search
   await p.fill(".images-toolbar__search input", "nextcloud");
   check("search by name and stack, the group opened", await rows().count() === 5 && await p.locator(".images-table__child").count() === 2, await rows().count());
-  await p.fill(".images-toolbar__search input", "");
+  await p.fill(".images-toolbar__search input", "nothing-like-this"); await p.waitForTimeout(200);
+  check("no match: empty state", (await p.innerText("[data-testid=empty-state]")).includes("Nothing matches"), null);
+  await p.click("[data-testid=empty-state] button:has-text('Clear filters')"); await p.waitForTimeout(200);
+  check("clear filters brings all rows back", await p.inputValue(".images-toolbar__search input") === "" && await rows().count() === 11, await rows().count());
   // remove one
   await (await more("postgres")).locator(".image-more__remove").click();
   check("remove dialog says freed size", (await p.locator(".modal").innerText()).includes("412 MB"), null);
@@ -119,7 +125,7 @@ const check = (n, ok, x) => { console.log((ok ? "ok   " : "FAIL ") + n + (ok ? "
   // A narrow window that isn't a phone: the table scrolls in its panel, not the page
   await p.setViewportSize({ width: 820, height: 1000 }); await p.waitForTimeout(300);
   check("narrow: no page scrollbar", await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), await p.evaluate(() => [ document.documentElement.scrollWidth, innerWidth ]));
-  check("narrow: the table scrolls in its panel", await p.evaluate(() => { const w = document.querySelector(".images-table-wrap"); return w && w.scrollWidth > w.clientWidth; }));
+  check("narrow: the table scrolls in its panel", await p.evaluate(() => { const w = document.querySelector(".images-page .dk-table__scroll"); return w && w.scrollWidth > w.clientWidth; }));
   await p.screenshot({ path: "img-narrow.png" });
   await p.setViewportSize({ width: 1440, height: 1000 });
   // palette
@@ -133,7 +139,7 @@ const check = (n, ok, x) => { console.log((ok ? "ok   " : "FAIL ") + n + (ok ? "
   const zero = rows().filter({ hasText: "cosign" });
   const zText = (await zero.innerText()).replace(/\s+/g, " ");
   check("zero creation time: shown as unknown, not years ago", zText.includes("—") && !/y ago|years/.test(zText), zText);
-  check("zero creation time: tooltip says why", ((await zero.locator("td[title*='reproducible']").count()) === 1), null);
+  check("zero creation time: tooltip says why", ((await zero.locator("td [title*='reproducible']").count()) === 1), null);
   await p.goto("http://localhost:5001/images/" + encodeURIComponent("sha256:zero1"));
   await p.waitForSelector("dd[title*='reproducible']", { timeout: 10000 }).catch(() => {});
   const dText = (await p.locator("body").innerText()).replace(/\s+/g, " ");

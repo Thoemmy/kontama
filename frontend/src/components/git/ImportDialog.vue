@@ -2,7 +2,7 @@
     <DkModal :model-value="true" :title="$t('importStacksFrom', [ repoName(repo.url) ])" size="lg" :busy="busy" keep-open-on-ok :ok-title="selectedCount > 0 ? $t('importStacks', [ selectedCount ], selectedCount) : $t('importStacksNone')" :cancel-title="$t('cancel')" @ok="submit" @update:model-value="!$event && emit('close')">
         <p class="import__intro">{{ $t("importStacksIntro") }}</p>
 
-        <p v-if="loading" class="import__empty">{{ $t("loading") }}</p>
+        <DkSkeleton v-if="loading" :rows="3" />
         <p v-else-if="loadError" class="import__error" role="alert">{{ loadError }}</p>
         <p v-else-if="rows.length === 0" class="import__empty">{{ $t("noComposeFolders") }}</p>
         <ul v-else class="import__list">
@@ -36,6 +36,7 @@
  * Each gets a name (the folder's, editable); a folder already linked, or
  * whose name a stack already has, can't be chosen as is.
  */
+import DkSkeleton from "../ui/DkSkeleton.vue";
 import { computed, getCurrentInstance, reactive, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import DkModal from "../ui/DkModal.vue";

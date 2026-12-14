@@ -9,58 +9,78 @@
                     <font-awesome-icon icon="search" class="stacks-toolbar__search-icon" aria-hidden="true" />
                     <input v-model="search" type="search" class="form-control form-control-sm" :placeholder="$t('searchStacks')" :aria-label="$t('searchStacks')">
                 </div>
+                <span class="stacks-toolbar__spacer" />
+                <DkTableTools :table="table" />
             </header>
 
-            <p v-if="all.length === 0" class="dk-panel__empty">
-                <router-link to="/compose">{{ $t("addFirstStackMsg") }}</router-link>
-            </p>
-            <p v-else-if="rows.length === 0" class="dk-panel__empty">{{ $t("noMatchingStacks") }}</p>
+            <DkEmptyState v-if="all.length === 0" class="dk-panel__state" icon="layer-group" :title="$t('noStacksTitle')" :text="$t('noStacksText')">
+                <DkButton to="/settings/git" size="sm" variant="outline-neutral" icon="code-branch">{{ $t("gitRepositories") }}</DkButton>
+                <DkButton to="/templates" size="sm" variant="outline-neutral" icon="shapes">{{ $t("fromTemplate") }}</DkButton>
+                <DkButton v-if="root.can('editor')" to="/compose" size="sm" variant="primary" icon="plus">{{ $t("newStack") }}</DkButton>
+            </DkEmptyState>
+            <DkEmptyState v-else-if="rows.length === 0" compact class="dk-panel__state" :title="$t('noMatchTitle')" :text="$t('noMatchText')">
+                <DkButton size="sm" variant="outline-neutral" @click="clearFilters">{{ $t("clearFilters") }}</DkButton>
+            </DkEmptyState>
 
-            <table v-else class="stacks-table">
-                <thead>
-                    <tr>
-                        <th v-for="col in columns" :key="col.key" scope="col" :class="{ num: col.num }" :aria-sort="col.sort && sortKey === col.key ? (sortDesc ? 'descending' : 'ascending') : undefined">
-                            <button v-if="col.sort" type="button" class="stacks-table__sort" @click="sortBy(col.key)">
-                                {{ col.label }}
-                                <font-awesome-icon :icon="sortKey !== col.key ? 'sort' : sortDesc ? 'sort-down' : 'sort-up'" aria-hidden="true" />
-                            </button>
-                            <template v-else>{{ col.label }}</template>
-                        </th>
-                        <th scope="col" class="stacks-table__actions"><span class="visually-hidden">{{ $t("actions") }}</span></th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr v-for="row in rows" :key="row.key" :class="{ 'stacks-table__row--dim': !row.stack.isManagedByKontama }" @click="open(row, $event)">
-                        <th scope="row" class="stacks-table__name">
-                            <router-link :to="row.url">{{ row.stack.name }}</router-link>
-                        </th>
-                        <td>
-                            <DkStatus v-if="row.degraded" state="degraded" :label="$t('degradedSummary', [ row.summary?.up, row.summary?.containers ])" pill />
-                            <DkStatus v-else :status="row.stack.status" pill />
-                        </td>
-                        <td class="num stacks-table__mono">{{ row.summary && row.summary.containers > 0 ? `${row.summary.up}/${row.summary.containers}` : "—" }}</td>
-                        <td class="num stacks-table__mono">{{ row.cpu === undefined ? "—" : `${row.cpu.toFixed(1)}%` }}</td>
-                        <td class="num stacks-table__mono">{{ row.memory === undefined ? "—" : formatBytes(row.memory) }}</td>
-                        <td>
-                            <GitStatePill v-if="row.stack.git" :summary="row.stack.git" />
-                            <span v-else class="stacks-table__none">—</span>
-                        </td>
-                        <td>
-                            <span v-if="row.updates > 0" class="stacks-table__updates">{{ $t("imageUpdateCount", [ row.updates ], row.updates) }}</span>
-                            <span v-else class="stacks-table__none">—</span>
-                        </td>
-                        <td v-if="scansShown" class="stacks-table__vulns">
-                            <VulnBadges v-if="row.vulns && row.vulns.scanned > 0" :counts="row.vulns.counts" compact />
-                            <span v-else class="stacks-table__none">—</span>
-                        </td>
-                        <td v-if="$root && $root.agentCount > 1">{{ row.host }}</td>
-                        <td class="stacks-table__actions">
-                            <StackRowActions v-if="row.stack.isManagedByKontama" :stack="row.stack" :url="row.url" />
-                        </td>
-                    </tr>
-                </tbody>
-            </table>
+            <DkDataTable
+                v-else
+                :table="table"
+                table-class="stacks-table"
+                sort-class="stacks-table__sort"
+                :sort-key="sortKey"
+                :sort-desc="sortDesc"
+                :row-class="row => ({ 'stacks-table__row--dim': !row.stack.isManagedByKontama })"
+                :row-attrs="row => ({ 'data-stack': row.stack.name })"
+                :select-all-label="$t('selectAllStacks')"
+                :select-label="row => $t('selectVolume', [ row.stack.name ])"
+                :unselectable-title="() => $t('stackNotManaged')"
+                @sort="sortBy($event as SortKey)"
+                @row-click="open"
+            >
+                <template #bulk="{ rows: picked }">
+                    <DkButton size="sm" variant="outline-neutral" icon="play" :disabled="!!working || picked.every(isRunning)" @click="runAll('startStack')">{{ $t("startStack") }}</DkButton>
+                    <DkButton size="sm" variant="outline-neutral" icon="stop" :disabled="!!working || !picked.some(isRunning)" @click="runAll('stopStack')">{{ $t("stopStack") }}</DkButton>
+                    <DkButton size="sm" variant="outline-neutral" icon="rotate" :disabled="!!working || !picked.some(isRunning)" @click="runAll('restartStack')">{{ $t("restartStack") }}</DkButton>
+                    <DkButton size="sm" variant="outline-neutral" icon="cloud-arrow-down" :disabled="!!working" @click="showBulkUpdate = true">{{ $t("updateStack") }}</DkButton>
+                    <span v-if="working" class="stacks-table__working" role="status">{{ working }}</span>
+                </template>
+                <template #cell-name="{ row }"><router-link :to="row.url">{{ row.stack.name }}</router-link></template>
+                <template #cell-status="{ row }">
+                    <DkStatus v-if="row.degraded" state="degraded" :label="$t('degradedSummary', [ row.summary?.up, row.summary?.containers ])" pill />
+                    <DkStatus v-else :status="row.stack.status" pill />
+                </template>
+                <template #cell-containers="{ row }">{{ row.summary && row.summary.containers > 0 ? `${row.summary.up}/${row.summary.containers}` : "—" }}</template>
+                <template #cell-cpu="{ row }">{{ row.cpu === undefined ? "—" : `${row.cpu.toFixed(1)}%` }}</template>
+                <template #cell-memory="{ row }">{{ row.memory === undefined ? "—" : formatBytes(row.memory) }}</template>
+                <template #cell-git="{ row }">
+                    <GitStatePill v-if="row.stack.git" :summary="row.stack.git" />
+                    <span v-else class="stacks-table__none">—</span>
+                </template>
+                <template #cell-updates="{ row }">
+                    <span v-if="row.updates > 0" class="stacks-table__updates">{{ $t("imageUpdateCount", [ row.updates ], row.updates) }}</span>
+                    <span v-else class="stacks-table__none">—</span>
+                </template>
+                <template #cell-vulns="{ row }">
+                    <VulnBadges v-if="row.vulns && row.vulns.scanned > 0" :counts="row.vulns.counts" compact />
+                    <span v-else class="stacks-table__none">—</span>
+                </template>
+                <template #cell-host="{ row }">{{ row.host }}</template>
+                <template #actions="{ row }">
+                    <StackRowActions v-if="row.stack.isManagedByKontama" :stack="row.stack" :url="row.url" />
+                </template>
+            </DkDataTable>
         </section>
+
+        <DkModal v-model="showBulkUpdate" :title="$t('bulkUpdateTitle', [ table.selectedRows.value.length ])" :ok-title="$t('updateStack')" @ok="runAll('updateStack', { backup: bulkBackup })">
+            <p>{{ $t("bulkUpdateMsg") }}</p>
+            <ul class="stacks-bulk-list">
+                <li v-for="row in table.selectedRows.value" :key="row.key"><code>{{ row.stack.name }}</code><span v-if="$root && $root.agentCount > 1" class="stacks-table__none"> · {{ row.host }}</span></li>
+            </ul>
+            <div class="form-check mb-0">
+                <input id="stacks-bulk-backup" v-model="bulkBackup" class="form-check-input" type="checkbox">
+                <label for="stacks-bulk-backup" class="form-check-label">{{ $t("jobBackupFirst") }}</label>
+            </div>
+        </DkModal>
     </div>
 </template>
 
@@ -71,6 +91,12 @@
  * search and sorting. A row opens the stack; its last cell has the stack's
  * actions (start, stop, restart, update, …).
  */
+import DkEmptyState from "./ui/DkEmptyState.vue";
+import DkButton from "./ui/DkButton.vue";
+import DkModal from "./ui/DkModal.vue";
+import DkDataTable from "./ui/DkDataTable.vue";
+import DkTableTools from "./ui/DkTableTools.vue";
+import { useDataTable, type DkColumn } from "./ui/dataTable";
 import { computed, getCurrentInstance, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRouter } from "vue-router";
@@ -281,26 +307,96 @@ const rows = computed(() => {
 });
 
 // Every column sorts; numbers align right
-const NUMERIC: SortKey[] = [ "containers", "cpu", "memory" ];
-const columns = computed(() => {
-    const keys: [SortKey, string][] = [
-        [ "name", "stack" ],
-        [ "status", "Status" ],
-        [ "containers", "containers" ],
-        [ "cpu", "cpu" ],
-        [ "memory", "memory" ],
-        [ "git", "git" ],
-        [ "updates", "imageUpdates" ],
-        ...(scansShown.value ? [ [ "vulns", "vulnerabilities" ] as [SortKey, string] ] : []),
-        ...(root.agentCount > 1 ? [ [ "host", "host" ] as [SortKey, string] ] : []),
-    ];
-    return keys.map(([ key, label ]) => ({
-        key,
-        label: t(label),
-        sort: true,
-        num: NUMERIC.includes(key),
-    }));
+const columns = computed((): DkColumn<Row>[] => [
+    { key: "name",
+        label: t("stack"),
+        sortable: true,
+        rowHeader: true,
+        hideable: false,
+        class: "stacks-table__name",
+        export: row => row.stack.name },
+    { key: "status",
+        label: t("Status"),
+        sortable: true,
+        export: row => row.degraded ? "degraded" : row.stack.status === RUNNING ? "running" : row.stack.status === EXITED ? "exited" : "inactive" },
+    { key: "containers",
+        label: t("containers"),
+        sortable: true,
+        num: true,
+        class: "stacks-table__mono",
+        export: row => row.summary && row.summary.containers > 0 ? `${row.summary.up}/${row.summary.containers}` : "" },
+    { key: "cpu",
+        label: t("cpu"),
+        sortable: true,
+        num: true,
+        class: "stacks-table__mono",
+        export: row => row.cpu === undefined ? "" : Number(row.cpu.toFixed(2)) },
+    { key: "memory",
+        label: t("memory"),
+        sortable: true,
+        num: true,
+        class: "stacks-table__mono",
+        export: row => row.memory ?? "" },
+    { key: "git",
+        label: t("git"),
+        sortable: true,
+        export: row => row.stack.git ? gitState(row.stack.git) : "" },
+    { key: "updates",
+        label: t("imageUpdates"),
+        sortable: true,
+        export: row => row.updates },
+    ...(scansShown.value ? [{ key: "vulns",
+        label: t("vulnerabilities"),
+        sortable: true,
+        class: "stacks-table__vulns",
+        export: (row: Row) => row.vulns && row.vulns.scanned > 0 ? JSON.stringify(row.vulns.counts) : "" }] : []),
+    ...(root.agentCount > 1 ? [{ key: "host",
+        label: t("host"),
+        sortable: true }] : []),
+]);
+
+const table = useDataTable<Row>({
+    id: "stacks",
+    columns: () => columns.value,
+    rows: () => rows.value,
+    rowKey: row => row.key,
+    selectable: row => row.stack.isManagedByKontama && root.can("editor"),
+    exportName: "stacks",
 });
+
+// Actions on the selected stacks
+type BulkAction = "startStack" | "stopStack" | "restartStack" | "updateStack";
+const working = ref("");
+const showBulkUpdate = ref(false);
+const bulkBackup = ref(true);
+const isRunning = (row: Row) => row.stack.status === RUNNING;
+
+/**
+ * Run an action on each selected stack it fits, one after another
+ * @param action Socket event
+ * @param options Options of the update
+ */
+async function runAll(action: BulkAction, options?: { backup: boolean }) {
+    showBulkUpdate.value = false;
+    const picked = table.selectedRows.value.filter(row => action === "startStack" ? !isRunning(row) : action === "updateStack" ? true : isRunning(row));
+    let done = 0;
+    for (const row of picked) {
+        working.value = t("bulkWorking", [ row.stack.name, done + 1, picked.length ]);
+        const args: unknown[] = [ row.stack.name, ...(options ? [ options ] : []) ];
+        const res = await new Promise<{ ok: boolean; msg?: string }>(resolve => root.emitAgent(row.stack.endpoint ?? "", action, ...args, resolve));
+        if (res.ok) {
+            done++;
+        } else {
+            root.toastRes({ ok: false,
+                msg: `${row.stack.name}: ${res.msg ?? ""}` });
+        }
+    }
+    working.value = "";
+    if (done > 0) {
+        root.toastSuccess(t("bulkDone", [ done, picked.length ]));
+    }
+    table.clearSelection();
+}
 
 /**
  * A click anywhere on the row opens the stack (the name is the real link, for keyboards)
@@ -308,17 +404,20 @@ const columns = computed(() => {
  * @param event Click
  */
 function open(row: Row, event: MouseEvent) {
-    if ((event.target as HTMLElement).closest("a, button, .stacks-table__actions")) {
+    if ((event.target as HTMLElement).closest("a, button, input, label, .dk-table__actions, .dk-table__check")) {
         return;
     }
     router.push(row.url);
 }
+
+/** "Clear filters" in the nothing-matches state */
+function clearFilters() {
+    search.value = "";
+    filter.value = "all";
+}
 </script>
 
 <style scoped lang="scss">
-.stacks-panel {
-    overflow-x: auto;
-}
 
 .stacks-toolbar__search {
     position: relative;
@@ -338,60 +437,30 @@ function open(row: Row, event: MouseEvent) {
     transform: translateY(-50%);
 }
 
-.stacks-table {
-    width: 100%;
-    border-collapse: collapse;
-
-    th,
-    td {
-        padding: var(--dk-space-2) var(--dk-space-4);
-        border-top: 1px solid var(--dk-color-border);
-        vertical-align: middle;
-        white-space: nowrap;
-    }
-
-    thead th {
-        border-top: 0;
-        color: var(--dk-color-text-muted);
-        font-size: var(--dk-font-size-xs);
-        font-weight: 500;
-    }
-
-    tbody tr {
-        cursor: pointer;
-
-        &:hover {
-            background: var(--dk-color-hover);
-        }
-    }
-
-    .num {
-        text-align: right;
-    }
+.stacks-toolbar__spacer {
+    flex: 1 1 auto;
 }
 
-.stacks-table .stacks-table__actions {
-    width: 1%;
-    padding-right: var(--dk-space-3);
-    cursor: default;
+.stacks-panel :deep(.stacks-table tbody tr) {
+    cursor: pointer;
 }
 
-.stacks-table__sort {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.4em;
-    padding: 0;
-    border: 0;
-    background: none;
-    color: inherit;
-    font: inherit;
-
-    svg {
-        opacity: 0.6;
-    }
+.stacks-panel :deep(.stacks-table td),
+.stacks-panel :deep(.stacks-table th) {
+    white-space: nowrap;
 }
 
-.stacks-table__name a {
+.stacks-table__working {
+    color: var(--dk-color-text-muted);
+    font-size: var(--dk-font-size-sm);
+}
+
+.stacks-bulk-list {
+    max-height: 200px;
+    overflow-y: auto;
+}
+
+.stacks-panel :deep(.stacks-table__name) a {
     color: var(--dk-color-text-strong);
     font-weight: 600;
     text-decoration: none;
@@ -402,12 +471,12 @@ function open(row: Row, event: MouseEvent) {
     }
 }
 
-.stacks-table__row--dim .stacks-table__name a {
+.stacks-table__row--dim .stacks-panel :deep(.stacks-table__name) a {
     color: var(--dk-color-text-muted);
     font-weight: 500;
 }
 
-.stacks-table__mono {
+.stacks-panel :deep(.stacks-table__mono) {
     font-size: var(--dk-font-size-sm);
     font-variant-numeric: tabular-nums;
 }

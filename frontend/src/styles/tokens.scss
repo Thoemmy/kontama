@@ -46,6 +46,8 @@
     // Colour: borders
     // ---------------------------------------------------------------
     --dk-color-border: #d9e1ec;
+    --dk-color-skeleton: #e6ebf2;                         // loading outlines (DkSkeleton)
+    --dk-color-skeleton-shine: #f3f6fa;
     --dk-color-border-strong: #c9d4e2;                    // input-like outlines (code editor, outline buttons)
     --dk-color-header-border: #d9e1ec;                    // line under header strips
     --dk-border-width-header: 1px;
@@ -237,6 +239,8 @@
     --dk-color-rail-border: #1c2c44;
 
     --dk-color-border: #1c2c44;
+    --dk-color-skeleton: #1a2a40;
+    --dk-color-skeleton-shine: #263a57;
     --dk-color-border-strong: #1c2c44;
     --dk-color-input-border: #2a3d58;
     --dk-color-placeholder: #7b8aa0;

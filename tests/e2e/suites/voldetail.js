@@ -21,8 +21,13 @@ const NC = VOLS + "/nextcloud_nextcloud-data";
   await p.waitForSelector(".volumes-table tbody tr"); await p.waitForTimeout(400);
 
   // List: new columns, sorting
-  const head = await p.innerText(".volumes-table thead");
-  check("mountpoint + created columns", head.includes("Mountpoint") && head.includes("Created"), head);
+  let head = await p.innerText(".volumes-table thead");
+  check("mountpoint off by default, created on", !head.includes("Mountpoint") && head.includes("Created"), head);
+  await p.click(".dk-table-tools__columns-menu .dropdown-toggle");
+  await p.click(".dk-table-tools__toggle[data-col=mountpoint]");
+  await p.keyboard.press("Escape");
+  head = await p.innerText(".volumes-table thead");
+  check("mountpoint from the columns menu", head.includes("Mountpoint"), head);
   const names = async () => p.$$eval(".volumes-page section:first-of-type .volumes-table tbody tr", r => r.map(x => x.dataset.volume));
   const first = await names();
   check("sorted by name", JSON.stringify(first) === JSON.stringify([ ...first ].sort((a, c) => a.localeCompare(c))), first);
@@ -34,7 +39,7 @@ const NC = VOLS + "/nextcloud_nextcloud-data";
   check("again: ascending", await p.getAttribute("th:has(.volumes-table__sort:has-text('Size'))", "aria-sort") === "ascending");
   check("mountpoint shown", (await p.innerText(".volumes-table")).includes("/var/lib/docker/volumes/"));
   // Only unused volumes can be chosen
-  const disabled = await p.$$eval(".volumes-page section:first-of-type tbody .volumes-table__check input", xs => xs.map(x => x.disabled));
+  const disabled = await p.$$eval(".volumes-page section:first-of-type tbody .dk-table__check input", xs => xs.map(x => x.disabled));
   check("in-use rows can't be chosen", disabled.some(Boolean) && disabled.some(x => !x), disabled);
   // 12.3 "Remove unused" spares old-wiki_data: its stack folder is still there, only down
   check("12.3 remove unused counts only the anonymous volume", await p.locator("button:has-text('Remove unused (1)')").count() === 1);
@@ -47,9 +52,9 @@ const NC = VOLS + "/nextcloud_nextcloud-data";
   await p.screenshot({ path: S + "/vd-list.png" });
 
   // Bulk: choose one unused volume, see the dialog, cancel
-  const unusedRow = p.locator(".volumes-page section:first-of-type tbody tr", { has: p.locator(".volumes-table__check input:not([disabled])") }).first();
+  const unusedRow = p.locator(".volumes-page section:first-of-type tbody tr", { has: p.locator(".dk-table__check input:not([disabled])") }).first();
   const unusedName = await unusedRow.getAttribute("data-volume");
-  await unusedRow.locator(".volumes-table__check input").check();
+  await unusedRow.locator(".dk-table__check input").check();
   check("remove selected button", await p.locator("button:has-text('Remove 1 selected')").count() === 1);
   await p.click("button:has-text('Remove 1 selected')");
   await p.waitForSelector(".modal-content:visible");
@@ -62,8 +67,8 @@ const NC = VOLS + "/nextcloud_nextcloud-data";
   // Remove unused: a new empty volume and the other unused ones
   await p.click("button:has-text('Create volume')"); await p.fill("#volume-name", "bulk-vol"); await p.click(".dk-modal button:has-text('Create')");
   await p.waitForFunction(() => document.querySelector(".volumes-table")?.innerText.includes("bulk-vol"), null, { timeout: 8000 });
-  await p.locator(`tr[data-volume="${unusedName}"] .volumes-table__check input`).uncheck();
-  await p.locator("tr[data-volume='bulk-vol'] .volumes-table__check input").check();
+  await p.locator(`tr[data-volume="${unusedName}"] .dk-table__check input`).uncheck();
+  await p.locator("tr[data-volume='bulk-vol'] .dk-table__check input").check();
   await p.click("button:has-text('Remove 1 selected')");
   await p.click(".modal-content:visible .modal-footer button:has-text('Remove 1')");
   await p.waitForFunction(() => !document.querySelector(".volumes-table")?.innerText.includes("bulk-vol"), null, { timeout: 8000 });
@@ -200,6 +205,8 @@ const NC = VOLS + "/nextcloud_nextcloud-data";
   // Unknown volume
   await p.goto("http://localhost:5001/volumes/nope-not-here"); await p.waitForTimeout(1500);
   check("unknown volume: message", (await p.innerText(".volume-page")).includes("There is no volume named"));
+  const err = p.locator("[data-testid=error-state]");
+  check("unknown volume: error state with title, retry and details", (await err.innerText()).includes("Couldn't load this volume") && await err.locator("button:has-text('Try again')").count() === 1 && /Page: \/volumes\/nope-not-here/.test(await err.locator("pre").textContent()));
 
   fs.rmSync(up, { force: true });
   // 12.3 Remove unused over the socket: anonymous and leftovers of stacks whose folder is gone

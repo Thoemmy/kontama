@@ -1,44 +1,37 @@
 <template>
     <div class="security-page">
-        <header class="security-page__head">
-            <h1 class="dk-page-title security-page__title">{{ $t("Security") }}</h1>
-            <HostPicker />
-            <span class="security-page__spacer" />
-            <span v-if="overview?.enabled" class="security-page__feeds" :class="{ 'security-page__feeds--error': !!overview.feeds.error }" :title="overview.feeds.error ?? ''">
-                <font-awesome-icon v-if="overview.feeds.error" icon="triangle-exclamation" aria-hidden="true" />
-                {{ feedsText }}
-            </span>
-            <DkButton
-                v-if="overview?.enabled && $root.can('editor')"
-                id="security-scan-all"
-                size="sm"
-                variant="outline-neutral"
-                icon="rotate"
-                :loading="scanStarting || scansBusy"
-                :disabled="scanStarting || scansBusy"
-                @click="scanAll"
-            >
-                {{ scansBusy ? $t("scanProgress", [ scanRemaining ]) : $t("scanAll") }}
-            </DkButton>
-        </header>
+        <DkPageHeader :title="$t('Security')">
+            <template #meta><HostPicker /></template>
+            <template #actions>
+                <span v-if="overview?.enabled" class="security-page__feeds" :class="{ 'security-page__feeds--error': !!overview.feeds.error }" :title="overview.feeds.error ?? ''">
+                    <font-awesome-icon v-if="overview.feeds.error" icon="triangle-exclamation" aria-hidden="true" />
+                    {{ feedsText }}
+                </span>
+                <DkButton
+                    v-if="overview?.enabled && $root.can('editor')"
+                    id="security-scan-all"
+                    size="sm"
+                    variant="outline-neutral"
+                    icon="rotate"
+                    :loading="scanStarting || scansBusy"
+                    :disabled="scanStarting || scansBusy"
+                    @click="scanAll"
+                >
+                    {{ scansBusy ? $t("scanProgress", [ scanRemaining ]) : $t("scanAll") }}
+                </DkButton>
+            </template>
+        </DkPageHeader>
 
-        <p v-if="error" class="dk-panel dk-panel__empty">{{ error }}</p>
-        <p v-else-if="!overview" class="dk-panel dk-panel__empty">{{ $t("loading") }}</p>
+        <DkErrorState v-if="error" class="dk-panel" :title="$t('securityLoadFailed')" :message="error" retry @retry="load" />
+        <DkSkeleton v-else-if="!overview" class="dk-panel" variant="lines" :rows="4" />
 
         <!-- Scans off: nothing to show -->
-        <section v-else-if="!overview.enabled" class="dk-panel security-empty">
-            <font-awesome-icon icon="shield-halved" class="security-empty__icon" aria-hidden="true" />
-            <h2 class="security-empty__title">{{ $t("securityOffTitle") }}</h2>
-            <p class="security-empty__text">{{ $t("securityOffText") }}</p>
-            <router-link :to="settingsLink" class="btn btn-sm btn-primary">{{ $t("securityTurnOn") }}</router-link>
-        </section>
+        <DkEmptyState v-else-if="!overview.enabled" class="dk-panel security-empty" icon="shield-halved" :title="$t('securityOffTitle')" :text="$t('securityOffText')">
+            <DkButton :to="settingsLink" size="sm" variant="primary">{{ $t("securityTurnOn") }}</DkButton>
+        </DkEmptyState>
 
         <!-- On, but nothing scanned yet -->
-        <section v-else-if="overview.imagesScanned === 0" class="dk-panel security-empty">
-            <font-awesome-icon icon="shield-halved" class="security-empty__icon" aria-hidden="true" />
-            <h2 class="security-empty__title">{{ $t("securityNoScansTitle") }}</h2>
-            <p class="security-empty__text">{{ scansBusy ? $t("scanProgress", [ scanRemaining ]) : $t("securityNoScansText", [ overview.imagesTotal ]) }}</p>
-        </section>
+        <DkEmptyState v-else-if="overview.imagesScanned === 0" class="dk-panel security-empty" icon="shield-halved" :title="$t('securityNoScansTitle')" :text="scansBusy ? $t('scanProgress', [ scanRemaining ]) : $t('securityNoScansText', [ overview.imagesTotal ])" />
 
         <template v-else>
             <!-- Posture: the score, one sentence, findings per severity -->
@@ -185,7 +178,10 @@
                     </div>
                 </header>
 
-                <p v-if="filtered.length === 0" class="dk-panel__empty">{{ overview.vulns.length === 0 ? $t("scanNoFindings") : $t("scanNoMatching") }}</p>
+                <DkEmptyState v-if="overview.vulns.length === 0" compact class="dk-panel__state" icon="shield-halved" :title="$t('scanNoFindings')" />
+                <DkEmptyState v-else-if="filtered.length === 0" compact class="dk-panel__state" :title="$t('noMatchTitle')" :text="$t('noMatchText')">
+                    <DkButton size="sm" variant="outline-neutral" @click="clearFilters">{{ $t("clearFilters") }}</DkButton>
+                </DkEmptyState>
                 <template v-else>
                     <p class="security-count">{{ $t("securityShownCount", [ filtered.length ], filtered.length) }}</p>
                     <ul class="security-vulns">
@@ -265,44 +261,31 @@
                             <input id="package-search" v-model="pkgQuery" type="search" class="form-control form-control-sm" :placeholder="$t('sbomSearch')" :aria-label="$t('sbomSearch')">
                         </div>
                         <span class="security-muted security-toolbar__hint">{{ hostCount > 1 ? $t("sbomSearchHostsHint", [ hostCount ]) : $t("sbomSearchHint") }}</span>
+                        <DkTableTools v-if="!$root?.isMobile && pkgResults.length > 0" :table="pkgTable" class="security-toolbar__tools" />
                     </div>
                 </header>
                 <p v-if="!pkgQuery.trim()" class="dk-panel__empty">{{ $t("sbomSearchEmpty") }}</p>
-                <p v-else-if="pkgSearching && pkgResults.length === 0" class="dk-panel__empty">{{ $t("loading") }}</p>
+                <DkSkeleton v-else-if="pkgSearching && pkgResults.length === 0" :rows="4" />
                 <p v-else-if="pkgResults.length === 0" class="dk-panel__empty">{{ $t("sbomNoMatch") }}</p>
                 <template v-else>
                     <p class="security-count">
                         {{ $t("sbomMatchCount", [ pkgResults.length, pkgImageCount ], pkgResults.length) }}<template v-if="pkgMore"> · {{ $t("sbomMore") }}</template>
                         <template v-if="pkgFailed.length > 0"> · {{ $t("sbomHostsFailed", [ pkgFailed.join(", ") ]) }}</template>
                     </p>
-                    <table class="security-pkgs">
-                        <thead>
-                            <tr>
-                                <th scope="col">{{ $t("scanPackage") }}</th>
-                                <th scope="col">{{ $t("sbomVersion") }}</th>
-                                <th scope="col" class="security-pkgs__optional">{{ $t("sbomType") }}</th>
-                                <th scope="col" class="security-pkgs__optional">{{ $t("sbomLicenses") }}</th>
-                                <th scope="col">{{ $t("images") }}</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <tr v-for="m in pkgResults" :key="`${m.endpoint} ${m.type} ${m.name} ${m.version}`" class="security-pkg">
-                                <td>
-                                    <span class="security-mono security-pkgs__name">{{ m.name }}</span>
-                                    <span v-if="m.purl" class="security-pkgs__purl">{{ m.purl }}</span>
-                                </td>
-                                <td class="security-mono">{{ m.version || "–" }}</td>
-                                <td class="security-pkgs__optional">{{ m.type }}</td>
-                                <td class="security-pkgs__optional security-muted">{{ m.licenses || "–" }}</td>
-                                <td>
-                                    <span class="security-pkgs__images">
-                                        <span v-if="hostCount > 1" class="security-pkgs__host">{{ hostName(m.endpoint) }}</span>
-                                        <button v-for="img in m.images" :key="img.id" type="button" class="security-image-chip" @click="dialog = { id: img.id, ref: img.ref, endpoint: m.endpoint }">{{ img.ref }}</button>
-                                    </span>
-                                </td>
-                            </tr>
-                        </tbody>
-                    </table>
+                    <DkDataTable :table="pkgTable" table-class="security-pkgs" :row-class="() => 'security-pkg'">
+                        <template #cell-name="{ row: m }">
+                            <span class="security-mono security-pkgs__name">{{ m.name }}</span>
+                            <span v-if="m.purl" class="security-pkgs__purl">{{ m.purl }}</span>
+                        </template>
+                        <template #cell-version="{ row: m }"><span class="security-mono">{{ m.version || "–" }}</span></template>
+                        <template #cell-licenses="{ row: m }"><span class="security-muted">{{ m.licenses || "–" }}</span></template>
+                        <template #cell-images="{ row: m }">
+                            <span class="security-pkgs__images">
+                                <span v-if="hostCount > 1" class="security-pkgs__host">{{ hostName(m.endpoint) }}</span>
+                                <button v-for="img in m.images" :key="img.id" type="button" class="security-image-chip" @click="dialog = { id: img.id, ref: img.ref, endpoint: m.endpoint }">{{ img.ref }}</button>
+                            </span>
+                        </template>
+                    </DkDataTable>
                 </template>
             </section>
         </template>
@@ -325,6 +308,13 @@
  * first: severity, known exploitation (CISA KEV), the likelihood of it
  * (FIRST EPSS) and whether a running container uses the image.
  */
+import DkSkeleton from "../components/ui/DkSkeleton.vue";
+import DkEmptyState from "../components/ui/DkEmptyState.vue";
+import DkErrorState from "../components/ui/DkErrorState.vue";
+import DkPageHeader from "../components/ui/DkPageHeader.vue";
+import DkDataTable from "../components/ui/DkDataTable.vue";
+import DkTableTools from "../components/ui/DkTableTools.vue";
+import { useDataTable, type DkColumn } from "../components/ui/dataTable";
 import { computed, getCurrentInstance, onBeforeUnmount, reactive, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { useI18n } from "vue-i18n";
@@ -669,6 +659,34 @@ const pkgSearching = ref(false);
 /** Hosts whose agent is online, "" for this one */
 const onlineHosts = computed(() => Object.keys(root.agentList ?? {}).filter(key => root.agentStatusList?.[key] === "online"));
 const hostCount = computed(() => Math.max(1, onlineHosts.value.length));
+type PkgRow = PackageMatch & { endpoint: string };
+const pkgColumns = computed((): DkColumn<PkgRow>[] => [
+    { key: "name",
+        label: t("scanPackage"),
+        hideable: false },
+    { key: "version",
+        label: t("sbomVersion") },
+    { key: "type",
+        label: t("sbomType"),
+        class: "security-pkgs__optional" },
+    { key: "licenses",
+        label: t("sbomLicenses"),
+        class: "security-pkgs__optional" },
+    { key: "purl",
+        label: "PURL",
+        defaultHidden: true,
+        class: "security-mono" },
+    { key: "images",
+        label: t("images"),
+        export: m => m.images.map(img => hostCount.value > 1 ? `${hostName(m.endpoint)}:${img.ref}` : img.ref).join(" ") },
+]);
+const pkgTable = useDataTable<PkgRow>({
+    id: "security-packages",
+    columns: () => pkgColumns.value,
+    rows: () => pkgResults.value,
+    rowKey: m => `${m.endpoint} ${m.type} ${m.name} ${m.version}`,
+    exportName: "packages",
+});
 const pkgImageCount = computed(() => new Set(pkgResults.value.flatMap(m => m.images.map(i => `${m.endpoint} ${i.id}`))).size);
 let pkgTimer: ReturnType<typeof setTimeout> | undefined;
 let pkgRun = 0;
@@ -723,25 +741,18 @@ watch(tab, (value) => {
     }
 }, { immediate: true });
 onBeforeUnmount(() => clearTimeout(pkgTimer));
+
+/** "Clear filters" in the nothing-matches state */
+function clearFilters() {
+    search.value = "";
+    severities.value = new Set();
+    for (const flag of flagFilters) {
+        flags[flag] = false;
+    }
+}
 </script>
 
 <style scoped lang="scss">
-.security-page__head {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--dk-space-3) var(--dk-space-4);
-    margin-bottom: var(--dk-space-4);
-}
-
-.security-page__title {
-    margin: 0;
-    font-size: var(--dk-font-size-xl, 1.5rem);
-}
-
-.security-page__spacer {
-    flex: 1 1 auto;
-}
 
 .security-page__feeds {
     color: var(--dk-color-text-muted);
@@ -750,31 +761,6 @@ onBeforeUnmount(() => clearTimeout(pkgTimer));
     &--error {
         color: var(--dk-color-status-warning);
     }
-}
-
-.security-empty {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: var(--dk-space-2);
-    padding: var(--dk-space-6, 48px) var(--dk-space-4);
-    text-align: center;
-}
-
-.security-empty__icon {
-    color: var(--dk-color-text-muted);
-    font-size: 2rem;
-}
-
-.security-empty__title {
-    margin: 0;
-    font-size: var(--dk-font-size-lg, 1.125rem);
-}
-
-.security-empty__text {
-    max-width: 32rem;
-    margin: 0 0 var(--dk-space-2);
-    color: var(--dk-color-text-muted);
 }
 
 // Posture
@@ -1278,35 +1264,21 @@ onBeforeUnmount(() => clearTimeout(pkgTimer));
     font-size: var(--dk-font-size-xs);
 }
 
-.security-pkgs {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: var(--dk-font-size-sm);
-
-    th,
-    td {
-        padding: var(--dk-space-2) var(--dk-space-4);
-        border-top: 1px solid var(--dk-color-border);
-        text-align: left;
+#security-panel-packages :deep(.security-pkgs) {
+    td,
+    th {
         vertical-align: top;
-    }
-
-    thead th {
-        color: var(--dk-color-text-muted);
-        font-size: var(--dk-font-size-xs);
-        font-weight: 500;
     }
 
     @media (max-width: 767.98px) {
         .security-pkgs__optional {
             display: none;
         }
-
-        th,
-        td {
-            padding: var(--dk-space-2);
-        }
     }
+}
+
+.security-toolbar__tools {
+    margin-left: auto;
 }
 
 .security-pkgs__name {

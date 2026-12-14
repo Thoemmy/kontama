@@ -1,24 +1,23 @@
 <template>
     <div :class="{ 'stacks-page': !$root.isMobile }">
-        <div class="stacks-head">
-            <h1 class="dk-page-title stacks-head__title">{{ $t("stacks") }}</h1>
-            <template v-if="$root.isMobile">
+        <DkPageHeader :title="$t('stacks')" class="stacks-head">
+            <template v-if="$root.isMobile" #actions>
                 <DkButton to="/settings/git" variant="outline-neutral" icon="code-branch" class="stacks-head__git" :aria-label="$t('gitRepositories')" :title="$t('gitRepositories')" />
                 <DkButton to="/templates" variant="outline-neutral" icon="shapes" class="stacks-head__git stacks-head__templates" :aria-label="$t('appTemplates')" :title="$t('appTemplates')" />
-                <DkMenu variant="outline-neutral" icon="ellipsis" align="end" :aria-label="$t('moreActions')" class="stacks-head__more">
+                <DkMenu variant="outline-neutral" icon="ellipsis" align="end" :aria-label="$t('moreActions')" class="stacks-head__more stacks-head__more--phone">
                     <DkMenuItem icon="arrows-rotate" @click="scanFolder">{{ $t("scanFolder") }}</DkMenuItem>
                 </DkMenu>
                 <DkButton v-if="$root.can('editor')" to="/compose" variant="primary" icon="plus" class="stacks-head__new" :aria-label="$t('newStack')" :title="$t('newStack')" />
             </template>
-            <div v-else class="stacks-head__actions">
+            <template v-else #actions>
                 <DkButton to="/settings/git" size="sm" variant="outline-neutral" icon="code-branch">{{ $t("gitRepositories") }}</DkButton>
                 <DkButton to="/templates" size="sm" variant="outline-neutral" icon="shapes">{{ $t("fromTemplate") }}</DkButton>
                 <DkMenu size="sm" variant="outline-neutral" icon="ellipsis" align="end" :aria-label="$t('moreActions')" class="stacks-head__more">
                     <DkMenuItem icon="arrows-rotate" @click="scanFolder">{{ $t("scanFolder") }}</DkMenuItem>
                 </DkMenu>
                 <DkButton v-if="$root.can('editor')" to="/compose" size="sm" variant="primary" icon="plus">{{ $t("newStack") }}</DkButton>
-            </div>
-        </div>
+            </template>
+        </DkPageHeader>
         <StackList v-if="$root.isMobile" filters />
         <StacksTable v-else />
     </div>
@@ -30,6 +29,7 @@
  * screens, the stack list on phones.
  */
 import DkButton from "../components/ui/DkButton.vue";
+import DkPageHeader from "../components/ui/DkPageHeader.vue";
 import StackList from "../components/StackList.vue";
 import StacksTable from "../components/StacksTable.vue";
 import DkMenu from "../components/ui/DkMenu.vue";
@@ -54,49 +54,16 @@ function scanFolder() {
 </script>
 
 <style scoped lang="scss">
-.stacks-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-bottom: var(--dk-space-4);
-}
-
-.stacks-head__actions {
-    display: flex;
-    gap: var(--dk-space-2);
-    margin-left: auto;
-}
-
-.stacks-head__git {
-    margin-right: var(--dk-space-2);
-    margin-left: auto;
-}
-
-.stacks-head__templates {
-    margin-left: 0;
-}
-
+// Phones: square 44 px buttons, easy to hit
 .stacks-head__new,
-.stacks-head__git {
+.stacks-head__git,
+.stacks-head__more--phone :deep(.btn) {
     display: inline-flex;
     align-items: center;
+    justify-content: center;
     width: 44px;
     height: 44px;
-    justify-content: center;
     padding: 0;
     border-radius: var(--dk-radius-md);
-}
-.stacks-head > .stacks-head__more {
-    margin-right: var(--dk-space-2);
-
-    :deep(.btn) {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        width: 44px;
-        height: 44px;
-        padding: 0;
-        border-radius: var(--dk-radius-md);
-    }
 }
 </style>

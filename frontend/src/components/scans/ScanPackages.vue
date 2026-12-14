@@ -1,7 +1,7 @@
 <template>
     <div class="scan-packages">
         <p v-if="count === 0" class="scan-empty">{{ $t("sbomNoPackages") }}</p>
-        <p v-else-if="packages === null" class="scan-empty">{{ $t("loading") }}</p>
+        <DkSkeleton v-else-if="packages === null" :rows="5" />
         <template v-else>
             <div class="scan-filters">
                 <input v-model="search" type="search" class="form-control form-control-sm scan-search" :placeholder="$t('sbomSearchImage')" :aria-label="$t('sbomSearchImage')">
@@ -43,6 +43,7 @@
  * The packages of an image from its latest scan, with search; loaded when
  * shown, again when the scan changes.
  */
+import DkSkeleton from "../ui/DkSkeleton.vue";
 import { computed, getCurrentInstance, ref, watch } from "vue";
 import type { ImagePackage } from "./scans";
 

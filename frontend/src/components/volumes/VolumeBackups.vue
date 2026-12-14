@@ -22,7 +22,7 @@
             {{ $t("restoreNeedsStop", [ runningUsers ]) }}
         </p>
 
-        <p v-if="loading" class="volume-backups__empty">{{ $t("loading") }}</p>
+        <DkSkeleton v-if="loading" :rows="3" />
         <p v-else-if="backups.length === 0" class="volume-backups__empty">{{ $t("noBackupsYet") }}</p>
         <ul v-else class="volume-backups">
             <li v-for="item in backups" :key="item.id" class="volume-backup">
@@ -56,6 +56,7 @@
  * One volume's backups: back up now, restore one (when no running
  * container mounts the volume; a safety backup is made first), delete one
  */
+import DkSkeleton from "../ui/DkSkeleton.vue";
 import { computed, getCurrentInstance, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import DkButton from "../ui/DkButton.vue";

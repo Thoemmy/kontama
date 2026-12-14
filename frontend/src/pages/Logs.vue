@@ -1,11 +1,6 @@
 <template>
     <div class="logs-page">
-        <header class="logs-page__head">
-            <div>
-                <h1 class="dk-page-title logs-page__title">{{ $t("logsTitle") }}</h1>
-                <p class="logs-page__lead">{{ $t(`logsLead_${tab}`) }}</p>
-            </div>
-        </header>
+        <DkPageHeader :title="$t('logsTitle')" :lead="$t(`logsLead_${tab}`)" />
 
         <PageTabs :model-value="tab" :tabs="tabs" id-prefix="logs" :aria-label="$t('logsTitle')" @update:model-value="openTab" />
 
@@ -23,6 +18,7 @@
  * changed what in Kontama, from where) and Kontama's own server log. Each
  * tab keeps its filters in the address; /logs/<tab>.
  */
+import DkPageHeader from "../components/ui/DkPageHeader.vue";
 import { computed, getCurrentInstance } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { useI18n } from "vue-i18n";

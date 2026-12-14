@@ -33,11 +33,11 @@
                 </div>
             </div>
 
-            <p v-if="loading && lines.length === 0" class="logs-empty">{{ $t("loading") }}</p>
-            <div v-else-if="lines.length === 0" class="logs-empty">
-                <font-awesome-icon icon="file-lines" class="logs-empty__icon" aria-hidden="true" />
-                <p>{{ filtered ? $t("activityNoMatch") : $t("serverLogEmpty") }}</p>
-            </div>
+            <DkSkeleton v-if="loading && lines.length === 0" variant="lines" :rows="8" />
+            <DkEmptyState v-else-if="lines.length === 0 && filtered" compact class="logs-empty" :title="$t('noMatchTitle')" :text="$t('activityNoMatch')">
+                <DkButton size="sm" variant="outline-neutral" @click="clearFilters">{{ $t("clearFilters") }}</DkButton>
+            </DkEmptyState>
+            <DkEmptyState v-else-if="lines.length === 0" class="logs-empty" icon="file-lines" :title="$t('serverLogEmptyTitle')" />
             <div v-else class="server-log" role="log" :aria-label="$t('serverLog')" aria-live="off">
                 <div class="server-log__head" aria-hidden="true">
                     <span>{{ $t("activityColTime") }} <span v-if="zone" class="logs-table__zone">{{ zone }}</span></span>
@@ -69,6 +69,8 @@
  * memory): newest first, live while "Live" is on, filtered by the lowest
  * level, module and text (kept in the address), and downloadable as text.
  */
+import DkSkeleton from "../ui/DkSkeleton.vue";
+import DkEmptyState from "../ui/DkEmptyState.vue";
 import { computed, getCurrentInstance, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { useI18n } from "vue-i18n";
@@ -314,6 +316,13 @@ async function download() {
     a.download = `kontama-${name}-${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}.log`;
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+/** "Clear filters" in the nothing-matches state */
+function clearFilters() {
+    level.value = "";
+    module.value = "";
+    search.value = "";
 }
 </script>
 
