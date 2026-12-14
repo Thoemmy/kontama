@@ -96,22 +96,18 @@
             </ul>
         </section>
 
-        <DkModal
+        <!-- A folder deletes all in it: type its name -->
+        <DkDangerDialog
             :model-value="!!deleteTarget"
             :title="$t(deleteTarget?.type === 'dir' ? 'deleteFolder' : 'deleteFile')"
             :ok-title="$t('delete')"
-            ok-variant="danger"
+            :impact="deleteTarget ? [ $t(deleteTarget.type === 'dir' ? 'deleteFolderMsg' : 'deleteFileMsg', [ deleteTarget.path, formatBytes(Math.max(0, deleteTarget.sizeBytes ?? 0)) ]) ] : []"
+            :confirm-text="deleteTarget?.type === 'dir' ? deleteTarget.name : undefined"
             keep-open-on-ok
             :busy="deleting"
             @update:model-value="deleteTarget = $event ? deleteTarget : null"
             @ok="confirmDelete"
-        >
-            <p>{{ $t(deleteTarget?.type === "dir" ? "deleteFolderMsg" : "deleteFileMsg", [ deleteTarget?.path, formatBytes(Math.max(0, deleteTarget?.sizeBytes ?? 0)) ]) }}</p>
-            <template v-if="deleteTarget?.type === 'dir'">
-                <label for="delete-path-confirm" class="form-label">{{ $t("typeNameToConfirm", [ deleteTarget?.name ]) }}</label>
-                <input id="delete-path-confirm" v-model="deleteConfirm" class="form-control stack-files__mono" autocomplete="off" @keydown.enter.prevent="confirmDelete">
-            </template>
-        </DkModal>
+        />
     </div>
 </template>
 
@@ -126,7 +122,8 @@ import DkErrorState from "../ui/DkErrorState.vue";
 import { computed, getCurrentInstance, reactive, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import DkButton from "../ui/DkButton.vue";
-import DkModal from "../ui/DkModal.vue";
+import DkDangerDialog from "../ui/DkDangerDialog.vue";
+import { reasonArgs } from "../ui/dangerReason";
 import FileRow from "./FileRow.vue";
 import type { ExternalMount, FileEntry, FolderState, StackVolume, TreeRow } from "./files";
 import { useStackContext } from "./context";
@@ -304,7 +301,6 @@ function toggleExternal(source: string) {
 
 // Delete
 const deleteTarget = ref<FileEntry | null>(null);
-const deleteConfirm = ref("");
 const deleting = ref(false);
 
 /**
@@ -312,22 +308,20 @@ const deleting = ref(false);
  * @param entry Entry
  */
 function askDelete(entry: FileEntry) {
-    deleteConfirm.value = "";
     deleteTarget.value = entry;
 }
 
-/** Delete, once the name is typed for a folder */
-function confirmDelete() {
+/**
+ * Delete (the dialog checked the typed name of a folder)
+ * @param reason Why, optional: into the audit log
+ */
+function confirmDelete(reason?: string) {
     const entry = deleteTarget.value;
     if (!entry) {
         return;
     }
-    if (entry.type === "dir" && deleteConfirm.value.trim() !== entry.name) {
-        root.toastError(t("typeNameToConfirm", [ entry.name ]));
-        return;
-    }
     deleting.value = true;
-    root.emitAgent(ctx.endpoint, "deleteStackPath", ctx.stack.name, entry.path, (res: { ok: boolean; msg?: string }) => {
+    root.emitAgent(ctx.endpoint, "deleteStackPath", ctx.stack.name, entry.path, ...reasonArgs(reason), (res: { ok: boolean; msg?: string }) => {
         deleting.value = false;
         root.toastRes(res);
         if (res.ok) {

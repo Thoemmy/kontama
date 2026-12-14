@@ -76,11 +76,17 @@ const ups = stack => read("docker-calls.log").split("\n").filter(l => l.startsWi
   const dlg = await p.innerText(".enforcement-dialog");
   check("dialog: image and reason", dlg.includes("Blocked by enforcement") && dlg.includes("localhost:5055/nginx:alpine") && dlg.includes("doesn't match the trust rule localhost:5055/*") && dlg.includes("Restart anyway"), dlg);
   await p.waitForTimeout(600); await p.screenshot({ path: path.join(S, "enforcement-dialog.png") });
-  await p.click(".enforcement-dialog .modal-footer >> text=Restart anyway");
+  const okBtn = p.locator(".enforcement-dialog .modal-footer .btn", { hasText: "Restart anyway" });
+  check("dialog: a reason is asked for, Restart anyway waits for it", await p.locator(".enforcement-dialog textarea[required]").count() === 1 && await okBtn.isDisabled());
+  await p.fill(".enforcement-dialog textarea", "Hotfix, signature follows tomorrow");
+  check("dialog: with a reason it can go ahead", await okBtn.isEnabled());
+  await okBtn.click();
   await p.waitForFunction(() => JSON.parse(localStorage.getItem("kontama.tasks") || "[]")[0]?.kind === "restart", null, { timeout: 15000 }).catch(() => {});
   const act = await agent("activityList", 20);
   const entries = act.activity ?? [];
-  check("override logged with the user", entries.some(e => e.stack === "demo" && e.action === "enforce_override" && e.username === "admin" && (e.detail ?? "").includes("nginx")), entries.slice(0, 5));
+  check("override logged with the user and the reason", entries.some(e => e.stack === "demo" && e.action === "enforce_override" && e.username === "admin" && (e.detail ?? "").includes("nginx") && (e.detail ?? "").includes("Reason: Hotfix, signature follows tomorrow")), entries.slice(0, 5));
+  const audit = await p.evaluate(() => new Promise(r => document.querySelector("#app")._vnode.component.proxy.getSocket().emit("auditPage", { category: "security", limit: 20 }, r)));
+  check("override in the audit log with the reason", (audit.entries ?? []).some(e => e.action === "enforce_override" && e.username === "admin" && e.target === "demo" && (e.detail ?? "").includes("restartStack: Hotfix, signature follows tomorrow")), (audit.entries ?? []).slice(0, 3));
   check("block logged", entries.some(e => e.stack === "demo" && e.action === "enforce_blocked"), entries.slice(0, 5));
 
   // An editor sees the dialog too, with "Restart anyway" greyed: only admins may go ahead
@@ -133,6 +139,10 @@ const ups = stack => read("docker-calls.log").split("\n").filter(l => l.startsWi
   check("new stack: scanned before deciding", !!newId && read("scan-calls.log").includes(newId), newId);
   check("new stack: unsigned under the rule, blocked", !r.ok && r.blocked?.[0]?.reasons?.some(x => x.kind === "signature" && x.status === "unsigned") && ups("enfnew") === 0, r);
   r = await agent("deployStack", "enfnew", yaml, "", false, { force: true });
+  check("deploy anyway without a reason: refused", !r.ok && r.msg === "overrideReasonRequired" && ups("enfnew") === 0, r);
+  r = await agent("deployStack", "enfnew", yaml, "", false, { force: true, reason: "   " });
+  check("deploy anyway with a blank reason: refused", !r.ok && r.msg === "overrideReasonRequired", r);
+  r = await agent("deployStack", "enfnew", yaml, "", false, { force: true, reason: "Test stack" });
   check("deploy anyway: deployed", r.ok && ups("enfnew") === 1, r);
 
   // A pull whose new image fails isn't used: the tag goes back

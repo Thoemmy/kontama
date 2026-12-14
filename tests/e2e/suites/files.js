@@ -59,7 +59,7 @@ process.on("exit", () => {
   await p.screenshot({ path: process.env.E2E_WORK + "/files-desk.png", fullPage: true });
   // delete dumps
   await p.click("button[aria-label='Delete: dumps']");
-  await p.fill("#delete-path-confirm", "dumps"); await p.click(".dk-modal .modal-footer button:has-text('Delete')"); await p.waitForTimeout(1200);
+  await p.fill(".dk-danger__confirm", "dumps"); await p.click(".dk-modal .modal-footer button:has-text('Delete')"); await p.waitForTimeout(1200);
   const after = await p.$$eval("#stack-panel-storage section:first-child .file-row", r => r.map(x => x.innerText));
   check("dumps deleted", !after.some(r => r.startsWith("dumps")));
   // Compose can't read the file: nothing is offered for deletion

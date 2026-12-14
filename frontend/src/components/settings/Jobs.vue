@@ -59,9 +59,7 @@
 
         <JobDialog v-if="dialog" :endpoint="endpoint" :job="dialog.job" :stacks="stacks" :git-stacks="gitStacks" :volumes="volumes" :time-zone="timeZone" @close="dialog = null" @saved="onSaved" />
 
-        <DkModal :model-value="deleteTarget !== null" :title="$t('jobDelete')" :ok-title="$t('jobDelete')" ok-variant="danger" :cancel-title="$t('cancel')" @ok="remove" @update:model-value="!$event && (deleteTarget = null)">
-            {{ $t("jobDeleteConfirm", [ deleteTarget ? title(deleteTarget) : "" ]) }}
-        </DkModal>
+        <DkDangerDialog :model-value="deleteTarget !== null" :title="$t('jobDelete')" :ok-title="$t('jobDelete')" :impact="[ $t('jobDeleteConfirm', [ deleteTarget ? title(deleteTarget) : '' ]) ]" @ok="remove($event)" @update:model-value="!$event && (deleteTarget = null)" />
     </div>
 </template>
 
@@ -81,7 +79,8 @@ import HostPicker, { hostFromRoute } from "../HostPicker.vue";
 import DkButton from "../ui/DkButton.vue";
 import DkMenu from "../ui/DkMenu.vue";
 import DkMenuItem from "../ui/DkMenuItem.vue";
-import DkModal from "../ui/DkModal.vue";
+import DkDangerDialog from "../ui/DkDangerDialog.vue";
+import { reasonArgs } from "../ui/dangerReason";
 import DkSwitch from "../ui/DkSwitch.vue";
 import SettingsCard from "./SettingsCard.vue";
 import JobDialog from "./JobDialog.vue";
@@ -313,14 +312,17 @@ function runNow(job: Job) {
     });
 }
 
-/** Delete the job asked for */
-function remove() {
+/**
+ * Delete the job asked for
+ * @param reason Optional reason for the audit log
+ */
+function remove(reason?: string) {
     const job = deleteTarget.value;
     deleteTarget.value = null;
     if (!job) {
         return;
     }
-    root.emitAgent(endpoint.value, "deleteJob", job.id, (res: { ok: boolean; msg?: string }) => {
+    root.emitAgent(endpoint.value, "deleteJob", job.id, ...reasonArgs(reason), (res: { ok: boolean; msg?: string }) => {
         if (res.ok) {
             jobs.value = jobs.value.filter(item => item.id !== job.id);
         } else {

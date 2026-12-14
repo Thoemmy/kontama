@@ -70,7 +70,7 @@ const NC = VOLS + "/nextcloud_nextcloud-data";
   await p.locator(`tr[data-volume="${unusedName}"] .dk-table__check input`).uncheck();
   await p.locator("tr[data-volume='bulk-vol'] .dk-table__check input").check();
   await p.click("button:has-text('Remove 1 selected')");
-  await p.click(".modal-content:visible .modal-footer button:has-text('Remove 1')");
+  await p.fill(".modal-content:visible .dk-danger__confirm", "delete 1 volume"); await p.click(".modal-content:visible .modal-footer button:has-text('Remove 1')");
   await p.waitForFunction(() => !document.querySelector(".volumes-table")?.innerText.includes("bulk-vol"), null, { timeout: 8000 });
   check("bulk removed bulk-vol", true);
 
@@ -180,7 +180,7 @@ const NC = VOLS + "/nextcloud_nextcloud-data";
   await p.click(".vf-row[data-path='data/notes'] button[title='Delete']");
   await p.waitForSelector(".modal-content:visible");
   check("delete asks", (await p.innerText(".modal-content:visible")).includes("data/notes"));
-  await p.click(".modal-content:visible .modal-footer button:has-text('Delete')");
+  await p.fill(".modal-content:visible .dk-danger__confirm", "notes"); await p.click(".modal-content:visible .modal-footer button:has-text('Delete')");
   await p.waitForFunction(() => !document.querySelector(".vf-row[data-path='data/notes']"), null, { timeout: 8000 });
   check("folder deleted", !fs.existsSync(NC + "/data/notes"));
   check("editor closed for deleted file", await p.locator(".volume-files__placeholder").count() === 1);

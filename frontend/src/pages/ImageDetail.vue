@@ -482,20 +482,21 @@
         </template>
 
         <!-- Remove this image -->
-        <DkModal
+        <DkDangerDialog
             :model-value="removing"
             :title="$t('removeImage')"
             :ok-title="$t('removeImage')"
-            ok-variant="danger"
+            :impact="image ? [
+                ...(image.tags.length > 1 ? [ $t('removeImageTags', [ image.tags.length ]) ] : []),
+                $t('removeImageMsg', [ formatBytes(image.sizeBytes) ]),
+            ] : []"
             keep-open-on-ok
             :busy="removeBusy"
             @update:model-value="removing = $event"
             @ok="removeImage"
         >
-            <p class="mb-2"><strong class="image-page__mono">{{ title }}</strong></p>
-            <p v-if="image && image.tags.length > 1" class="mb-2">{{ $t("removeImageTags", [ image.tags.length ]) }}</p>
-            <p class="mb-0">{{ $t("removeImageMsg", [ formatBytes(image?.sizeBytes ?? 0) ]) }}</p>
-        </DkModal>
+            <p class="mb-0"><strong class="image-page__mono">{{ title }}</strong></p>
+        </DkDangerDialog>
     </div>
 </template>
 
@@ -512,7 +513,7 @@ import DkMetaLine from "../components/ui/DkMetaLine.vue";
 import type { MetaItem } from "../components/ui/DkMetaLine.vue";
 import { lastChangeItem, onTaskFinished } from "../components/ui/metaLine";
 import type { LastChange } from "../components/ui/metaLine";
-import { handleBlocked } from "../components/enforcement/enforcement";
+import { forceOptions, handleBlocked } from "../components/enforcement/enforcement";
 import { computed, getCurrentInstance, nextTick, onBeforeUnmount, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { useI18n } from "vue-i18n";
@@ -520,7 +521,8 @@ import DkButton from "../components/ui/DkButton.vue";
 import DkMenu from "../components/ui/DkMenu.vue";
 import DkMenuDivider from "../components/ui/DkMenuDivider.vue";
 import DkMenuItem from "../components/ui/DkMenuItem.vue";
-import DkModal from "../components/ui/DkModal.vue";
+import DkDangerDialog from "../components/ui/DkDangerDialog.vue";
+import { reasonArgs } from "../components/ui/dangerReason";
 import StatusCard from "../components/images/StatusCard.vue";
 import UpdateMenu from "../components/images/UpdateMenu.vue";
 import UpdateCompare from "../components/images/UpdateCompare.vue";
@@ -833,7 +835,7 @@ const pulling = ref<string | null>(null);
 function pull(ref: string, force = false) {
     pulling.value = ref;
     root.toastSuccess(t("updPulling", [ ref ]));
-    root.emitAgent(endpoint.value, "pullImage", ref, { force }, (res: { ok: boolean; msg?: string; msgi18n?: boolean }) => {
+    root.emitAgent(endpoint.value, "pullImage", ref, forceOptions(force), (res: { ok: boolean; msg?: string; msgi18n?: boolean }) => {
         pulling.value = null;
         // Enforcement kept the old image: the dialog offers to use the new one anyway
         if (handleBlocked(res, "pull", () => pull(ref, true))) {
@@ -885,8 +887,11 @@ const sigBad = computed(() => !!signature.value && (signature.value.status === "
 const removing = ref(false);
 const removeBusy = ref(false);
 
-/** Remove each of its tags, or by ID when it has none; then back to the list */
-async function removeImage() {
+/**
+ * Remove each of its tags, or by ID when it has none; then back to the list
+ * @param reason Why, optional: into the audit log
+ */
+async function removeImage(reason?: string) {
     const current = image.value;
     if (!current) {
         return;
@@ -894,7 +899,7 @@ async function removeImage() {
     removeBusy.value = true;
     let last: { ok: boolean; msg?: string } = { ok: true };
     for (const ref of current.tags.length > 0 ? current.tags : [ current.id ]) {
-        last = await new Promise(resolve => root.emitAgent(endpoint.value, "removeImage", ref, resolve));
+        last = await new Promise(resolve => root.emitAgent(endpoint.value, "removeImage", ref, ...reasonArgs(reason), resolve));
         if (!last.ok) {
             break;
         }

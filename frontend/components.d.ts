@@ -23,6 +23,7 @@ declare module 'vue' {
     DkBadge: typeof import('./src/components/ui/DkBadge.vue')['default']
     DkBanner: typeof import('./src/components/ui/DkBanner.vue')['default']
     DkButton: typeof import('./src/components/ui/DkButton.vue')['default']
+    DkDangerDialog: typeof import('./src/components/ui/DkDangerDialog.vue')['default']
     DkDataTable: typeof import('./src/components/ui/DkDataTable.vue')['default']
     DkEmptyState: typeof import('./src/components/ui/DkEmptyState.vue')['default']
     DkErrorState: typeof import('./src/components/ui/DkErrorState.vue')['default']

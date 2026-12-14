@@ -43,11 +43,20 @@
                     <template v-else>
                         <DkButton size="sm" variant="outline-neutral" icon="download" :loading="working === `download-${item.id}`" :disabled="!!working" :title="$t('downloadBackup')" :aria-label="$t('downloadBackup')" @click="download(item)" />
                         <DkButton v-if="$root.can('editor')" size="sm" variant="outline-neutral" icon="rotate-left" :disabled="!!working || inUse" :title="inUse ? $t('restoreNeedsStop', [ runningUsers ]) : undefined" @click="confirming = item.id">{{ $t("restore") }}</DkButton>
-                        <DkButton v-if="$root.can('editor')" size="sm" variant="outline-neutral" icon="trash" :disabled="!!working" :title="$t('deleteBackup')" :aria-label="$t('deleteBackup')" @click="remove(item)" />
+                        <DkButton v-if="$root.can('editor')" size="sm" variant="outline-neutral" icon="trash" :disabled="!!working" :title="$t('deleteBackup')" :aria-label="$t('deleteBackup')" @click="removeTarget = item" />
                     </template>
                 </div>
             </li>
         </ul>
+
+        <DkDangerDialog
+            :model-value="!!removeTarget"
+            :title="$t('deleteBackup')"
+            :ok-title="$t('delete')"
+            :impact="removeTarget ? backupDeleteImpact(removeTarget) : []"
+            @update:model-value="removeTarget = $event ? removeTarget : null"
+            @ok="removeTarget && remove(removeTarget, $event)"
+        />
     </section>
 </template>
 
@@ -60,6 +69,9 @@ import DkSkeleton from "../ui/DkSkeleton.vue";
 import { computed, getCurrentInstance, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import DkButton from "../ui/DkButton.vue";
+import DkDangerDialog from "../ui/DkDangerDialog.vue";
+import { reasonArgs } from "../ui/dangerReason";
+import { backupDeleteImpact } from "./backupImpact";
 import { ago, backupTransferURL } from "./volumes";
 import type { VolumeBackup, VolumeInfo } from "./volumes";
 import { formatBytes, localDateTime } from "../stack/stackDetails";
@@ -81,6 +93,8 @@ const root = getCurrentInstance()?.proxy?.$root as any;
 const backups = ref<VolumeBackup[]>([]);
 const loading = ref(true);
 const working = ref("");
+/** The backup the delete dialog asks about */
+const removeTarget = ref<VolumeBackup | null>(null);
 const confirming = ref("");
 const fileInput = ref<HTMLInputElement | null>(null);
 const uploading = ref<{ name: string; percent: number } | null>(null);
@@ -216,12 +230,14 @@ function restore(item: VolumeBackup) {
 }
 
 /**
- * Delete a backup
+ * Delete a backup (after the dialog)
  * @param item Backup
+ * @param reason Why, optional: into the audit log
  */
-function remove(item: VolumeBackup) {
+function remove(item: VolumeBackup, reason?: string) {
+    removeTarget.value = null;
     working.value = "delete";
-    root.emitAgent(props.endpoint, "deleteVolumeBackup", props.volume.name, item.id, (res: { ok: boolean; msg?: string }) => {
+    root.emitAgent(props.endpoint, "deleteVolumeBackup", props.volume.name, item.id, ...reasonArgs(reason), (res: { ok: boolean; msg?: string }) => {
         working.value = "";
         if (res.ok) {
             backups.value = backups.value.filter(other => other.id !== item.id);

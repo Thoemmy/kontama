@@ -61,7 +61,7 @@ const TMP = S + "/dk-stacks/rowtest";
   await p.locator("[role=menuitem]:visible", { hasText: "Delete" }).first().click();
   await p.waitForSelector(".modal-content:visible");
   check("delete asks first", (await p.innerText(".modal-content:visible")).includes("Delete rowtest?"));
-  await p.click(".modal-content:visible .modal-footer button:has-text('Delete')");
+  await p.fill(".modal-content:visible .dk-danger__confirm", "rowtest"); await p.click(".modal-content:visible .modal-footer button:has-text('Delete')");
   await p.waitForTimeout(3000);
   check("stack deleted", !fs.existsSync(TMP));
   check("row gone", await row("rowtest").count() === 0);

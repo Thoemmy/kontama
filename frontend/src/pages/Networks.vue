@@ -105,36 +105,47 @@
         </DkModal>
 
         <!-- Remove one -->
-        <DkModal
+        <DkDangerDialog
             :model-value="!!removeTarget"
             :title="$t('removeNetwork')"
             :ok-title="$t('removeNetwork')"
-            ok-variant="danger"
+            :impact="removeTarget ? [ $t('networkRemoveImpact', [ removeTarget.name ]) ] : []"
             keep-open-on-ok
             :busy="working === 'remove'"
             @update:model-value="removeTarget = $event ? removeTarget : null"
             @ok="removeNetwork"
-        >
-            <i18n-t keypath="removeNetworkMsg" tag="p" class="mb-0">
-                <template #name><code class="networks-code">{{ removeTarget?.name }}</code></template>
-            </i18n-t>
-        </DkModal>
+        />
 
         <!-- Remove selected -->
-        <DkModal v-model="showBulk" :title="$t('removeSelectedNetworksTitle')" :ok-title="$t('removeSelected', [ table.selectedRows.value.length ])" ok-variant="danger" keep-open-on-ok :busy="working === 'bulk'" @ok="removeSelected">
+        <DkDangerDialog
+            v-model="showBulk"
+            :title="$t('removeSelectedNetworksTitle')"
+            :ok-title="$t('removeSelected', [ table.selectedRows.value.length ])"
+            :impact="[ $t('networksRemoveImpact', [ table.selectedRows.value.length ], table.selectedRows.value.length) ]"
+            keep-open-on-ok
+            :busy="working === 'bulk'"
+            @ok="removeSelected"
+        >
             <ul class="networks-prune-list">
                 <li v-for="net in table.selectedRows.value" :key="net.id"><code class="networks-code">{{ net.name }}</code></li>
             </ul>
-        </DkModal>
+        </DkDangerDialog>
 
         <!-- Remove unused -->
-        <DkModal v-model="showPrune" :title="$t('removeUnusedNetworks')" :ok-title="$t('removeUnusedNetworks')" ok-variant="danger" keep-open-on-ok :busy="working === 'prune'" @ok="prune">
-            <p>{{ $t("pruneNetworksMsg", [ prunableNets.length ], prunableNets.length) }}</p>
+        <DkDangerDialog
+            v-model="showPrune"
+            :title="$t('removeUnusedNetworks')"
+            :ok-title="$t('removeUnusedNetworks')"
+            :impact="[ $t('pruneNetworksMsg', [ prunableNets.length ], prunableNets.length) ]"
+            keep-open-on-ok
+            :busy="working === 'prune'"
+            @ok="prune"
+        >
             <ul class="networks-prune-list">
                 <li v-for="net in prunableNets" :key="net.id"><code class="networks-code">{{ net.name }}</code></li>
             </ul>
             <p class="form-text mb-0">{{ $t("pruneNetworksHint") }}</p>
-        </DkModal>
+        </DkDangerDialog>
     </div>
 </template>
 
@@ -157,6 +168,8 @@ import { useRoute } from "vue-router";
 import { useI18n } from "vue-i18n";
 import DkButton from "../components/ui/DkButton.vue";
 import DkModal from "../components/ui/DkModal.vue";
+import DkDangerDialog from "../components/ui/DkDangerDialog.vue";
+import { reasonArgs } from "../components/ui/dangerReason";
 import HostPicker, { hostFromRoute } from "../components/HostPicker.vue";
 import FilterTiles from "../components/FilterTiles.vue";
 import StorageSwitch from "../components/volumes/StorageSwitch.vue";
@@ -417,14 +430,17 @@ function createNetwork() {
 // Remove
 const removeTarget = ref<NetworkInfo | null>(null);
 
-/** Remove the network in the dialog */
-function removeNetwork() {
+/**
+ * Remove the network in the dialog
+ * @param reason Why, optional: into the audit log
+ */
+function removeNetwork(reason?: string) {
     const net = removeTarget.value;
     if (!net) {
         return;
     }
     working.value = "remove";
-    root.emitAgent(endpoint.value, "removeNetwork", net.name, (res: { ok: boolean; msg?: string }) => {
+    root.emitAgent(endpoint.value, "removeNetwork", net.name, ...reasonArgs(reason), (res: { ok: boolean; msg?: string }) => {
         working.value = "";
         root.toastRes(res);
         if (res.ok) {
@@ -437,10 +453,13 @@ function removeNetwork() {
 // Prune
 const showPrune = ref(false);
 
-/** Remove every unused network */
-function prune() {
+/**
+ * Remove every unused network
+ * @param reason Why, optional: into the audit log
+ */
+function prune(reason?: string) {
     working.value = "prune";
-    root.emitAgent(endpoint.value, "pruneNetworks", (res: { ok: boolean; msg?: string; removed?: string[] }) => {
+    root.emitAgent(endpoint.value, "pruneNetworks", ...reasonArgs(reason), (res: { ok: boolean; msg?: string; removed?: string[] }) => {
         working.value = "";
         if (res.ok) {
             const count = res.removed?.length ?? 0;
@@ -456,13 +475,16 @@ function prune() {
 // Remove selected
 const showBulk = ref(false);
 
-/** Remove the chosen networks one after another */
-async function removeSelected() {
+/**
+ * Remove the chosen networks one after another
+ * @param reason Why, optional: into the audit log
+ */
+async function removeSelected(reason?: string) {
     const names = table.selectedRows.value.map(net => net.name);
     working.value = "bulk";
     let removed = 0;
     for (const name of names) {
-        const res = await new Promise<{ ok: boolean; msg?: string }>(resolve => root.emitAgent(endpoint.value, "removeNetwork", name, resolve));
+        const res = await new Promise<{ ok: boolean; msg?: string }>(resolve => root.emitAgent(endpoint.value, "removeNetwork", name, ...reasonArgs(reason), resolve));
         if (res.ok) {
             removed++;
         } else {

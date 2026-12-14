@@ -57,10 +57,9 @@
     </DkModal>
 
     <!-- Remove -->
-    <DkModal :model-value="!!removeTarget" :title="$t('removeAgent')" :ok-title="$t('removeAgent')" ok-variant="danger" @update:model-value="removeTarget = $event ? removeTarget : null" @ok="removeAgent">
+    <DkDangerDialog :model-value="!!removeTarget" :title="$t('removeAgent')" :ok-title="$t('removeAgent')" :impact="[ $t('removeAgentMsg') ]" @update:model-value="removeTarget = $event ? removeTarget : null" @ok="removeAgent($event)">
         <p><strong>{{ removeTarget?.name }}</strong> · {{ removeTarget?.address }}</p>
-        {{ $t("removeAgentMsg") }}
-    </DkModal>
+    </DkDangerDialog>
 </template>
 
 <script setup lang="ts">
@@ -72,6 +71,8 @@ import { computed, getCurrentInstance, reactive, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import DashPanel from "./DashPanel.vue";
 import DkModal from "../ui/DkModal.vue";
+import DkDangerDialog from "../ui/DkDangerDialog.vue";
+import { reasonArgs } from "../ui/dangerReason";
 import SettingsCard from "../settings/SettingsCard.vue";
 
 interface HostRow {
@@ -173,13 +174,16 @@ function renameAgent() {
 // Remove
 const removeTarget = ref<HostRow | null>(null);
 
-/** Remove the agent, and its stacks from the lists */
-function removeAgent() {
+/**
+ * Remove the agent, and its stacks from the lists
+ * @param reason Optional reason for the audit log
+ */
+function removeAgent(reason?: string) {
     const host = removeTarget.value;
     if (!host) {
         return;
     }
-    root.getSocket().emit("removeAgent", host.url, (res: { ok: boolean }) => {
+    root.getSocket().emit("removeAgent", host.url, ...reasonArgs(reason), (res: { ok: boolean }) => {
         root.toastRes(res);
         if (res.ok) {
             delete root.allAgentStackList[host.endpoint];

@@ -98,9 +98,7 @@
         </DkModal>
 
         <!-- Remove a user -->
-        <DkModal :model-value="removeTarget !== null" :title="$t('userRemove')" :ok-title="$t('userRemove')" ok-variant="danger" :cancel-title="$t('cancel')" @ok="remove" @update:model-value="!$event && (removeTarget = null)">
-            <p>{{ $t("userRemoveConfirm", [ removeTarget?.username ?? "" ]) }}</p>
-        </DkModal>
+        <DkDangerDialog :model-value="removeTarget !== null" :title="$t('userRemove')" :ok-title="$t('userRemove')" :impact="[ $t('userRemoveConfirm', [ removeTarget?.username ?? '' ]) ]" @ok="remove($event)" @update:model-value="!$event && (removeTarget = null)" />
     </div>
 </template>
 
@@ -118,6 +116,8 @@ import { useI18n } from "vue-i18n";
 import SettingsCard from "./SettingsCard.vue";
 import DkButton from "../ui/DkButton.vue";
 import DkModal from "../ui/DkModal.vue";
+import DkDangerDialog from "../ui/DkDangerDialog.vue";
+import { reasonArgs } from "../ui/dangerReason";
 import DkSwitch from "../ui/DkSwitch.vue";
 
 type Role = "viewer" | "editor" | "admin";
@@ -271,14 +271,17 @@ async function setPassword() {
     root.toastRes(res);
 }
 
-/** Remove the account asked about */
-async function remove() {
+/**
+ * Remove the account asked about
+ * @param reason Optional reason for the audit log
+ */
+async function remove(reason?: string) {
     const user = removeTarget.value;
     removeTarget.value = null;
     if (!user) {
         return;
     }
-    const res = await call("deleteUser", user.id);
+    const res = await call("deleteUser", user.id, ...reasonArgs(reason));
     root.toastRes(res);
     await load();
 }

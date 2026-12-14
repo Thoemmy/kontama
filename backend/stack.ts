@@ -549,7 +549,7 @@ export class Stack {
      * what to log the action as
      * @returns Exit code
      */
-    async update(socket: KontamaSocket | undefined, backup = false, gate: { force?: boolean; quiet?: boolean; action?: EnforcedAction } = {}) {
+    async update(socket: KontamaSocket | undefined, backup = false, gate: { force?: boolean; reason?: string; quiet?: boolean; action?: EnforcedAction } = {}) {
         const terminalName = getComposeTerminalName(socket?.endpoint ?? "", this.name);
         const refs = stackImages(this.composeYAML, this.composeENV).map(item => item.image);
         const before = await imageIdsOf(refs).catch(() => new Map<string, string>());
@@ -562,6 +562,7 @@ export class Stack {
         await enforcePulled(this.name, gate.action ?? "update", before, refs, {
             socket,
             force: gate.force,
+            reason: gate.reason,
             quiet: gate.quiet,
         });
 

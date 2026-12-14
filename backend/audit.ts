@@ -18,6 +18,7 @@ import { log } from "./log";
 import { Settings } from "./settings";
 import { usernameOf } from "./activity";
 import { maskSecrets } from "./mask";
+import { currentReason, detailWithReason } from "./action-reason";
 import type { KontamaSocket } from "./util-server";
 import type { KontamaServer } from "./kontama-server";
 
@@ -33,11 +34,11 @@ const CATEGORY_ACTIONS: Record<AuditCategory, string[]> = {
     auth: [ "login", "login_failed", "login_2fa_failed", "login_blocked", "sso_login", "sso_login_failed", "sso_user_created", "sso_settings", "password_changed", "setup", "sessions_signed_out", "logout", "user_added", "user_updated", "user_password_reset", "user_removed", "permission_denied" ],
     settings: [ "setting_changed", "settings_saved", "template_catalog_added", "template_catalog_removed", "template_catalog_selected" ],
     hosts: [ "agent_added", "agent_removed", "agent_updated" ],
-    security: [ "registry_login", "registry_logout", "scan_setting", "signature_setting", "signature_rule_saved", "signature_rule_deleted", "enforcement_setting" ],
+    security: [ "registry_login", "registry_logout", "scan_setting", "signature_setting", "signature_rule_saved", "signature_rule_deleted", "enforcement_setting", "enforce_override" ],
     jobs: [ "job_saved", "job_enabled", "job_deleted", "job_run", "image_pinned" ],
     git: [ "git_repo_added", "git_repo_updated", "git_repo_removed", "git_stack_linked", "git_stack_unlinked", "git_auto_deploy" ],
     access: [ "console_opened", "shell_opened", "backup_downloaded" ],
-    data: [ "volume_created", "volume_removed", "volumes_removed", "volume_restored", "backup_created", "backup_tested", "backup_deleted", "image_pulled", "image_removed", "images_pruned", "network_created", "network_removed", "networks_pruned", "stack_path_deleted" ],
+    data: [ "volume_created", "volume_removed", "volumes_removed", "volume_restored", "backup_created", "backup_tested", "backup_deleted", "image_pulled", "image_removed", "images_pruned", "network_created", "network_removed", "networks_pruned", "stack_path_deleted", "stack_deleted", "volume_path_deleted" ],
 };
 
 /** An entry as the audit page shows it */
@@ -68,6 +69,8 @@ export interface AuditInput {
     /** Address and browser of an HTTP request (single sign-on), without a socket */
     ip?: string;
     userAgent?: string;
+    /** Why (a destructive action); defaults to the reason of the event being handled */
+    reason?: string;
 }
 
 let server: KontamaServer | undefined;
@@ -108,6 +111,19 @@ export function auditText(value: unknown): string {
  * Add an entry. Never throws: the log must not break what it records.
  * @param entry What happened
  */
+/**
+ * An entry's detail as stored, with the reason for the action
+ * @param entry What to record
+ * @returns Text or null
+ */
+function auditDetail(entry: AuditInput): string | null {
+    const detail = entry.detail === undefined || entry.detail === "" ? undefined : auditText(entry.detail);
+    const withReason = entry.reason !== undefined
+        ? (entry.reason ? (detail ? `${detail} · Reason: ${entry.reason}` : `Reason: ${entry.reason}`) : detail)
+        : detailWithReason(detail);
+    return withReason === undefined ? null : auditText(withReason);
+}
+
 export async function recordAudit(entry: AuditInput): Promise<void> {
     try {
         let ip = entry.ip;
@@ -127,7 +143,7 @@ export async function recordAudit(entry: AuditInput): Promise<void> {
             user_agent: userAgent ?? null,
             endpoint: (entry.endpoint ?? "").slice(0, 255),
             target: entry.target ? maskSecrets(String(entry.target)).slice(0, 255) : null,
-            detail: entry.detail === undefined || entry.detail === "" ? null : auditText(entry.detail),
+            detail: auditDetail(entry),
         });
     } catch (e) {
         log.warn("audit", "Could not record audit entry: " + (e instanceof Error ? e.message : e));
@@ -232,6 +248,10 @@ const AGENT_EVENTS: Record<string, AgentAudit> = {
     removeNetwork: { action: "network_removed",
         target: a => a[0] },
     pruneNetworks: { action: "networks_pruned" },
+    volumeDeletePath: { action: "volume_path_deleted",
+        target: a => `${str(a[0])}/${str(a[1])}` },
+    deleteStack: { action: "stack_deleted",
+        target: a => a[0] },
     deleteStackPath: { action: "stack_path_deleted",
         target: a => `${str(a[0])}/${str(a[1])}` },
 };
@@ -252,6 +272,8 @@ export function auditAgentCall(socket: KontamaSocket, endpoint: string, event: s
     }
     const callback = typeof args[args.length - 1] === "function" ? args[args.length - 1] as (res: unknown) => void : undefined;
     const values = callback ? args.slice(0, -1) : args;
+    // Taken now: another host's answer arrives outside this event's context
+    const reason = currentReason();
     const record = (ok: boolean | undefined, error?: string) => {
         let target: unknown;
         let detail: unknown;
@@ -269,6 +291,7 @@ export function auditAgentCall(socket: KontamaSocket, endpoint: string, event: s
             target: str(target) || undefined,
             detail: error ? { ...(detail !== undefined ? { sent: detail } : {}),
                 error } : detail,
+            reason,
         });
     };
     if (!callback) {
@@ -435,7 +458,7 @@ export async function lastChangeOf(input: unknown): Promise<LastChange | null> {
 /** The audit actions the History tab of each kind of object shows */
 const HISTORY_ACTIONS: Record<string, string[]> = {
     stack: [ "git_stack_linked", "git_stack_unlinked", "git_auto_deploy" ],
-    image: [ "image_pulled", "image_removed", "image_pinned" ],
+    image: [ "image_pulled", "image_removed", "image_pinned", "enforce_override" ],
     volume: [ "volume_created", "volume_removed", "backup_created", "volume_restored", "backup_tested", "backup_deleted", "backup_downloaded" ],
 };
 

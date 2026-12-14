@@ -243,6 +243,8 @@ interface Actor {
     socket?: KontamaSocket;
     /** Deploy anyway */
     force?: boolean;
+    /** Why the admin went ahead anyway */
+    reason?: string;
     /** Don't write to the activity log: the caller does (a scheduled job) */
     quiet?: boolean;
 }
@@ -258,8 +260,9 @@ async function decide(stack: string, action: EnforcedAction, blocked: BlockedIma
     if (blocked.length === 0) {
         return;
     }
-    const detail = blockedSummary(blocked);
     const verdict = actor.force && actor.socket ? "enforce_override" : "enforce_blocked";
+    const why = verdict === "enforce_override" && actor.reason ? ` · Reason: ${actor.reason.slice(0, 300)}` : "";
+    const detail = (blockedSummary(blocked) + why).slice(0, 900);
     if (actor.quiet) {
         // Recorded by the caller
     } else if (actor.socket) {

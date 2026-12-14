@@ -111,9 +111,7 @@
             <p v-if="confirmDeploy && status.envMissing.length > 0" class="stack-git__note stack-git__note--warn mb-0">{{ $t("deployEnvMissing", [ status.envMissing.join(", ") ]) }}</p>
         </DkModal>
 
-        <DkModal v-model="showUnlink" :title="$t('unlinkFromGit')" :ok-title="$t('unlinkFromGit')" ok-variant="danger" :cancel-title="$t('cancel')" @ok="unlink">
-            {{ $t("unlinkFromGitMsg") }}
-        </DkModal>
+        <DkDangerDialog v-model="showUnlink" :title="$t('unlinkFromGit')" :ok-title="$t('unlinkFromGit')" :impact="[ $t('unlinkFromGitMsg') ]" @ok="unlink($event)" />
     </section>
 </template>
 
@@ -129,6 +127,8 @@ import DkButton from "../ui/DkButton.vue";
 import DkMenu from "../ui/DkMenu.vue";
 import DkMenuItem from "../ui/DkMenuItem.vue";
 import DkModal from "../ui/DkModal.vue";
+import DkDangerDialog from "../ui/DkDangerDialog.vue";
+import { reasonArgs } from "../ui/dangerReason";
 import GitStatePill from "./GitStatePill.vue";
 import GitDiffDialog from "./GitDiffDialog.vue";
 import { commitLink, repoName, subject } from "./git";
@@ -219,9 +219,12 @@ function confirm(deploy: boolean) {
     showConfirm.value = true;
 }
 
-/** Stop loading the stack from Git; its files stay */
-function unlink() {
-    root.emitAgent(ctx.endpoint, "gitUnlinkStack", ctx.stack.name, (res: { ok: boolean }) => {
+/**
+ * Stop loading the stack from Git; its files stay
+ * @param reason Optional reason for the audit log
+ */
+function unlink(reason?: string) {
+    root.emitAgent(ctx.endpoint, "gitUnlinkStack", ctx.stack.name, ...reasonArgs(reason), (res: { ok: boolean }) => {
         root.toastRes(res);
         ctx.loadGitStatus();
     });

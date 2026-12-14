@@ -10,6 +10,7 @@ import { VulnScanner } from "../scans";
 import { SignatureChecker } from "../signatures";
 import { enforcePulled, imageIdsOf } from "../enforcement";
 import { imagePins, removableImages, removeImages, repoOf } from "../jobs";
+import { overrideOf } from "./docker-socket-handler";
 
 /** The Images page, per host (each agent answers for its own) */
 export class ImageSocketHandler extends AgentSocketHandler {
@@ -85,7 +86,7 @@ export class ImageSocketHandler extends AgentSocketHandler {
         // a new image that fails is not used: the tag stays on the old image
         agentSocket.on("pullImage", async (ref : unknown, ...rest : unknown[]) => {
             const callback = rest[rest.length - 1];
-            const options = (rest.length > 1 && typeof rest[0] === "object" && rest[0] !== null ? rest[0] : {}) as { force?: unknown };
+            const options = (rest.length > 1 && typeof rest[0] === "object" && rest[0] !== null ? rest[0] : {}) as { force?: unknown; reason?: unknown };
             try {
                 checkLogin(socket);
                 if (typeof ref !== "string" || ref === "") {
@@ -96,7 +97,7 @@ export class ImageSocketHandler extends AgentSocketHandler {
                 log.info("images", `Pulled image ${ref}`);
                 await enforcePulled("", "pull", before, [ ref ], {
                     socket,
-                    force: options.force === true,
+                    ...overrideOf(options),
                 });
                 callbackResult({
                     ok: true,

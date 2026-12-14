@@ -48,6 +48,7 @@ import { AgentSocket } from "../common/agent-socket";
 import { ManageAgentSocketHandler } from "./socket-handlers/manage-agent-socket-handler";
 import { TemplateSocketHandler } from "./socket-handlers/template-socket-handler";
 import { UserSocketHandler } from "./socket-handlers/user-socket-handler";
+import { takeReason, withReason } from "./action-reason";
 import { recordAudit } from "./audit";
 import { PUBLIC_EVENTS, isRole, mayCall, warnUnlisted } from "./permissions";
 import type { Role } from "./permissions";
@@ -306,11 +307,14 @@ export class KontamaServer {
             // Each event needs a role (permissions.ts). Checked here, before
             // any handler, also for events passed on to other hosts.
             kontamaSocket.use((packet, next) => {
+                // An optional reason for a destructive action (action-reason.ts)
+                const reason = takeReason(packet);
+                const go = () => withReason(reason, () => next());
                 const [ event, ...args ] = packet;
                 if (!kontamaSocket.userID) {
                     // Not signed in: only the sign-in events pass (handlers check again)
                     if (PUBLIC_EVENTS.has(String(event))) {
-                        return next();
+                        return go();
                     }
                     log.debug("permissions", `Ignored ${String(event)} before sign-in`);
                     const callback = [ ...args ].reverse().find(arg => typeof arg === "function");
@@ -328,7 +332,29 @@ export class KontamaServer {
                 const forcing = rest.some(arg => typeof arg === "object" && arg !== null && (arg as { force?: unknown }).force === true);
                 const checked = consoleTerminal ? "mainTerminal" : forcing ? "deployAnyway" : name;
                 if (mayCall(kontamaSocket.userRole, checked)) {
-                    return next();
+                    if (forcing) {
+                        // Going ahead anyway needs a reason; it goes into the audit log
+                        // (and, through the action, into the host's activity log)
+                        const options = rest.find(arg => typeof arg === "object" && arg !== null && (arg as { force?: unknown }).force === true) as { reason?: unknown };
+                        const reason = typeof options.reason === "string" ? options.reason.trim() : "";
+                        if (reason === "") {
+                            const callback = [ ...args ].reverse().find(arg => typeof arg === "function");
+                            if (typeof callback === "function") {
+                                callback({ ok: false,
+                                    msg: "overrideReasonRequired",
+                                    msgi18n: true });
+                            }
+                            return;
+                        }
+                        options.reason = reason.slice(0, 500);
+                        recordAudit({ action: "enforce_override",
+                            socket: kontamaSocket,
+                            ok: true,
+                            endpoint: event === "agent" ? String(args[0] ?? "") : "",
+                            target: typeof rest[0] === "string" ? rest[0] : name,
+                            detail: `${name}: ${options.reason}` });
+                    }
+                    return go();
                 }
                 log.warn("permissions", `Denied ${checked === name ? name : `${name} (${checked})`} for user ${kontamaSocket.userID} (${kontamaSocket.userRole})`);
                 recordAudit({ action: "permission_denied",

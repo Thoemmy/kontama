@@ -42,7 +42,7 @@ volumes:
   const toast = await p.evaluate(() => JSON.parse(localStorage.getItem("kontama.tasks") || "[]")[0]?.result ?? "");
   check("restore result has text", toast.includes("Restored old-wiki_data from the backup of"), toast);
   // clean up the safety backup
-  await p.click(".volume-backup >> nth=0 >> button[aria-label='Delete backup']"); await p.waitForTimeout(800);
+  await p.click(".volume-backup >> nth=0 >> button[aria-label='Delete backup']"); await p.click(".dk-modal .modal-footer .btn-danger"); await p.waitForTimeout(800);
 
   // 2. viewing: the page follows a change on the host
   await p.goto("http://localhost:5001/compose/demo");

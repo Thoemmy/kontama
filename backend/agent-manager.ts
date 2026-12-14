@@ -6,6 +6,7 @@ import { isDev, LooseObject, sleep } from "../common/util-common";
 import semver from "semver";
 import { R } from "redbean-node";
 import dayjs, { Dayjs } from "dayjs";
+import { argsWithReason } from "./action-reason";
 
 /**
  * Kontama Instance Manager
@@ -276,7 +277,7 @@ export class AgentManager {
             }
         }
 
-        client.emit("agent", endpoint, eventName, ...args);
+        client.emit("agent", endpoint, eventName, ...argsWithReason(args));
     }
 
     emitToAllEndpoints(eventName: string, ...args : unknown[]) {

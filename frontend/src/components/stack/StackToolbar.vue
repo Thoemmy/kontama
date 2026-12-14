@@ -76,9 +76,17 @@
         <LinkDialog v-if="showLinkDialog && layout !== 'bar'" :endpoint="ctx.endpoint" :stack-name="ctx.stack.name" @close="showLinkDialog = false" @linked="ctx.loadGitStatus()" />
 
         <!-- Delete Dialog -->
-        <DkModal v-if="layout !== 'bar'" v-model="showDeleteDialog" :aria-label="$t('deleteStack')" :cancel-title="$t('cancel')" :ok-title="$t('deleteStack')" ok-variant="danger" @ok="ctx.deleteStack">
-            {{ $t("deleteStackMsg") }}
-        </DkModal>
+        <DkDangerDialog
+            v-if="layout !== 'bar'"
+            v-model="showDeleteDialog"
+            :title="$t('deleteStackNamed', [ ctx.stack.name ])"
+            :ok-title="$t('deleteStack')"
+            :impact="stackDeleteImpact($t, !!ctx.gitStatus)"
+            :confirm-text="ctx.stack.name"
+            @ok="ctx.deleteStack"
+        >
+            <p class="mb-0">{{ $t("stackDeleteKept") }}</p>
+        </DkDangerDialog>
     </div>
 </template>
 
@@ -96,7 +104,8 @@ import DkButton from "../ui/DkButton.vue";
 import DkMenu from "../ui/DkMenu.vue";
 import DkMenuItem from "../ui/DkMenuItem.vue";
 import DkMenuDivider from "../ui/DkMenuDivider.vue";
-import DkModal from "../ui/DkModal.vue";
+import DkDangerDialog from "../ui/DkDangerDialog.vue";
+import { stackDeleteImpact } from "./deleteImpact";
 import { useStackContext } from "./context";
 import LinkDialog from "../git/LinkDialog.vue";
 

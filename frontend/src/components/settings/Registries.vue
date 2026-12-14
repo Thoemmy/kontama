@@ -48,9 +48,7 @@
 
         <RegistryDialog v-if="dialog" :endpoint="endpoint" :server="dialog.server" @close="dialog = null" @saved="afterLogin(dialog?.server)" />
 
-        <DkModal :model-value="logoutTarget !== null" :title="$t('registryLogOut')" :ok-title="$t('registryLogOut')" ok-variant="danger" :cancel-title="$t('cancel')" @ok="logout" @update:model-value="!$event && (logoutTarget = null)">
-            {{ $t("registryLogOutConfirm", [ logoutTarget ]) }}
-        </DkModal>
+        <DkDangerDialog :model-value="logoutTarget !== null" :title="$t('registryLogOut')" :ok-title="$t('registryLogOut')" :impact="[ $t('registryLogOutConfirm', [ logoutTarget ?? '' ]) ]" @ok="logout($event)" @update:model-value="!$event && (logoutTarget = null)" />
     </div>
 </template>
 
@@ -68,7 +66,8 @@ import { useRoute } from "vue-router";
 import { useI18n } from "vue-i18n";
 import HostPicker, { hostFromRoute } from "../HostPicker.vue";
 import DkButton from "../ui/DkButton.vue";
-import DkModal from "../ui/DkModal.vue";
+import DkDangerDialog from "../ui/DkDangerDialog.vue";
+import { reasonArgs } from "../ui/dangerReason";
 import SettingsCard from "./SettingsCard.vue";
 import SettingsRow from "./SettingsRow.vue";
 import RegistryDialog from "./RegistryDialog.vue";
@@ -160,14 +159,17 @@ function afterLogin(server?: string) {
     load();
 }
 
-/** Log out of the registry asked about */
-function logout() {
+/**
+ * Log out of the registry asked about
+ * @param reason Optional reason for the audit log
+ */
+function logout(reason?: string) {
     const server = logoutTarget.value;
     logoutTarget.value = null;
     if (!server) {
         return;
     }
-    root.emitAgent(endpoint.value, "registryLogout", server, (res: { ok: boolean; msg?: string; msgi18n?: boolean }) => {
+    root.emitAgent(endpoint.value, "registryLogout", server, ...reasonArgs(reason), (res: { ok: boolean; msg?: string; msgi18n?: boolean }) => {
         root.toastRes(res);
         delete tests.value[server];
         load();

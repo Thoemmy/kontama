@@ -54,7 +54,7 @@ const check = (n, ok, x) => { console.log((ok ? "ok   " : "FAIL ") + n + (ok ? "
 
   // clean up the uploaded one
   const idx = await p.$$eval(".volume-backup", xs => xs.findIndex(x => x.innerText.includes("my-upload.tar.gz")));
-  await p.click(`.volume-backup >> nth=${idx} >> button[aria-label='Delete backup']`); await p.waitForTimeout(800);
+  await p.click(`.volume-backup >> nth=${idx} >> button[aria-label='Delete backup']`); await p.click(".dk-modal .modal-footer .btn-danger"); await p.waitForTimeout(800);
   check("cleanup", (await p.$$eval(".volume-backup", x => x.length)) === before);
   check("no page errors", errors.length === 0, errors);
   console.log(`transfer: fails=${fails}`); await b.close(); process.exit(fails ? 1 : 0);
