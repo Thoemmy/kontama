@@ -7,6 +7,7 @@
 import { R } from "redbean-node";
 import type { Knex } from "knex";
 import { log } from "./log";
+import { detailWithReason } from "./action-reason";
 import { KontamaSocket } from "./util-server";
 import { Stack } from "./stack";
 import { EXITED, RUNNING } from "../common/util-common";
@@ -84,7 +85,7 @@ export async function recordActivity(entry: ActivityInput): Promise<void> {
             action: entry.action,
             service: entry.service ?? null,
             username: entry.username ?? null,
-            detail: entry.detail ?? null,
+            detail: detailWithReason(entry.detail) ?? null,
         });
         if (typeof id === "number" && id > MAX_ENTRIES) {
             await R.knex("activity").where("id", "<=", id - MAX_ENTRIES).delete();
