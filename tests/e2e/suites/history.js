@@ -1,75 +1,123 @@
-// Longer metric history: 1 h / 24 h / 7 d switch on the stack page
+// History tab on stack, image and volume pages: who did what when; admins also see address and the audit log link
 const { chromium } = require("playwright");
-const { io } = require("socket.io-client");
 let fails = 0;
 const check = (n, ok, x) => { console.log((ok ? "ok   " : "FAIL ") + n + (ok ? "" : "  -> " + JSON.stringify(x))); if (!ok) fails++; };
-const S = process.env.E2E_WORK;
+const PW = "Sh0tsPassw0rd!x";
 (async () => {
-  // Backend: the three ranges
-  const c = io("http://localhost:5001", { transports: [ "websocket" ] });
-  await new Promise(r => c.on("connect", r));
-  const call = (...a) => new Promise(r => c.emit(...a, r));
-  await call("login", { username: "admin", password: "Sh0tsPassw0rd!x", token: "" });
-  const get = range => new Promise(r => c.emit("agent", "", "stackDetails", "nextcloud", ...(range ? [ range ] : []), r));
-  const h1 = await get(); const d1 = await get("24h"); const d7 = await get("7d"); const bad = await get("30d");
-  const n = (res, name) => (res.details?.history?.[name] ?? []).length;
-  check("default is the last hour", h1.ok && h1.details.range === "1h" && h1.details.interval === 30 && n(h1, "nextcloud-app-1") > 100, [ h1.details?.range, n(h1, "nextcloud-app-1") ]);
-  check("24 h: 5-minute points", d1.ok && d1.details.interval === 300 && n(d1, "nextcloud-app-1") > 250 && n(d1, "nextcloud-app-1") <= 290, n(d1, "nextcloud-app-1"));
-  check("7 d: hourly points", d7.ok && d7.details.interval === 3600 && n(d7, "nextcloud-app-1") > 150 && n(d7, "nextcloud-app-1") <= 170, n(d7, "nextcloud-app-1"));
-  const p7 = d7.details.history["nextcloud-app-1"][10];
-  check("points carry peaks", p7.length === 5 && p7[3] >= p7[1] && p7[4] >= p7[2], p7);
-  check("unknown range refused", !bad.ok, bad);
-  const hours = d7.details.history["nextcloud-app-1"].map(x => x[0]);
-  check("hours are whole hours", hours.every(t => t % 3600000 === 0));
-  c.close();
-
-  // Frontend
   const b = await chromium.launch(); const errors = [];
-  const p = await (await b.newContext({ viewport: { width: 1500, height: 1000 } })).newPage();
-  p.on("pageerror", e => errors.push(e.message));
-  await p.goto("http://localhost:5001/compose/nextcloud");
-  await p.fill("#floatingInput", "admin"); await p.fill("#floatingPassword", "Sh0tsPassw0rd!x"); await p.click("button[type=submit]");
-  await p.waitForSelector(".resources__range"); await p.evaluate(() => localStorage.removeItem("kontama.statsRange"));
-  await p.reload(); await p.waitForSelector(".resources .chart, .resources svg", { timeout: 15000 });
-  const btns = await p.$$eval(".resources__range button", x => x.map(e => [ e.innerText.trim(), e.getAttribute("aria-pressed") ]));
-  check("switch with 1 h chosen", JSON.stringify(btns) === JSON.stringify([ [ "1 h", "true" ], [ "24 h", "false" ], [ "7 d", "false" ] ]), btns);
-  await p.locator("#stack-resources-title").scrollIntoViewIfNeeded();
-  await p.click(".resources__range button:has-text('24 h')");
-  await p.waitForFunction(() => document.querySelector(".resources__hint")?.textContent.includes("24 hours"), null, { timeout: 10000 });
-  check("24 h hint", true);
-  await p.waitForTimeout(800);
-  await p.locator("section[aria-labelledby=stack-resources-title]").screenshot({ path: S + "/hist-24h.png" });
-  await p.click(".resources__range button:has-text('7 d')");
-  await p.waitForFunction(() => document.querySelector(".resources__hint")?.textContent.includes("7 days"), null, { timeout: 10000 });
-  await p.waitForTimeout(800);
-  const axis = await p.$$eval(".resources svg text", x => x.map(e => e.textContent));
-  check("7 d axis names days", axis.some(t => /Mon|Tue|Wed|Thu|Fri|Sat|Sun/.test(t)), axis);
-  await p.locator("section[aria-labelledby=stack-resources-title]").screenshot({ path: S + "/hist-7d.png" });
-  // Tooltip shows the day
-  const plot = p.locator(".resources svg").first(); const box = await plot.boundingBox();
-  await p.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.5); await p.waitForTimeout(300);
-  const tip = await p.innerText(".chart__tip-time").catch(() => "");
-  check("tooltip with weekday", /Mon|Tue|Wed|Thu|Fri|Sat|Sun/.test(tip), tip);
-  await p.locator("section[aria-labelledby=stack-resources-title]").screenshot({ path: S + "/hist-7d-hover.png" });
-  // Table: peaks from the blocks
-  await p.click(".resources__view button:has-text('Table')");
-  const row = await p.innerText(".resources__table tbody tr:first-child");
-  console.log("table:", row.replace(/\s+/g, " "));
-  check("table shows values", /%/.test(row) && /MB|GB/.test(row), row);
-  await p.click(".resources__view button:has-text('Chart')");
-  // Remembered
-  await p.reload(); await p.waitForSelector(".resources__range");
-  check("range remembered", await p.getAttribute(".resources__range button:has-text('7 d')", "aria-pressed") === "true");
-  await p.click(".resources__range button:has-text('1 h')");
-  await p.waitForFunction(() => document.querySelector(".resources__hint")?.textContent.includes("every"), null, { timeout: 10000 });
-  // Phone
-  const m = await (await b.newContext({ ...require("playwright").devices["iPhone 13"] })).newPage();
-  await m.goto("http://localhost:5001/compose/nextcloud");
-  await m.fill("#floatingInput", "admin"); await m.fill("#floatingPassword", "Sh0tsPassw0rd!x"); await m.click("button[type=submit]");
-  await m.waitForSelector(".resources__range"); await m.waitForTimeout(800);
-  await m.locator("section[aria-labelledby=stack-resources-title]").screenshot({ path: S + "/hist-phone.png" });
-  const w = await m.evaluate(() => document.documentElement.scrollWidth);
-  check("phone no overflow", w <= 390, w);
+  const signIn = async (user, password) => {
+    const p = await (await b.newContext({ viewport: { width: 1440, height: 1000 } })).newPage();
+    p.on("pageerror", e => errors.push(e.message));
+    await p.goto("http://localhost:5001/stacks");
+    await p.fill("#floatingInput", user); await p.fill("#floatingPassword", password); await p.click("button[type=submit]");
+    await p.waitForSelector(".stacks-table tbody tr");
+    return p;
+  };
+  const p = await signIn("admin", PW);
+  const root = "document.querySelector('#app')._vnode.component.proxy";
+  const agentOf = page => (...a) => page.evaluate(([r, a]) => new Promise(res => eval(r).emitAgent(...a, res)), [ root, a ]);
+  const mainOf = page => (...a) => page.evaluate(([r, a]) => new Promise(res => eval(r).getSocket().emit(...a, res)), [ root, a ]);
+  const agent = agentOf(p); const main = mainOf(p);
+  const rows = page => page.$$eval("[data-testid=object-history] .history-row", els => els.map(e => ({
+    source: e.dataset.source, action: e.dataset.action, text: e.innerText.replace(/\s+/g, " "),
+    ip: e.querySelector(".history-row__ip")?.innerText ?? "" })));
+  const waitRows = (page, action) => page.waitForFunction(a => [ ...document.querySelectorAll("[data-testid=object-history] .history-row") ].some(e => e.dataset.action === a), action, { timeout: 15000 }).catch(() => {});
+
+  // Something to show
+  check("update ran", (await agent("", "updateStack", "jellyfin", {})).ok);
+  check("backup ran", (await agent("", "backupVolume", "old-wiki_data")).ok);
+  check("pull ran", (await agent("", "pullImage", "nginx:alpine", { force: false })).ok);
+
+  // Stack: the tab, the activity, the audit link for admins
+  await p.goto("http://localhost:5001/compose/jellyfin");
+  await p.waitForSelector("#stack-tab-history", { timeout: 15000 });
+  check("stack: History tab", (await p.innerText("#stack-tab-history")).trim() === "History");
+  await p.click("#stack-tab-history");
+  await p.waitForSelector("#stack-panel-history [data-testid=object-history]", { timeout: 15000 });
+  check("stack: tab in the address", new URL(p.url()).searchParams.get("tab") === "history", p.url());
+  await waitRows(p, "update");
+  let r = await rows(p);
+  const upd = r.find(x => x.action === "update");
+  check("stack: update by admin", upd && upd.source === "activity" && /Updated/.test(upd.text) && upd.text.includes("admin"), r);
+  check("stack: admin sees the audit log link", await p.$("[data-testid=history-audit-link]") !== null);
+  const times = await p.$$eval("[data-testid=object-history] .history-row time.logs-row__utc", els => els.map(e => e.getAttribute("datetime")));
+  check("stack: newest first", times.length > 0 && times.every((t, i) => i === 0 || times[i - 1] >= t), times);
+
+  // A restart from the page shows up without a reload
+  const before = r.length;
+  await agent("", "restartStack", "jellyfin");
+  await p.click("[data-testid=object-history] .dk-panel__head button");
+  await p.waitForFunction(n => document.querySelectorAll("[data-testid=object-history] .history-row").length > n, before, { timeout: 15000 }).catch(() => {});
+  r = await rows(p);
+  check("stack: refresh shows the restart", r[0]?.action === "restart", r.slice(0, 3));
+
+  // Volume: the backup, with the address for admins
+  await p.goto("http://localhost:5001/volumes/old-wiki_data?tab=history");
+  await waitRows(p, "backup_created");
+  r = await rows(p);
+  const bk = r.find(x => x.action === "backup_created");
+  check("volume: backup by admin", bk && bk.source === "audit" && /Volume backed up/.test(bk.text) && bk.text.includes("admin"), r);
+  check("volume: admin sees the address", !!bk?.ip, bk);
+  check("volume: tab selected", (await p.getAttribute("#volume-tab-history", "aria-selected")) === "true");
+
+  // Image: the pull
+  const list = await agent("", "imageList");
+  const img = (list.images ?? []).find(i => (i.tags ?? []).includes("nginx:alpine"));
+  await p.goto("http://localhost:5001/images/" + encodeURIComponent(img.id) + "?tab=history");
+  await waitRows(p, "image_pulled");
+  r = await rows(p);
+  check("image: pulled by admin", r.some(x => x.action === "image_pulled" && x.text.includes("admin")), r);
+
+  // The link opens the audit log filtered on the object
+  await p.click("[data-testid=history-audit-link]");
+  await p.waitForURL(/\/logs\/audit/, { timeout: 10000 }).catch(() => {});
+  check("audit link: filtered", new URL(p.url()).searchParams.get("q") === "nginx:alpine", p.url());
+
+  // The event: admins get everything, paging, nothing for unknown kinds
+  let h = await main("objectHistory", { kind: "volume", endpoint: "", targets: [ "old-wiki_data" ] });
+  check("objectHistory: admin gets address", h.ok && h.full === true && h.entries.some(e => e.ip), h);
+  check("second backup ran", (await agent("", "backupVolume", "old-wiki_data")).ok);
+  const one = await main("objectHistory", { kind: "volume", endpoint: "", targets: [ "old-wiki_data" ], limit: 1 });
+  const older = await main("objectHistory", { kind: "volume", endpoint: "", targets: [ "old-wiki_data" ], limit: 1, before: one.entries?.[0]?.id });
+  check("objectHistory: pages", one.entries?.length === 1 && one.hasMore === true && older.entries?.length === 1 && older.entries[0].id < one.entries[0].id, [ one, older ]);
+  h = await main("objectHistory", { kind: "network", endpoint: "", targets: [ "x" ] });
+  check("objectHistory: unknown kind gives nothing", h.ok && h.entries.length === 0, h);
+  h = await main("objectHistory", { kind: "volume", endpoint: "elsewhere:5001", targets: [ "old-wiki_data" ] });
+  check("objectHistory: other host gives nothing", h.ok && h.entries.length === 0, h);
+
+  // A viewer: who did what when, no address, browser, detail or audit link
+  check("add viewer", (await main("addUser", { username: "hilde", password: PW + "h", role: "viewer" })).ok);
+  const v = await signIn("hilde", PW + "h");
+  h = await mainOf(v)("objectHistory", { kind: "volume", endpoint: "", targets: [ "old-wiki_data" ] });
+  check("viewer: entries without address, browser or detail", h.ok && h.full === false && h.entries.length > 0 && h.entries.every(e => !("ip" in e) && !("userAgent" in e) && !("detail" in e)), h);
+  await v.goto("http://localhost:5001/volumes/old-wiki_data?tab=history");
+  await waitRows(v, "backup_created");
+  r = await rows(v);
+  check("viewer: sees the backup by admin", r.some(x => x.action === "backup_created" && x.text.includes("admin")), r);
+  check("viewer: no address", r.every(x => !x.ip), r);
+  check("viewer: no audit log link", await v.$("[data-testid=history-audit-link]") === null);
+  await v.goto("http://localhost:5001/compose/jellyfin?tab=history");
+  await waitRows(v, "update");
+  check("viewer: stack history", (await rows(v)).some(x => x.action === "update"));
+
+  // Empty
+  await p.goto("http://localhost:5001/volumes/portainer_data?tab=history");
+  await p.waitForSelector("[data-testid=object-history] [data-testid=empty-state], [data-testid=object-history] .history-row", { timeout: 15000 }).catch(() => {});
+  const empty = await p.$("[data-testid=object-history] .history-row") === null;
+  check("empty: no entries", empty);
+  if (empty) {
+    check("empty: says what shows up", /Backups, restores and downloads/.test(await p.innerText("[data-testid=object-history]")));
+  }
+
+  // German
+  await p.evaluate(() => localStorage.setItem("locale", "de"));
+  await p.goto("http://localhost:5001/compose/jellyfin");
+  await p.waitForSelector("#stack-tab-history", { timeout: 15000 });
+  check("German: Verlauf", (await p.innerText("#stack-tab-history")).trim() === "Verlauf");
+  await p.evaluate(() => localStorage.setItem("locale", "en"));
+
   check("no page errors", errors.length === 0, errors);
-  await b.close(); console.log(`history: fails=${fails}`); process.exit(fails ? 1 : 0);
-})().catch(e => { console.error(String(e).slice(0, 500)); process.exit(1); });
+  await b.close();
+  console.log(fails ? `${fails} FAILED` : "ALL OK");
+  process.exit(fails ? 1 : 0);
+})();
