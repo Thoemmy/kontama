@@ -1,10 +1,19 @@
 <template>
     <div class="dashboard" :class="{ 'dashboard--mobile': $root.isMobile }">
         <!-- Desktop: stack sidebar, while on a stack, to switch between stacks -->
-        <aside v-if="!$root.isMobile && inStackArea" class="sidebar" :aria-label="$t('stacks')">
+        <!-- Desktop: stack sidebar, while on a stack, to switch between stacks; it folds to a slim strip (remembered) -->
+        <aside v-if="!$root.isMobile && inStackArea && stackListFolded" class="sidebar sidebar--folded" :aria-label="$t('stacks')">
+            <button type="button" class="sidebar__fold" :title="$t('stackListExpand')" :aria-label="$t('stackListExpand')" aria-expanded="false" aria-controls="stack-sidebar" @click="toggleStackList">
+                <font-awesome-icon icon="angles-right" fixed-width aria-hidden="true" />
+            </button>
+        </aside>
+        <aside v-else-if="!$root.isMobile && inStackArea" id="stack-sidebar" class="sidebar" :aria-label="$t('stacks')">
             <div class="sidebar__head">
                 <h2 class="sidebar__title">{{ $t("stacks") }}</h2>
                 <DkButton needs="editor" to="/compose" variant="primary" size="sm" icon="plus">{{ $t("newStack") }}</DkButton>
+                <button type="button" class="sidebar__fold" :title="$t('stackListCollapse')" :aria-label="$t('stackListCollapse')" aria-expanded="true" aria-controls="stack-sidebar" @click="toggleStackList">
+                    <font-awesome-icon icon="angles-left" fixed-width aria-hidden="true" />
+                </button>
             </div>
             <StackList />
         </aside>
@@ -100,6 +109,9 @@ import DkNotificationCenter from "../components/ui/DkNotificationCenter.vue";
 import { openPalette } from "../components/palette/commands";
 import { SETTINGS_PAGES } from "../components/settings/context";
 
+/** localStorage key: the stack list beside a stack is folded */
+const STACK_LIST_KEY = "stackListFolded";
+
 export default {
     components: {
         StackList,
@@ -112,7 +124,8 @@ export default {
     },
     data() {
         return {
-            height: 0
+            height: 0,
+            stackListFolded: localStorage.getItem(STACK_LIST_KEY) === "1",
         };
     },
     computed: {
@@ -272,6 +285,15 @@ export default {
     },
     methods: {
         openPalette,
+
+        /**
+         * Fold or unfold the stack list beside a stack; remembered in this browser
+         * @returns {void}
+         */
+        toggleStackList() {
+            this.stackListFolded = !this.stackListFolded;
+            localStorage.setItem(STACK_LIST_KEY, this.stackListFolded ? "1" : "0");
+        },
     },
 };
 </script>
@@ -309,8 +331,48 @@ $sidebar-width: 280px;
 .sidebar__head {
     display: flex;
     align-items: center;
-    justify-content: space-between;
+    gap: var(--dk-space-2);
     margin-bottom: var(--dk-space-4);
+
+    .sidebar__title {
+        flex: 1;
+    }
+}
+
+// Folded: a slim strip with the button to bring the list back
+.sidebar--folded {
+    width: 48px;
+    align-items: center;
+    padding-right: 0;
+    padding-left: 0;
+
+    @media (max-width: 1199.98px) {
+        width: 48px;
+    }
+}
+
+.sidebar__fold {
+    display: inline-flex;
+    flex: none;
+    width: 32px;
+    height: 32px;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    border: 0;
+    border-radius: var(--dk-radius-sm);
+    background: transparent;
+    color: var(--dk-color-text-muted);
+
+    &:hover {
+        background-color: var(--dk-color-surface-sunken);
+        color: var(--dk-color-text-strong);
+    }
+
+    &:focus-visible {
+        outline: 2px solid var(--dk-color-action, var(--dk-color-accent));
+        outline-offset: 2px;
+    }
 }
 
 .sidebar__title {

@@ -1851,5 +1851,7 @@
     "historyEmptyText_image": "Pulls, pins and removals of this image show up here.",
     "historyEmptyText_volume": "Backups, restores and downloads of this volume show up here.",
     "needEditor": "Editors and admins can do this",
-    "needAdmin": "Only admins can do this"
+    "needAdmin": "Only admins can do this",
+    "stackListCollapse": "Hide stack list",
+    "stackListExpand": "Show stack list"
 }
