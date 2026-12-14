@@ -37,11 +37,10 @@ volumes:
   await p.waitForSelector(".volume-backup", { timeout: 20000 }); await p.waitForTimeout(300);
   await p.click(".volume-backup >> nth=0 >> button:has-text('Restore')");
   await p.click(".volume-backup >> nth=0 >> .btn-danger:has-text('Restore')");
-  // The "Backed up" toast of a fresh backup may still show: wait for the restore's own
-  const restored = ".Vue-Toastification__toast--success:has-text('Restored')";
-  await p.waitForSelector(restored, { timeout: 10000 }).catch(() => {});
-  const toast = await p.innerText(restored + " >> nth=-1").catch(() => "");
-  check("restore toast has text", toast.includes("Restored old-wiki_data from the backup of"), toast);
+  // A long task: its result goes to the notification centre, not a toast
+  await p.waitForFunction(() => JSON.parse(localStorage.getItem("kontama.tasks") || "[]")[0]?.kind === "restore", null, { timeout: 10000 }).catch(() => {});
+  const toast = await p.evaluate(() => JSON.parse(localStorage.getItem("kontama.tasks") || "[]")[0]?.result ?? "");
+  check("restore result has text", toast.includes("Restored old-wiki_data from the backup of"), toast);
   // clean up the safety backup
   await p.click(".volume-backup >> nth=0 >> button[aria-label='Delete backup']"); await p.waitForTimeout(800);
 
