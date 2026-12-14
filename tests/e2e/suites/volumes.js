@@ -43,14 +43,14 @@ const check = (n, ok, x) => { console.log((ok ? "ok   " : "FAIL ") + n + (ok ? "
   const after = await p.$$eval(".volume-backup", x => x.length);
   check("restore made safety backup", after === before + 1, [before, after]);
   check("reason shown", (await p.innerText(".volume-backups__panel")).includes("before restore"));
-  await p.click(".volume-backup >> nth=0 >> button[aria-label='Delete backup']"); await p.waitForTimeout(800);
+  await p.click(".volume-backup >> nth=0 >> button[aria-label='Delete backup']"); await p.click(".dk-modal .modal-footer .btn-danger"); await p.waitForTimeout(800);
   check("deleted backup", (await p.$$eval(".volume-backup", x => x.length)) === before);
   await p.goBack(); await p.waitForSelector(".volumes-table tbody tr");
   await p.locator("tr", { hasText: "jellyfin_config" }).locator(".volumes-table__backups").click(); await p.waitForSelector(".volume-backups__panel");
   await p.click(".volume-backups__panel button:has-text('Back up now')"); await p.waitForTimeout(2500);
   check("mounted restore disabled", await p.locator(".volume-backup >> nth=0 >> button:has-text('Restore')").isDisabled());
   check("stop hint", (await p.innerText(".volume-backups__panel")).includes("stop jellyfin first"));
-  await p.click(".volume-backup >> nth=0 >> button[aria-label='Delete backup']"); await p.waitForTimeout(800);
+  await p.click(".volume-backup >> nth=0 >> button[aria-label='Delete backup']"); await p.click(".dk-modal .modal-footer .btn-danger"); await p.waitForTimeout(800);
   await p.goBack(); await p.waitForSelector(".volumes-table tbody tr");
   // create
   await p.click("button:has-text('Create volume')"); await p.fill("#volume-name", "test-vol"); await p.click(".dk-modal button:has-text('Create')");
@@ -59,7 +59,7 @@ const check = (n, ok, x) => { console.log((ok ? "ok   " : "FAIL ") + n + (ok ? "
   // delete it
   const row = p.locator("tr", { hasText: "test-vol" });
   await row.locator("button[aria-label^='Delete volume']").click();
-  await p.fill("#delete-confirm", "test-vol"); await p.click(".dk-modal .modal-footer button:has-text('Delete volume')");
+  await p.fill(".dk-danger__confirm", "test-vol"); await p.click(".dk-modal .modal-footer button:has-text('Delete volume')");
   await p.waitForTimeout(1500);
   check("deleted", !(await p.innerText(".volumes-table")).includes("test-vol"));
   check("delete toast is translated", await p.locator(".Vue-Toastification__toast", { hasText: "Volume deleted" }).count() > 0 && await p.locator(".Vue-Toastification__toast", { hasText: "volumeRemoved" }).count() === 0);

@@ -116,7 +116,7 @@ const IMAGE = "localhost:5055/private/app:1";
 
   // Log out, with a confirmation
   await basic.locator(".registry-logout").click(); await p.waitForTimeout(400);
-  check("logout asks first", (await p.innerText(".modal [role=dialog], .modal")).includes("Log out of localhost:5056?"));
+  check("logout asks first", (await p.innerText(".modal [role=dialog], .modal")).includes("logs out of localhost:5056"));
   await p.click(".modal .modal-footer button:has-text('Log out')"); await p.waitForTimeout(1200);
   check("logged out", await p.locator(".registry-row[data-registry='localhost:5056']").count() === 0);
   check("removed from config.json", !readConfig().auths?.["localhost:5056"]);

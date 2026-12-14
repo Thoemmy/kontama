@@ -150,7 +150,7 @@ function seed(volume, createdAt, reason, tarFile) {
   check("download", dl.suggestedFilename() === `${VOL}-${s3}.tar.gz` && zlib.gunzipSync(fs.readFileSync(file)).subarray(257, 262).toString() === "ustar", dl.suggestedFilename());
   await row(s3).locator("button.backups-delete").click();
   await p.waitForSelector(".dk-modal .modal-footer");
-  check("delete asks first", /Delete the backup of bk-test_data/.test(await p.innerText(".dk-modal")));
+  check("delete asks first", /The backup of bk-test_data/.test(await p.innerText(".dk-modal")));
   await p.click(".dk-modal .modal-footer .btn-danger");
   await p.waitForFunction(id => !document.querySelector(`.backups-row[data-backup='${id}']`), s3, { timeout: 10000 });
   check("deleted", !fs.existsSync(path.join(ROOT, VOL, s3 + ".tar.gz")) && /4 backups/.test(await group.locator(".backups-group__head").innerText()));
