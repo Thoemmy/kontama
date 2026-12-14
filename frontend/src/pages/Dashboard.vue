@@ -31,6 +31,8 @@
                     <kbd class="topbar__kbd">{{ shortcut }}</kbd>
                 </button>
 
+                <DkNotificationCenter />
+
                 <DkMenu class="topbar__help" align="end" :aria-label="$t('help')">
                     <template #trigger="{ attrs, toggle }">
                         <button type="button" class="topbar__icon-btn" v-bind="attrs" :title="$t('help')" :aria-label="$t('help')" @click="toggle">
@@ -94,6 +96,7 @@ import DkBanner from "../components/ui/DkBanner.vue";
 import DkMenu from "../components/ui/DkMenu.vue";
 import DkMenuItem from "../components/ui/DkMenuItem.vue";
 import DkMenuDivider from "../components/ui/DkMenuDivider.vue";
+import DkNotificationCenter from "../components/ui/DkNotificationCenter.vue";
 import { openPalette } from "../components/palette/commands";
 import { SETTINGS_PAGES } from "../components/settings/context";
 
@@ -105,6 +108,7 @@ export default {
         DkMenu,
         DkMenuItem,
         DkMenuDivider,
+        DkNotificationCenter,
     },
     data() {
         return {

@@ -30,6 +30,7 @@ declare module 'vue' {
     DkMenuDivider: typeof import('./src/components/ui/DkMenuDivider.vue')['default']
     DkMenuItem: typeof import('./src/components/ui/DkMenuItem.vue')['default']
     DkModal: typeof import('./src/components/ui/DkModal.vue')['default']
+    DkNotificationCenter: typeof import('./src/components/ui/DkNotificationCenter.vue')['default']
     DkPageHeader: typeof import('./src/components/ui/DkPageHeader.vue')['default']
     DkSkeleton: typeof import('./src/components/ui/DkSkeleton.vue')['default']
     DkStatus: typeof import('./src/components/ui/DkStatus.vue')['default']

@@ -43,9 +43,12 @@
                 <span class="title">Kontama</span>
                 <EnvChip :name="$root.info.environmentName" :color="$root.info.environmentColor" />
             </router-link>
-            <button v-if="$root.loggedIn" type="button" class="mobile-header__search" :aria-label="$t('commandPalette')" @click="openPalette">
-                <font-awesome-icon icon="search" />
-            </button>
+            <div v-if="$root.loggedIn" class="mobile-header__tools">
+                <DkNotificationCenter />
+                <button type="button" class="mobile-header__search" :aria-label="$t('commandPalette')" @click="openPalette">
+                    <font-awesome-icon icon="search" />
+                </button>
+            </div>
         </header>
 
         <main :class="{ 'with-rail': ! $root.isMobile && $root.loggedIn, 'with-rail--collapsed': navCollapsed }">
@@ -96,6 +99,7 @@ import Login from "../components/Login.vue";
 import CommandPalette from "../components/palette/CommandPalette.vue";
 import DkBanner from "../components/ui/DkBanner.vue";
 import EnvChip from "../components/ui/EnvChip.vue";
+import DkNotificationCenter from "../components/ui/DkNotificationCenter.vue";
 import { stackSummary } from "../components/hostData";
 import { EXITED, RUNNING } from "../../../common/util-common";
 
@@ -104,6 +108,7 @@ const NAV_KEY = "navCollapsed";
 export default {
 
     components: {
+        DkNotificationCenter,
         KontamaLogo,
         Login,
         CommandPalette,
@@ -509,6 +514,20 @@ main {
     .title {
         color: var(--dk-color-text-strong);
         font-weight: bold;
+    }
+}
+
+.mobile-header__tools {
+    display: flex;
+    align-items: center;
+    gap: var(--dk-space-2);
+
+    :deep(.dk-notify__btn) {
+        min-width: 40px;
+        height: 40px;
+        border-radius: var(--dk-radius-sm);
+        background-color: var(--dk-color-surface-sunken);
+        color: var(--dk-color-text);
     }
 }
 
