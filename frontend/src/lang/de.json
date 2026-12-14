@@ -1853,5 +1853,9 @@
     "needEditor": "Bearbeiter und Admins können das",
     "needAdmin": "Nur Admins können das",
     "stackListCollapse": "Stack-Liste ausblenden",
-    "stackListExpand": "Stack-Liste einblenden"
+    "stackListExpand": "Stack-Liste einblenden",
+    "overrideReason": "Grund für das Fortfahren",
+    "overrideReasonHint": "Pflichtfeld. Wird im Aktivitäts- und Audit-Log gespeichert.",
+    "overrideReasonRequired": "Zum Fortfahren trotz Sperre braucht es einen Grund.",
+    "audit_enforce_override": "Trotz Durchsetzung fortgesetzt"
 }

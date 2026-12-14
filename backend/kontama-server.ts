@@ -328,6 +328,28 @@ export class KontamaServer {
                 const forcing = rest.some(arg => typeof arg === "object" && arg !== null && (arg as { force?: unknown }).force === true);
                 const checked = consoleTerminal ? "mainTerminal" : forcing ? "deployAnyway" : name;
                 if (mayCall(kontamaSocket.userRole, checked)) {
+                    if (forcing) {
+                        // Going ahead anyway needs a reason; it goes into the audit log
+                        // (and, through the action, into the host's activity log)
+                        const options = rest.find(arg => typeof arg === "object" && arg !== null && (arg as { force?: unknown }).force === true) as { reason?: unknown };
+                        const reason = typeof options.reason === "string" ? options.reason.trim() : "";
+                        if (reason === "") {
+                            const callback = [ ...args ].reverse().find(arg => typeof arg === "function");
+                            if (typeof callback === "function") {
+                                callback({ ok: false,
+                                    msg: "overrideReasonRequired",
+                                    msgi18n: true });
+                            }
+                            return;
+                        }
+                        options.reason = reason.slice(0, 500);
+                        recordAudit({ action: "enforce_override",
+                            socket: kontamaSocket,
+                            ok: true,
+                            endpoint: event === "agent" ? String(args[0] ?? "") : "",
+                            target: typeof rest[0] === "string" ? rest[0] : name,
+                            detail: `${name}: ${options.reason}` });
+                    }
                     return next();
                 }
                 log.warn("permissions", `Denied ${checked === name ? name : `${name} (${checked})`} for user ${kontamaSocket.userID} (${kontamaSocket.userRole})`);

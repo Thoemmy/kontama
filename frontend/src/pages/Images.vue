@@ -294,7 +294,7 @@ import DkPageHeader from "../components/ui/DkPageHeader.vue";
 import DkDataTable from "../components/ui/DkDataTable.vue";
 import DkTableTools from "../components/ui/DkTableTools.vue";
 import { useDataTable, type DkColumn } from "../components/ui/dataTable";
-import { handleBlocked } from "../components/enforcement/enforcement";
+import { forceOptions, handleBlocked } from "../components/enforcement/enforcement";
 import { computed, getCurrentInstance, onBeforeUnmount, ref, watch } from "vue";
 import { useRoute } from "vue-router";
 import { useI18n } from "vue-i18n";
@@ -479,7 +479,7 @@ const pulling = ref<string | null>(null);
 function pull(ref: string, force = false) {
     pulling.value = ref;
     root.toastSuccess(t("updPulling", [ ref ]));
-    root.emitAgent(endpoint.value, "pullImage", ref, { force }, (res: { ok: boolean; msg?: string; msgi18n?: boolean }) => {
+    root.emitAgent(endpoint.value, "pullImage", ref, forceOptions(force), (res: { ok: boolean; msg?: string; msgi18n?: boolean }) => {
         pulling.value = null;
         // Enforcement kept the old image: the dialog offers to use the new one anyway
         if (handleBlocked(res, "pull", () => pull(ref, true))) {

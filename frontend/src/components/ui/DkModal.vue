@@ -40,7 +40,7 @@
                                     <DkButton variant="secondary" :disabled="busy" @click="cancel">
                                         {{ cancelTitle ?? $t("cancel") }}
                                     </DkButton>
-                                    <DkButton :variant="okVariant" :loading="busy" @click="ok">
+                                    <DkButton :variant="okVariant" :loading="busy" :disabled="okDisabled" @click="ok">
                                         {{ okTitle ?? "OK" }}
                                     </DkButton>
                                 </slot>
@@ -87,6 +87,8 @@ const props = withDefaults(defineProps<{
     keepOpenOnOk?: boolean;
     /** Disable closing and show a spinner on OK */
     busy?: boolean;
+    /** OK can't be pressed yet (e.g. a required field is empty) */
+    okDisabled?: boolean;
     hideHeader?: boolean;
     hideFooter?: boolean;
     hideClose?: boolean;
@@ -219,6 +221,9 @@ function cancel() {
  * @returns {void}
  */
 function ok() {
+    if (props.okDisabled) {
+        return;
+    }
     emit("ok");
     if (!props.keepOpenOnOk) {
         close();

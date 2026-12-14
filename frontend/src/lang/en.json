@@ -1853,5 +1853,9 @@
     "needEditor": "Editors and admins can do this",
     "needAdmin": "Only admins can do this",
     "stackListCollapse": "Hide stack list",
-    "stackListExpand": "Show stack list"
+    "stackListExpand": "Show stack list",
+    "overrideReason": "Reason for going ahead",
+    "overrideReasonHint": "Required. Saved in the activity and audit logs.",
+    "overrideReasonRequired": "Going ahead anyway needs a reason.",
+    "audit_enforce_override": "Went ahead despite enforcement"
 }

@@ -2,7 +2,8 @@
  * Enforcement on the client: when the server blocks a deploy, start or pull
  * because images fail the host's checks, its answer carries `blocked`. The
  * dialog (EnforcementDialog.vue, in the layout) shows why and offers to go
- * ahead anyway, which repeats the action with { force: true }.
+ * ahead anyway, which repeats the action with { force: true, reason }: an
+ * admin has to say why, and the reason goes into the activity and audit logs.
  */
 import { reactive } from "vue";
 
@@ -27,7 +28,21 @@ export const enforcementState = reactive({
     blocked: [] as BlockedImage[],
     action: "deploy" as BlockedAction,
     retry: null as null | (() => void),
+    /** Why the admin goes ahead anyway; required */
+    reason: "",
 });
+
+/**
+ * Options for an action that enforcement may block
+ * @param force Go ahead anyway (after the dialog): sends the reason given there
+ * @returns { force } or { force, reason }
+ */
+export function forceOptions(force: boolean): { force: boolean; reason?: string } {
+    return force ? {
+        force: true,
+        reason: enforcementState.reason.trim(),
+    } : { force: false };
+}
 
 /**
  * Open the dialog when an answer says images were blocked
@@ -44,6 +59,7 @@ export function handleBlocked(res: unknown, action: BlockedAction, retry: () => 
     enforcementState.blocked = answer.blocked as BlockedImage[];
     enforcementState.action = action;
     enforcementState.retry = retry;
+    enforcementState.reason = "";
     enforcementState.open = true;
     return true;
 }

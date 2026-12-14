@@ -48,7 +48,7 @@ import DkModal from "./ui/DkModal.vue";
 import UpdateDialog from "./stack/UpdateDialog.vue";
 import type { VolumeInfo } from "./volumes/volumes";
 import { RUNNING } from "../../../common/util-common";
-import { handleBlocked } from "./enforcement/enforcement";
+import { forceOptions, handleBlocked } from "./enforcement/enforcement";
 import type { BlockedAction } from "./enforcement/enforcement";
 
 const props = defineProps<{
@@ -83,7 +83,7 @@ function run(action: Action | "updateStack", ...extra: unknown[]) {
         // Enforcement blocked images: the dialog offers to go ahead anyway
         const gated = GATED[action];
         if (gated && handleBlocked(res, gated, () => run(action, { ...(extra[0] as object ?? {}),
-            force: true }))) {
+            ...forceOptions(true) }))) {
             return;
         }
         root.toastRes(res);

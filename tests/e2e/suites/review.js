@@ -104,7 +104,7 @@ const uiLogin = async (page, user, pw) => {
   check("8.1 sync & deploy blocked like a deploy", !r.ok && r.msg === "enforcementBlocked" && Array.isArray(r.blocked) && ups() === before, r);
   let act = (await agent("activityList", 20)).activity ?? [];
   check("8.1 block logged", act.some(e => e.stack === "gweb" && e.action === "enforce_blocked"), act.slice(0, 3));
-  r = await agent("gitSyncStack", "gweb", true, { force: true });
+  r = await agent("gitSyncStack", "gweb", true, { force: true, reason: "review 8.1" });
   act = (await agent("activityList", 20)).activity ?? [];
   check("8.1 admin can deploy anyway, logged", r.ok && ups() === before + 1 && act.some(e => e.stack === "gweb" && e.action === "enforce_override" && e.username === "admin"), r);
   r = await agent("gitSyncStack", "gweb");

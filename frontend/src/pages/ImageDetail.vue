@@ -512,7 +512,7 @@ import DkMetaLine from "../components/ui/DkMetaLine.vue";
 import type { MetaItem } from "../components/ui/DkMetaLine.vue";
 import { lastChangeItem, onTaskFinished } from "../components/ui/metaLine";
 import type { LastChange } from "../components/ui/metaLine";
-import { handleBlocked } from "../components/enforcement/enforcement";
+import { forceOptions, handleBlocked } from "../components/enforcement/enforcement";
 import { computed, getCurrentInstance, nextTick, onBeforeUnmount, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { useI18n } from "vue-i18n";
@@ -833,7 +833,7 @@ const pulling = ref<string | null>(null);
 function pull(ref: string, force = false) {
     pulling.value = ref;
     root.toastSuccess(t("updPulling", [ ref ]));
-    root.emitAgent(endpoint.value, "pullImage", ref, { force }, (res: { ok: boolean; msg?: string; msgi18n?: boolean }) => {
+    root.emitAgent(endpoint.value, "pullImage", ref, forceOptions(force), (res: { ok: boolean; msg?: string; msgi18n?: boolean }) => {
         pulling.value = null;
         // Enforcement kept the old image: the dialog offers to use the new one anyway
         if (handleBlocked(res, "pull", () => pull(ref, true))) {

@@ -12,13 +12,27 @@ import { enforceStack } from "../enforcement";
 import { forgetHints, hiddenHints, setHintHidden } from "../compose-hints";
 
 /**
+ * "Go ahead anyway" from the options: force and the admin's reason
+ * @param options An event's options
+ * @param options.force Go ahead anyway
+ * @param options.reason Why
+ * @returns { force, reason } for the enforcement check
+ */
+export function overrideOf(options: { force?: unknown; reason?: unknown }): { force: boolean; reason?: string } {
+    return {
+        force: options.force === true,
+        reason: typeof options.reason === "string" ? options.reason.slice(0, 500) : undefined,
+    };
+}
+
+/**
  * The last arguments of an event: an optional options object, then the callback
  * @param rest Arguments after the fixed ones
  * @returns Options and callback
  */
-export function optionsAndCallback(rest: unknown[]): { options: { force?: unknown; backup?: unknown }; callback: unknown } {
+export function optionsAndCallback(rest: unknown[]): { options: { force?: unknown; backup?: unknown; reason?: unknown }; callback: unknown } {
     const callback = rest[rest.length - 1];
-    const options = rest.length > 1 && typeof rest[0] === "object" && rest[0] !== null ? rest[0] as { force?: unknown; backup?: unknown } : {};
+    const options = rest.length > 1 && typeof rest[0] === "object" && rest[0] !== null ? rest[0] as { force?: unknown; backup?: unknown; reason?: unknown } : {};
     return {
         options,
         callback,
@@ -37,7 +51,7 @@ export class DockerSocketHandler extends AgentSocketHandler {
                 markUserAction(String(name));
                 const stack = await this.saveStack(server, name, composeYAML, composeENV, isAdd);
                 await enforceStack(server, stack, "deploy", { socket,
-                    force: options.force === true });
+                    ...overrideOf(options) });
                 await stack.deploy(socket);
                 server.sendStackList();
                 await recordUserActivity(socket, String(name), "deploy");
@@ -175,7 +189,7 @@ export class DockerSocketHandler extends AgentSocketHandler {
                 markUserAction(stackName);
                 const stack = await Stack.getStack(server, stackName);
                 await enforceStack(server, stack, "start", { socket,
-                    force: options.force === true });
+                    ...overrideOf(options) });
                 await stack.start(socket);
                 await recordUserActivity(socket, stackName, "start");
                 callbackResult({
@@ -231,7 +245,7 @@ export class DockerSocketHandler extends AgentSocketHandler {
                 markUserAction(stackName);
                 const stack = await Stack.getStack(server, stackName);
                 await enforceStack(server, stack, "restart", { socket,
-                    force: options.force === true });
+                    ...overrideOf(options) });
                 await stack.restart(socket);
                 await recordUserActivity(socket, stackName, "restart");
                 callbackResult({
@@ -258,7 +272,7 @@ export class DockerSocketHandler extends AgentSocketHandler {
 
                 markUserAction(stackName);
                 const stack = await Stack.getStack(server, stackName);
-                await stack.update(socket, options.backup === true, { force: options.force === true });
+                await stack.update(socket, options.backup === true, overrideOf(options));
                 await recordUserActivity(socket, stackName, "update");
                 ImageUpdateChecker.instance?.recheckStack(stackName).catch(() => {});
                 VulnScanner.instance?.afterUpdate(stackName).catch(e => log.warn("scans", e));
@@ -347,7 +361,7 @@ export class DockerSocketHandler extends AgentSocketHandler {
                 markUserAction(stackName);
                 const stack = await Stack.getStack(server, stackName);
                 await enforceStack(server, stack, "start_service", { socket,
-                    force: options.force === true }, [ serviceName ]);
+                    ...overrideOf(options) }, [ serviceName ]);
                 await stack.startService(socket, serviceName);
                 stack.joinCombinedTerminal(socket); // Ensure the combined terminal is joined
                 await recordUserActivity(socket, stackName, "start_service", serviceName);
@@ -396,7 +410,7 @@ export class DockerSocketHandler extends AgentSocketHandler {
                 markUserAction(stackName);
                 const stack = await Stack.getStack(server, stackName, true);
                 await enforceStack(server, stack, "restart_service", { socket,
-                    force: options.force === true }, [ serviceName ]);
+                    ...overrideOf(options) }, [ serviceName ]);
                 await stack.restartService(socket, serviceName);
                 await recordUserActivity(socket, stackName, "restart_service", serviceName);
                 callbackResult({

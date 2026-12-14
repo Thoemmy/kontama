@@ -33,7 +33,7 @@ const CATEGORY_ACTIONS: Record<AuditCategory, string[]> = {
     auth: [ "login", "login_failed", "login_2fa_failed", "login_blocked", "sso_login", "sso_login_failed", "sso_user_created", "sso_settings", "password_changed", "setup", "sessions_signed_out", "logout", "user_added", "user_updated", "user_password_reset", "user_removed", "permission_denied" ],
     settings: [ "setting_changed", "settings_saved", "template_catalog_added", "template_catalog_removed", "template_catalog_selected" ],
     hosts: [ "agent_added", "agent_removed", "agent_updated" ],
-    security: [ "registry_login", "registry_logout", "scan_setting", "signature_setting", "signature_rule_saved", "signature_rule_deleted", "enforcement_setting" ],
+    security: [ "registry_login", "registry_logout", "scan_setting", "signature_setting", "signature_rule_saved", "signature_rule_deleted", "enforcement_setting", "enforce_override" ],
     jobs: [ "job_saved", "job_enabled", "job_deleted", "job_run", "image_pinned" ],
     git: [ "git_repo_added", "git_repo_updated", "git_repo_removed", "git_stack_linked", "git_stack_unlinked", "git_auto_deploy" ],
     access: [ "console_opened", "shell_opened", "backup_downloaded" ],
@@ -435,7 +435,7 @@ export async function lastChangeOf(input: unknown): Promise<LastChange | null> {
 /** The audit actions the History tab of each kind of object shows */
 const HISTORY_ACTIONS: Record<string, string[]> = {
     stack: [ "git_stack_linked", "git_stack_unlinked", "git_auto_deploy" ],
-    image: [ "image_pulled", "image_removed", "image_pinned" ],
+    image: [ "image_pulled", "image_removed", "image_pinned", "enforce_override" ],
     volume: [ "volume_created", "volume_removed", "backup_created", "volume_restored", "backup_tested", "backup_deleted", "backup_downloaded" ],
 };
 

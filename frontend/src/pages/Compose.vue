@@ -114,7 +114,7 @@ import { countChanges, diffLines } from "../components/stack/diff";
 import { normalizeRef, withTag } from "../components/images/images";
 import { STACK_CONTEXT, createStackContext } from "../components/stack/context";
 import { registerCommands } from "../components/palette/commands";
-import { handleBlocked } from "../components/enforcement/enforcement";
+import { forceOptions, handleBlocked } from "../components/enforcement/enforcement";
 import dotenv from "dotenv";
 import { defineAsyncComponent, ref } from "vue";
 
@@ -776,7 +776,7 @@ export default {
          */
         emitDeploy(force) {
             this.processing = true;
-            this.$root.emitAgent(this.stack.endpoint, "deployStack", this.stack.name, this.stack.composeYAML, this.stack.composeENV, this.isAdd, { force }, (res) => {
+            this.$root.emitAgent(this.stack.endpoint, "deployStack", this.stack.name, this.stack.composeYAML, this.stack.composeENV, this.isAdd, forceOptions(force === true), (res) => {
                 if (this.gated(res, "deploy", () => this.emitDeploy(true))) {
                     // Saved, not deployed: the file on the server is the edited one
                     if (this.isAdd) {
@@ -817,7 +817,7 @@ export default {
             this.processing = true;
             this.revealOutput();
 
-            this.$root.emitAgent(this.endpoint, "startStack", this.stack.name, { force: force === true }, (res) => {
+            this.$root.emitAgent(this.endpoint, "startStack", this.stack.name, forceOptions(force === true), (res) => {
                 this.gated(res, "start", () => this.startStack(true));
             });
         },
@@ -849,7 +849,7 @@ export default {
             this.processing = true;
             this.revealOutput();
 
-            this.$root.emitAgent(this.endpoint, "restartStack", this.stack.name, { force: force === true }, (res) => {
+            this.$root.emitAgent(this.endpoint, "restartStack", this.stack.name, forceOptions(force === true), (res) => {
                 this.gated(res, "restart", () => this.restartStack(true));
             });
         },
@@ -915,7 +915,7 @@ export default {
             this.revealOutput();
 
             this.$root.emitAgent(this.endpoint, "updateStack", this.stack.name, { backup,
-                force: force === true }, (res) => {
+                ...forceOptions(force === true) }, (res) => {
                 this.gated(res, "update", () => this.runUpdate(backup, true));
             });
         },
@@ -979,7 +979,7 @@ export default {
                 this.bindTerminal();
                 this.revealOutput();
             }
-            this.$root.emitAgent(this.endpoint, "gitSyncStack", this.stack.name, deploy, { force: force === true }, (res) => {
+            this.$root.emitAgent(this.endpoint, "gitSyncStack", this.stack.name, deploy, forceOptions(force === true), (res) => {
                 this.loadStack();
                 this.gated(res, "deploy", () => this.syncFromGit(deploy, true));
             });
@@ -1064,7 +1064,7 @@ export default {
         startService(serviceName, force) {
             this.processing = true;
 
-            this.$root.emitAgent(this.endpoint, "startService", this.stack.name, serviceName, { force: force === true }, (res) => {
+            this.$root.emitAgent(this.endpoint, "startService", this.stack.name, serviceName, forceOptions(force === true), (res) => {
                 if (this.gated(res, "start", () => this.startService(serviceName, true))) {
                     return;
                 }
@@ -1091,7 +1091,7 @@ export default {
         restartService(serviceName, force) {
             this.processing = true;
 
-            this.$root.emitAgent(this.endpoint, "restartService", this.stack.name, serviceName, { force: force === true }, (res) => {
+            this.$root.emitAgent(this.endpoint, "restartService", this.stack.name, serviceName, forceOptions(force === true), (res) => {
                 if (this.gated(res, "restart", () => this.restartService(serviceName, true))) {
                     return;
                 }

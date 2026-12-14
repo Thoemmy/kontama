@@ -6,7 +6,7 @@ import { GitSync } from "../git-sync";
 import { Stack } from "../stack";
 import { recordUserActivity } from "../activity";
 import { enforceStack } from "../enforcement";
-import { optionsAndCallback } from "./docker-socket-handler";
+import { optionsAndCallback, overrideOf } from "./docker-socket-handler";
 
 /**
  * Stacks loaded from Git, per host (each agent keeps its own repositories).
@@ -215,7 +215,7 @@ export class GitSocketHandler extends AgentSocketHandler {
                 if (deploy === true) {
                     const s = await Stack.getStack(server, stack);
                     await enforceStack(server, s, "git_deploy", { socket,
-                        force: options.force === true });
+                        ...overrideOf(options) });
                     await s.deploy(socket);
                     await recordUserActivity(socket, stack, "deploy");
                     s.joinCombinedTerminal(socket);
