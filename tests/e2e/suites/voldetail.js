@@ -180,7 +180,7 @@ const NC = VOLS + "/nextcloud_nextcloud-data";
   await p.click(".vf-row[data-path='data/notes'] button[title='Delete']");
   await p.waitForSelector(".modal-content:visible");
   check("delete asks", (await p.innerText(".modal-content:visible")).includes("data/notes"));
-  await p.click(".modal-content:visible .modal-footer button:has-text('Delete')");
+  await p.fill(".modal-content:visible .dk-danger__confirm", "notes"); await p.click(".modal-content:visible .modal-footer button:has-text('Delete')");
   await p.waitForFunction(() => !document.querySelector(".vf-row[data-path='data/notes']"), null, { timeout: 8000 });
   check("folder deleted", !fs.existsSync(NC + "/data/notes"));
   check("editor closed for deleted file", await p.locator(".volume-files__placeholder").count() === 1);
