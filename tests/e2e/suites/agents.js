@@ -142,6 +142,41 @@ const stopAgent = async () => {
   const back = await until(async () => /\d+ stacks?/.test(await row()) ? await row() : null, 40000);
   check("back online without a token", !!back, [ await row(), agentLog.slice(-600) ]);
 
+  // Files over the link: backups down and up, a volume folder, in several chunks
+  const crypto = require("crypto");
+  const { execSync } = require("child_process");
+  const backup = await agent("edge-box", "backupVolume", "old-wiki_data");
+  check("backup on the agent", backup.ok && !!backup.backup?.id, backup);
+  const dlTicket = await agent("edge-box", "volumeBackupDownload", "old-wiki_data", backup.backup?.id);
+  const dl = await p.request.get(`${BASE}/api/volume-backups/download/${dlTicket.ticket}?endpoint=edge-box`);
+  const dlBody = await dl.body();
+  check("backup download through the link", dl.status() === 200 && require("zlib").gunzipSync(dlBody).subarray(257, 262).toString() === "ustar", [ dl.status(), dlBody.length ]);
+  check("download name kept", /old-wiki_data-.+\.tar\.gz/.test(dl.headers()["content-disposition"] ?? ""), dl.headers());
+  const twice = await p.request.get(`${BASE}/api/volume-backups/download/${dlTicket.ticket}?endpoint=edge-box`);
+  check("ticket works once through the link", twice.status() === 403, twice.status());
+  // About 3 MB that doesn't compress: six chunks
+  const big = path.join(W, "agent-big");
+  fs.rmSync(big, { recursive: true, force: true }); fs.mkdirSync(big);
+  fs.writeFileSync(path.join(big, "noise.bin"), crypto.randomBytes(3 * 1024 * 1024));
+  execSync(`tar czf ${W}/agent-big.tar.gz -C ${big} .`);
+  const bigFile = fs.readFileSync(`${W}/agent-big.tar.gz`);
+  const hash = b => crypto.createHash("sha256").update(b).digest("hex");
+  const upTicket = await agent("edge-box", "volumeBackupUpload", "old-wiki_data");
+  const bigUp = await p.request.put(`${BASE}/api/volume-backups/upload/${upTicket.ticket}?endpoint=edge-box&name=big.tar.gz`, { data: bigFile, headers: { "content-type": "application/octet-stream" } });
+  const upRes = await bigUp.json().catch(() => ({}));
+  check("large upload through the link", bigUp.status() === 200 && upRes.ok && upRes.backup?.sizeBytes === bigFile.length, [ bigUp.status(), upRes, bigFile.length ]);
+  const backDl = await agent("edge-box", "volumeBackupDownload", "old-wiki_data", upRes.backup?.id);
+  const bigBack = await p.request.get(`${BASE}/api/volume-backups/download/${backDl.ticket}?endpoint=edge-box`);
+  check("large download through the link, byte for byte", bigBack.status() === 200 && hash(await bigBack.body()) === hash(bigFile), bigBack.status());
+  const junkTicket = await agent("edge-box", "volumeBackupUpload", "old-wiki_data");
+  const junk = await p.request.put(`${BASE}/api/volume-backups/upload/${junkTicket.ticket}?endpoint=edge-box&name=junk.tar.gz`, { data: Buffer.from("not a backup") });
+  check("agent's refusal reaches the browser", junk.status() === 400 && /not a volume backup/.test((await junk.json()).msg), junk.status());
+  const folder = await agent("edge-box", "volumeFileDownload", "old-wiki_data", "");
+  const folderDl = await p.request.get(`${BASE}/api/volume-files/download/${folder.ticket}?endpoint=edge-box`);
+  check("volume folder download through the link", folderDl.status() === 200 && (await folderDl.body()).length > 0, folderDl.status());
+  for (const id of [ backup.backup?.id, upRes.backup?.id ]) await agent("edge-box", "deleteVolumeBackup", "old-wiki_data", id);
+  fs.rmSync(big, { recursive: true, force: true }); fs.rmSync(`${W}/agent-big.tar.gz`, { force: true });
+
   // Remove: the agent loses its access
   await p.click(".hosts__row:has-text('Edge Box') button[aria-label^='Remove host']");
   await p.waitForSelector(".dk-modal .modal-footer");
