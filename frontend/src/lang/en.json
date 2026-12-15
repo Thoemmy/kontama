@@ -1888,5 +1888,21 @@
     "agentNameTaken": "A host with this name exists already.",
     "audit_agent_join_token_created": "Agent join token created",
     "audit_agent_joined": "Agent joined",
-    "audit_agent_join_refused": "Agent join refused"
+    "audit_agent_join_refused": "Agent join refused",
+    "agentOutdated": "Older version",
+    "agentOutdatedTitle": "This agent runs v{0}, this instance v{1}",
+    "agentUpdate": "Update agent",
+    "agentRotateKey": "New key",
+    "agentNeedsOnline": "Only while the agent is online",
+    "agentUpdateMsg": "{0} pulls its image again and restarts with it if it is newer. Its stacks keep running.",
+    "agentRotateKeyMsg": "{0} gets a new key and the old one stops working. Use this if its data folder may have been copied.",
+    "agentUpToDate": "The agent already runs the newest image",
+    "agentUpdateStarted": "Update started: the agent restarts in a few seconds",
+    "agentKeyRotated": "The agent has a new key",
+    "agentLinkOffline": "The agent is offline",
+    "agentNoAnswer": "The agent did not answer",
+    "agentUpdateNotCompose": "The agent wasn't started with Docker Compose: update it by hand",
+    "agentUpdateNoContainer": "The agent can't find its own container: set KONTAMA_AGENT_CONTAINER to its name",
+    "audit_agent_update_started": "Agent update",
+    "audit_agent_key_rotated": "Agent key renewed"
 }

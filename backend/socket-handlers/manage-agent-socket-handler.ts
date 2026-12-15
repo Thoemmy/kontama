@@ -203,7 +203,7 @@ async function headlessAgent(endpoint: unknown) {
  */
 function agentError(e: unknown, callback: unknown) {
     const msg = e instanceof Error ? e.message : String(e);
-    if ([ "agentOffline", "agentNoAnswer" ].includes(msg)) {
+    if ([ "agentLinkOffline", "agentNoAnswer" ].includes(msg)) {
         callbackResult({ ok: false,
             msg,
             msgi18n: true }, callback);

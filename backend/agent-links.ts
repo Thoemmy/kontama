@@ -513,7 +513,7 @@ export async function relayOverLink(endpoint: string, request: LinkRequest, body
 function askAgent(endpoint: string, event: string, timeoutMs: number, ...args: unknown[]): Promise<{ ok: boolean; [key: string]: unknown }> {
     const link = agentLinks.links.get(endpoint);
     if (!link) {
-        return Promise.reject(new Error("agentOffline"));
+        return Promise.reject(new Error("agentLinkOffline"));
     }
     return link.timeout(timeoutMs).emitWithAck(event, ...args).catch(() => {
         throw new Error("agentNoAnswer");
@@ -537,7 +537,7 @@ export function selfUpdateAgent(endpoint: string) {
 export async function rotateAgentKey(endpoint: string) {
     const link = agentLinks.links.get(endpoint);
     if (!link) {
-        throw new Error("agentOffline");
+        throw new Error("agentLinkOffline");
     }
     const secret = newSecret("ks_");
     const res = await askAgent(endpoint, "rekey", 30 * 1000, secret);

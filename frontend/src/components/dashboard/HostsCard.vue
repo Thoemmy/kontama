@@ -16,11 +16,20 @@
                     <span class="hosts__name">
                         {{ host.name }}
                         <span v-if="host.endpoint !== ''" class="hosts__kind" :data-kind="host.kind">{{ host.kind === "agent" ? $t("hostKindAgent") : $t("hostKindInstance") }}</span>
+                        <span v-if="host.outdated" class="hosts__outdated" :title="$t('agentOutdatedTitle', [ host.version, root.info.version ])">{{ $t("agentOutdated") }}</span>
                     </span>
                     <span class="hosts__url" :title="host.detail">{{ host.address }}</span>
                 </span>
                 <span class="hosts__meta" :title="host.lastSeenFull">{{ host.meta }}</span>
                 <template v-if="host.endpoint !== ''">
+                    <template v-if="host.kind === 'agent'">
+                        <button type="button" class="hosts__icon hosts__update" :disabled="host.status !== 'online'" :title="host.status === 'online' ? $t('agentUpdate') : $t('agentNeedsOnline')" :aria-label="`${$t('agentUpdate')}: ${host.name}`" @click="askAgent(host, 'update')">
+                            <font-awesome-icon icon="cloud-arrow-down" />
+                        </button>
+                        <button type="button" class="hosts__icon hosts__rekey" :disabled="host.status !== 'online'" :title="host.status === 'online' ? $t('agentRotateKey') : $t('agentNeedsOnline')" :aria-label="`${$t('agentRotateKey')}: ${host.name}`" @click="askAgent(host, 'rekey')">
+                            <font-awesome-icon icon="key" />
+                        </button>
+                    </template>
                     <button type="button" class="hosts__icon" :title="$t('renameAgent')" :aria-label="`${$t('renameAgent')}: ${host.name}`" @click="openRenameDialog(host)">
                         <font-awesome-icon icon="pen" />
                     </button>
@@ -53,6 +62,11 @@
             </div>
             <button type="submit" class="visually-hidden" tabindex="-1">{{ $t("connect") }}</button>
         </form>
+    </DkModal>
+
+    <!-- Update a headless agent, or give it a new key -->
+    <DkModal :model-value="!!agentAction" :title="agentAction?.kind === 'update' ? $t('agentUpdate') : $t('agentRotateKey')" :ok-title="agentAction?.kind === 'update' ? $t('agentUpdate') : $t('agentRotateKey')" keep-open-on-ok :busy="agentBusy" @update:model-value="agentAction = $event ? agentAction : null" @ok="runAgentAction">
+        <p id="agent-action-text" class="mb-0">{{ agentAction?.kind === "update" ? $t("agentUpdateMsg", [ agentAction.host.name ]) : $t("agentRotateKeyMsg", [ agentAction?.host.name ]) }}</p>
     </DkModal>
 
     <!-- Install a headless agent: name, then a join token and the compose file -->
@@ -104,6 +118,7 @@ import DkDangerDialog from "../ui/DkDangerDialog.vue";
 import { reasonArgs } from "../ui/dangerReason";
 import SettingsCard from "../settings/SettingsCard.vue";
 import DkButton from "../ui/DkButton.vue";
+import { compareVersions } from "compare-versions";
 
 interface HostRow {
     endpoint: string;
@@ -118,6 +133,10 @@ interface HostRow {
     /** Host name and version of an agent */
     detail: string;
     lastSeenFull: string;
+    /** Version of an agent */
+    version: string;
+    /** An agent older than this instance */
+    outdated: boolean;
 }
 
 interface AgentInfo {
@@ -160,9 +179,29 @@ const hostRows = computed<HostRow[]>(() => Object.entries(root.agentList as Reco
             kind: agent.kind === "agent" ? "agent" : "instance",
             detail: [ agent.hostname, agent.version ? "v" + agent.version : "" ].filter(Boolean).join(" · "),
             lastSeenFull: agent.lastSeen ? new Date(agent.lastSeen).toLocaleString() : "",
+            version: agent.version ?? "",
+            outdated: agent.kind === "agent" && olderThanMain(agent.version),
         };
     })
     .sort((a, b) => (a.endpoint === "" ? -1 : b.endpoint === "" ? 1 : a.name.localeCompare(b.name))));
+
+/**
+ * Whether an agent's version is older than this instance's
+ * @param version Agent version
+ * @returns Older
+ */
+function olderThanMain(version?: string): boolean {
+    const main = root.info?.version;
+    if (!version || !main) {
+        return false;
+    }
+    try {
+        return compareVersions(main, version) > 0;
+    } catch {
+        // Not a version number (a dev build)
+        return false;
+    }
+}
 
 /**
  * How long ago, in words
@@ -313,6 +352,34 @@ function renameAgent() {
     renameTarget.value = null;
 }
 
+// Update an agent or give it a new key
+const agentAction = ref<{ host: HostRow; kind: "update" | "rekey" } | null>(null);
+const agentBusy = ref(false);
+
+/**
+ * Ask before updating an agent or giving it a new key
+ * @param host Agent
+ * @param kind What to do
+ */
+function askAgent(host: HostRow, kind: "update" | "rekey") {
+    agentAction.value = { host,
+        kind };
+}
+
+/** Do what was asked in the dialog */
+function runAgentAction() {
+    const action = agentAction.value;
+    if (!action) {
+        return;
+    }
+    agentBusy.value = true;
+    root.getSocket().emit(action.kind === "update" ? "agentSelfUpdate" : "agentRotateKey", action.host.endpoint, (res: { ok: boolean }) => {
+        agentBusy.value = false;
+        agentAction.value = null;
+        root.toastRes(res);
+    });
+}
+
 // Remove
 const removeTarget = ref<HostRow | null>(null);
 
@@ -414,7 +481,12 @@ function removeAgent(reason?: string) {
     color: var(--dk-color-icon-action);
     font-size: var(--dk-font-size-xs);
 
-    &:hover,
+    &:disabled {
+        opacity: 0.4;
+        cursor: not-allowed;
+    }
+
+    &:hover:not(:disabled),
     &:focus-visible {
         background-color: var(--dk-color-hover);
         color: var(--dk-color-text-strong);
@@ -427,6 +499,16 @@ function removeAgent(reason?: string) {
     border: 1px solid var(--dk-color-border);
     border-radius: var(--dk-radius-xs);
     color: var(--dk-color-text-muted);
+    font-size: var(--dk-font-size-xs);
+    font-weight: 500;
+}
+
+.hosts__outdated {
+    margin-left: var(--dk-space-1);
+    padding: 0 var(--dk-space-1);
+    border-radius: var(--dk-radius-xs);
+    background: color-mix(in srgb, var(--dk-color-warning) 18%, transparent);
+    color: var(--dk-color-text-strong);
     font-size: var(--dk-font-size-xs);
     font-weight: 500;
 }
