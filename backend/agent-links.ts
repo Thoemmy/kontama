@@ -188,11 +188,21 @@ export function startAgentLinks(server: KontamaServer) {
         }
         agentLinks.links.set(endpoint, socket);
         log.info("agent-link", `Agent ${endpoint} connected (${socket.data.hostname || "?"}, ${socket.data.version || "?"})`);
+        const before = await R.knex("agent").where({ id: socket.data.agentId }).first();
         await R.knex("agent").where({ id: socket.data.agentId }).update({
             last_seen: new Date(),
             version: socket.data.version,
             hostname: socket.data.hostname,
         });
+        if (!socket.data.joined && before && before.version !== socket.data.version) {
+            // Updated: the hosts list shows the new version
+            for (const raw of server.io.sockets.sockets.values()) {
+                const browser = raw as KontamaSocket;
+                if (browser.userID) {
+                    browser.instanceManager.sendAgentList();
+                }
+            }
+        }
 
         if (socket.data.joined) {
             socket.emit("joined", socket.data.joined);
@@ -490,4 +500,49 @@ export async function relayOverLink(endpoint: string, request: LinkRequest, body
             transfers.get(rid)?.failed(e instanceof Error ? e.message : String(e));
         });
     });
+}
+
+/**
+ * Ask a connected agent something over its link and wait for the answer
+ * @param endpoint Endpoint
+ * @param event Event the agent answers (agent-home.ts)
+ * @param timeoutMs How long to wait
+ * @param args Arguments before the answer
+ * @returns The agent's answer
+ */
+function askAgent(endpoint: string, event: string, timeoutMs: number, ...args: unknown[]): Promise<{ ok: boolean; [key: string]: unknown }> {
+    const link = agentLinks.links.get(endpoint);
+    if (!link) {
+        return Promise.reject(new Error("agentOffline"));
+    }
+    return link.timeout(timeoutMs).emitWithAck(event, ...args).catch(() => {
+        throw new Error("agentNoAnswer");
+    });
+}
+
+/**
+ * Have an agent pull its image and restart with it
+ * @param endpoint Endpoint
+ * @returns The agent's answer: status started or upToDate
+ */
+export function selfUpdateAgent(endpoint: string) {
+    // A pull can take a while
+    return askAgent(endpoint, "selfUpdate", 10 * 60 * 1000);
+}
+
+/**
+ * Give an agent a new key. The old key works until the agent has saved the new one.
+ * @param endpoint Endpoint
+ */
+export async function rotateAgentKey(endpoint: string) {
+    const link = agentLinks.links.get(endpoint);
+    if (!link) {
+        throw new Error("agentOffline");
+    }
+    const secret = newSecret("ks_");
+    const res = await askAgent(endpoint, "rekey", 30 * 1000, secret);
+    if (!res?.ok) {
+        throw new Error(String(res?.msg ?? "agentNoAnswer"));
+    }
+    await R.knex("agent").where({ id: link.data.agentId }).update({ secret_hash: secretHash(secret) });
 }

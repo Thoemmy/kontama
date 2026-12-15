@@ -4,7 +4,7 @@ import { log } from "../log";
 import { callbackError, callbackResult, checkLogin, KontamaSocket } from "../util-server";
 import { LooseObject } from "../../common/util-common";
 import { recordAudit } from "../audit";
-import { createJoinToken } from "../agent-links";
+import { createJoinToken, endpointOfUrl, rotateAgentKey, selfUpdateAgent } from "../agent-links";
 import { R } from "redbean-node";
 
 export class ManageAgentSocketHandler extends SocketHandler {
@@ -76,6 +76,51 @@ export class ManageAgentSocketHandler extends SocketHandler {
             }
         });
 
+        // agentSelfUpdate: a headless agent pulls its image and restarts with it
+        socket.on("agentSelfUpdate", async (endpoint : unknown, callback : unknown) => {
+            try {
+                checkLogin(socket);
+                const row = await headlessAgent(endpoint);
+                const res = await selfUpdateAgent(endpointOfUrl(row.url));
+                recordAudit({ action: "agent_update_started",
+                    socket,
+                    ok: !!res.ok,
+                    target: String(endpoint),
+                    detail: { status: String(res.status ?? res.msg ?? ""),
+                        from: row.version ?? "" } });
+                if (!res.ok) {
+                    callbackResult({ ok: false,
+                        msg: String(res.msg ?? ""),
+                        msgi18n: !!res.msgi18n }, callback);
+                    return;
+                }
+                callbackResult({ ok: true,
+                    status: res.status,
+                    msg: res.status === "upToDate" ? "agentUpToDate" : "agentUpdateStarted",
+                    msgi18n: true }, callback);
+            } catch (e) {
+                agentError(e, callback);
+            }
+        });
+
+        // agentRotateKey: a new key for a headless agent, without joining again
+        socket.on("agentRotateKey", async (endpoint : unknown, callback : unknown) => {
+            try {
+                checkLogin(socket);
+                const row = await headlessAgent(endpoint);
+                await rotateAgentKey(endpointOfUrl(row.url));
+                recordAudit({ action: "agent_key_rotated",
+                    socket,
+                    ok: true,
+                    target: String(endpoint) });
+                callbackResult({ ok: true,
+                    msg: "agentKeyRotated",
+                    msgi18n: true }, callback);
+            } catch (e) {
+                agentError(e, callback);
+            }
+        });
+
         // removeAgent
         socket.on("removeAgent", async (url : unknown, callback : unknown) => {
             try {
@@ -132,5 +177,37 @@ export class ManageAgentSocketHandler extends SocketHandler {
                 callbackError(e, callback);
             }
         });
+    }
+}
+
+/**
+ * The row of a headless agent
+ * @param endpoint Its endpoint
+ * @returns Row
+ */
+async function headlessAgent(endpoint: unknown) {
+    const row = typeof endpoint === "string" && endpoint
+        ? await R.knex("agent").where({ url: "agent://" + endpoint,
+            kind: "agent" }).first()
+        : undefined;
+    if (!row) {
+        throw new Error("Agent not found");
+    }
+    return row;
+}
+
+/**
+ * Answer an error, translated when it is one of ours
+ * @param e Error
+ * @param callback Callback
+ */
+function agentError(e: unknown, callback: unknown) {
+    const msg = e instanceof Error ? e.message : String(e);
+    if ([ "agentOffline", "agentNoAnswer" ].includes(msg)) {
+        callbackResult({ ok: false,
+            msg,
+            msgi18n: true }, callback);
+    } else {
+        callbackError(e, callback);
     }
 }
