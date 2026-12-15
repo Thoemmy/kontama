@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kontama · Self-hosted manager for Docker compose stacks</title>
+<meta name="description" content="Kontama is a self-hosted manager for Docker compose.yaml stacks: easy to use, reactive and file based. Vulnerability scans, signatures, backups, Git sync and several hosts in one interface.">
+<meta name="theme-color" content="#0e1928">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Kontama">
+<meta property="og:description" content="A self-hosted manager for Docker compose.yaml stacks: easy to use, reactive and file based.">
+<meta property="og:url" content="https://thoemmy.github.io/kontama/">
+<meta property="og:image" content="https://thoemmy.github.io/kontama/img/icon-512.png">
+<link rel="canonical" href="https://thoemmy.github.io/kontama/">
+<link rel="icon" href="img/icon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preload" href="fonts/inter-latin-wght.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="site-header">
+<div class="wrap">
+<a class="brand" href="#top" aria-label="Kontama, to the top">
+<svg viewBox="0 0 718 718" width="32" height="32" aria-hidden="true" focusable="false"><defs><mask id="logo-mask"><rect width="718" height="718" fill="white"/><rect x="22" y="22" width="674" height="674" rx="142" fill="black"/></mask><clipPath id="logo-clip"><rect x="22" y="22" width="674" height="674" rx="142"/></clipPath></defs><rect width="718" height="718" rx="164" fill="currentColor" mask="url(#logo-mask)"/><g clip-path="url(#logo-clip)" transform="translate(22,22)" fill="currentColor"><path fill-rule="evenodd" d="M 164 422 L 193 428 L 285 415 L 285 556 L 164 556 Z M 416 139 L 558 139 L 392 338 L 574 556 L 431 556 L 311 410 L 371 400 L 371 265 L 332 242 Z"/><rect x="200" y="0" width="11" height="82"/><rect x="243" y="0" width="11" height="82"/><polygon points="200,80 253,80 263,101 246,150 207,150 190,101"/><path d="M 218 148 L 234 148 L 234 163 C 234 170, 214 173, 214 186 C 214 196, 222 201, 229 201 C 237 201, 242 195, 243 185 L 255 180 C 256 202, 244 214, 227 214 C 209 214, 199 202, 199 186 C 199 169, 218 164, 218 153 Z"/><circle cx="227" cy="203" r="13"/><polygon points="222,199 228,205 112,276 100,274"/><polygon points="223,202 230,206 192,262 180,260"/><polygon points="224,206 231,202 271,268 259,266"/><polygon points="226,205 232,199 355,275 343,276"/><path fill-rule="evenodd" d="M 100 274 L 180 256 L 355 275 L 355 386 L 180 406 L 100 389 Z M 114 284 L 139 279 L 139 382 L 114 378 Z M 150 278 L 168 274 L 168 387 L 150 384 Z M 191 275 L 206 277 L 206 385 L 191 387 Z M 216 278 L 236 280 L 236 381 L 216 383 Z M 246 281 L 266 283 L 266 378 L 246 380 Z M 276 284 L 297 286 L 297 374 L 276 376 Z M 306 287 L 326 289 L 326 371 L 306 373 Z M 336 290 L 345 291 L 345 369 L 336 370 Z"/></g></svg>
+Kontama</a>
+<nav class="main-nav" aria-label="Main">
+<a href="#features">Features</a>
+<a href="#security">Security</a>
+<a href="#install">Install</a>
+<a href="https://github.com/Thoemmy/kontama#readme">Docs</a>
+</nav>
+<a class="btn btn-outline btn-sm" href="https://github.com/Thoemmy/kontama">
+<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/></svg>
+Star on GitHub</a>
+</div>
+</header>
+
+<main id="main">
+<section id="top" class="wrap hero">
+<div class="hero-copy">
+<p class="eyebrow">Self-hosted · Open source · MIT</p>
+<h1>Your compose stacks, calm and in view.</h1>
+<p class="lead">Kontama is a self-hosted manager for Docker <code class="inline-code">compose.yaml</code> stacks: easy to use, reactive and file based. Your files stay on your drive, and <code>docker compose</code> keeps working on them.</p>
+<div class="actions">
+<a class="btn btn-primary" href="#install">Install in a minute</a>
+<a class="btn btn-outline" href="https://github.com/Thoemmy/kontama">View the source</a>
+</div>
+<p class="fineprint">Runs on amd64, arm64 and armv7 · Docker 20+ or Podman · English and German</p>
+</div>
+<div class="terminal">
+<div class="terminal-dots" aria-hidden="true"><span></span><span></span><span></span></div>
+<pre id="install-commands"><span class="c"># Make room for your stacks and for Kontama</span>
+mkdir -p /opt/stacks /opt/kontama &amp;&amp; cd /opt/kontama
+
+<span class="c"># Get the compose file</span>
+curl -O https://raw.githubusercontent.com/Thoemmy/kontama/master/compose.yaml
+
+<span class="c"># Start it</span>
+docker compose up -d
+<span class="go">→ open http://localhost:5001</span></pre>
+<button class="copy-btn" type="button" data-copy="install-commands" hidden>Copy commands</button>
+</div>
+</section>
+
+<section class="wrap preview" aria-label="What Kontama looks like">
+<div class="window">
+<div class="window-bar"><span>kontama.home.lan</span></div>
+<div class="window-body">
+<div class="rail" aria-hidden="true"><span class="active"></span><span></span><span></span><span></span><span></span></div>
+<div class="window-main">
+<div class="window-title">
+<strong>Stacks</strong>
+<div class="chips"><span class="chip">2 hosts</span><span class="chip chip-danger">1 unhealthy</span></div>
+</div>
+<div class="table-scroll">
+<table class="stacks">
+<caption class="skip">An example stack list</caption>
+<thead><tr><th scope="col">Stack</th><th scope="col">Host</th><th scope="col">Status</th><th scope="col">Image updates</th></tr></thead>
+<tbody>
+<tr><th scope="row">nginx-proxy-manager</th><td>local</td><td><span class="ok">● running</span></td><td>up to date</td></tr>
+<tr><th scope="row">uptime-kuma</th><td>local</td><td><span class="ok">● running</span></td><td><span class="new">new tag available</span></td></tr>
+<tr><th scope="row">mariadb</th><td>nas</td><td><span class="bad">● unhealthy</span></td><td>up to date</td></tr>
+<tr><th scope="row">paperless</th><td>nas</td><td><span class="warn">● restarting</span></td><td>pinned</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+</div>
+</div>
+</section>
+
+<div id="features" class="band">
+<section class="wrap section">
+<div class="section-head">
+<h2>Everything around a stack, in one place.</h2>
+<p class="lead">From the first <code>compose.yaml</code> to the image it pulls, the volume it writes and the host it runs on.</p>
+</div>
+<div class="cards">
+<article class="card">
+<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/></svg>
+<h3>Stacks and editor</h3>
+<p>Create, edit, start, stop, update. YAML with an inspector, a diff before you save, and hints on common compose mistakes like floating <code>latest</code> tags or ports open on all addresses.</p>
+</article>
+<article class="card">
+<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg>
+<h3>Health, logs and resources</h3>
+<p>Unhealthy containers, restart loops and memory limits on one dashboard. Logs per service, in colour. CPU and memory for the last hour, day or week.</p>
+</article>
+<article class="card">
+<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/></svg>
+<h3>Images and updates</h3>
+<p>See what uses an image, its layers and packages, and newer version tags. Know what an update fixes and how much it downloads before you pull it.</p>
+</article>
+<article class="card">
+<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg>
+<h3>Volumes and backups</h3>
+<p>Browse and edit the files in a volume. Back up, restore and test-restore, with scheduled backups that keep the last N.</p>
+</article>
+<article class="card">
+<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="9" r="2.5"/><path d="M6 8.5v7M18 11.5c0 3-4 3-9.5 5.5"/></svg>
+<h3>Git sync and templates</h3>
+<p>Load stacks from a Git repository, see when they drift, auto-deploy new commits. Start a stack from a Portainer or Arcane template catalog.</p>
+</article>
+<article class="card">
+<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="8" height="7" rx="1.5"/><rect x="13" y="4" width="8" height="7" rx="1.5"/><rect x="8" y="14" width="8" height="7" rx="1.5"/></svg>
+<h3>Several hosts</h3>
+<p>Manage stacks on several Docker hosts from one interface, with a command palette and a layout made for phones.</p>
+</article>
+</div>
+</section>
+</div>
+
+<section class="wrap split">
+<div class="split-copy">
+<p class="eyebrow">File based</p>
+<h2>No lock-in. Your folders stay yours.</h2>
+<p class="lead">Kontama reads and writes the same compose files you would. Stop using it tomorrow and every stack still runs with plain <code>docker compose</code>.</p>
+<p class="lead">Coming from Dockge? Rename the database, swap the image, and your stacks are there. <a href="https://github.com/Thoemmy/kontama#coming-from-dockge">How to move</a>.</p>
+</div>
+<div class="tree">
+<pre aria-label="An example stacks folder">/opt/stacks/
+├── nginx-proxy-manager/
+│   └── compose.yaml
+├── uptime-kuma/
+│   ├── compose.yaml
+│   └── .env
+└── mariadb/
+    └── compose.yaml</pre>
+</div>
+</section>
+
+<div id="security" class="dark-band">
+<section class="wrap section">
+<div class="section-head">
+<p class="eyebrow">Security, built in</p>
+<h2>Know what you run before you run it.</h2>
+</div>
+<div class="facts">
+<div><h3>Vulnerability scans</h3><p>Trivy on demand, after a pull or on a schedule. CVEs across hosts, ranked with the CISA KEV list and EPSS scores.</p></div>
+<div><h3>SBOM</h3><p>The packages in every image, searchable across hosts, downloadable as CycloneDX or SPDX.</p></div>
+<div><h3>Signatures and enforcement</h3><p>Check images with cosign against your trust rules, including SLSA provenance. Block a deploy per host when a rule fails.</p></div>
+<div><h3>Roles and audit</h3><p>Admin, editor and viewer. Single sign-on with OpenID Connect. An audit log of who did what, and why.</p></div>
+</div>
+</section>
+</div>
+
+<section id="install" class="wrap section">
+<div class="section-head">
+<h2>Three commands to your first stack.</h2>
+<p class="lead">Kontama runs on port 5001 and keeps your stacks in <code>/opt/stacks</code>, or wherever you point it.</p>
+</div>
+<ol class="steps">
+<li><span class="num">01 · Make room</span><code>mkdir -p /opt/stacks /opt/kontama &amp;&amp; cd /opt/kontama</code></li>
+<li><span class="num">02 · Get the compose file</span><code>curl -O https://raw.githubusercontent.com/Thoemmy/kontama/master/compose.yaml</code></li>
+<li><span class="num">03 · Start</span><code>docker compose up -d</code></li>
+</ol>
+<div class="links">
+<a href="https://github.com/Thoemmy/kontama#settings">All settings</a>
+<a href="https://github.com/Thoemmy/kontama#how-to-update">How to update</a>
+<a href="https://github.com/Thoemmy/kontama#verify-the-kontama-image">Verify the signed image</a>
+</div>
+</section>
+</main>
+
+<footer class="site-footer">
+<div class="wrap">
+<span>Kontama · MIT License · Based on <a href="https://github.com/louislam/dockge">Dockge</a> by Louis Lam</span>
+<nav aria-label="Footer"><a href="https://github.com/Thoemmy/kontama/issues">Issues</a><a href="https://github.com/Thoemmy/kontama/discussions">Discussions</a><a href="https://github.com/Thoemmy/kontama/releases">Releases</a></nav>
+</div>
+</footer>
+
+<script>
+// The copy button only shows where the clipboard can be written
+document.querySelectorAll("[data-copy]").forEach((button) => {
+    if (!navigator.clipboard) {
+        return;
+    }
+    button.hidden = false;
+    button.addEventListener("click", async () => {
+        const text = document.getElementById(button.dataset.copy).innerText
+            .split("\n")
+            .filter((line) => line.trim() && !line.startsWith("#") && !line.startsWith("→"))
+            .join("\n");
+        try {
+            await navigator.clipboard.writeText(text);
+            button.textContent = "Copied";
+        } catch {
+            button.textContent = "Select and copy the lines above";
+        }
+        setTimeout(() => {
+            button.textContent = "Copy commands";
+        }, 2000);
+    });
+});
+</script>
+</body>
+</html>
