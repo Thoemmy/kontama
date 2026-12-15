@@ -75,6 +75,17 @@ jobs:
           # build gets the current Debian packages and Docker CLI
           no-cache-filters: base
 
+      - name: Build the agent (all release platforms, no push)
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: docker/Dockerfile
+          target: agent
+          platforms: linux/amd64,linux/arm64,linux/arm/v7
+          push: false
+          cache-from: type=gha,scope=release
+          no-cache-filters: base
+
       # The amd64 image again, loaded into Docker (the multi-platform build
       # above can't be), mostly from the build cache
       - name: Build amd64 for the scan

@@ -7,6 +7,7 @@ import semver from "semver";
 import { R } from "redbean-node";
 import dayjs, { Dayjs } from "dayjs";
 import { argsWithReason } from "./action-reason";
+import { agentOnline, kickAgent, LinkClient } from "./agent-links";
 
 /**
  * Kontama Instance Manager
@@ -15,7 +16,7 @@ import { argsWithReason } from "./action-reason";
 export class AgentManager {
 
     protected socket : KontamaSocket;
-    protected agentSocketList : Record<string, SocketClient> = {};
+    protected agentSocketList : Record<string, SocketClient | LinkClient> = {};
     protected agentLoggedInList : Record<string, boolean> = {};
     protected _firstConnectTime : Dayjs = dayjs();
 
@@ -101,6 +102,9 @@ export class AgentManager {
         if (bean) {
             await R.trash(bean);
             let endpoint = bean.endpoint;
+            if (bean.kind === "agent") {
+                kickAgent(endpoint);
+            }
             this.disconnect(endpoint);
             this.sendAgentList();
             delete this.agentSocketList[endpoint];
@@ -145,8 +149,22 @@ export class AgentManager {
             return;
         }
 
+        let client : SocketClient | LinkClient;
+        if (url.startsWith("agent://")) {
+            // A headless agent: sessions go through the connection it opened (agent-links.ts)
+            log.info("agent-manager", "Opening a session on agent: " + endpoint);
+            client = new LinkClient(endpoint, async () => {
+                const user = await R.knex("user").where({ id: this.socket.userID }).first();
+                return { username: user?.username ?? "",
+                    role: this.socket.userRole };
+            });
+            this.connectLink(endpoint, client);
+            this.agentSocketList[endpoint] = client;
+            return;
+        }
+
         log.info("agent-manager", "Connecting to the socket server: " + endpoint);
-        let client = io(url, {
+        client = io(url, {
             extraHeaders: {
                 endpoint,
             }
@@ -214,9 +232,38 @@ export class AgentManager {
         this.agentSocketList[endpoint] = client;
     }
 
+    /**
+     * Status and events of a session on a headless agent; it is signed in once open
+     * @param endpoint Endpoint
+     * @param client Session
+     */
+    protected connectLink(endpoint: string, client: LinkClient) {
+        client.on("connect", () => {
+            this.agentLoggedInList[endpoint] = true;
+            this.socket.emit("agentStatus", { endpoint,
+                status: "online" });
+        });
+        const offline = () => {
+            this.agentLoggedInList[endpoint] = false;
+            this.socket.emit("agentStatus", { endpoint,
+                status: "offline" });
+        };
+        client.on("connect_error", offline);
+        client.on("disconnect", offline);
+        client.on("agent", (...args : unknown[]) => {
+            this.socket.emit("agent", ...args);
+        });
+        if (!agentOnline(endpoint)) {
+            offline();
+        }
+    }
+
     disconnect(endpoint : string) {
         let client = this.agentSocketList[endpoint];
         client?.disconnect();
+        if (client instanceof LinkClient) {
+            delete this.agentSocketList[endpoint];
+        }
     }
 
     async connectAll() {

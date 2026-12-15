@@ -42,6 +42,8 @@ import gracefulShutdown from "http-graceful-shutdown";
 import { User } from "./models/user";
 import childProcessAsync from "promisify-child-process";
 import { AgentManager } from "./agent-manager";
+import { isAgentMode, isBridgeSecret } from "./agent-mode";
+import { startAgentLinks } from "./agent-links";
 import { AgentProxySocketHandler } from "./socket-handlers/agent-proxy-socket-handler";
 import { AgentSocketHandler } from "./agent-socket-handler";
 import { AgentSocket } from "../common/agent-socket";
@@ -129,6 +131,14 @@ export class KontamaServer {
 
     jwtSecret : string = "";
 
+    /** Port of the local bridge of a headless agent */
+    localPort = 0;
+    protected resolveListening : (port: number) => void = () => undefined;
+    /** Resolves with the local port once a headless agent listens */
+    listening : Promise<number> = new Promise((resolve) => {
+        this.resolveListening = resolve;
+    });
+
     stacksDir : string = "";
 
     /**
@@ -215,8 +225,8 @@ export class KontamaServer {
         try {
             this.indexHTML = fs.readFileSync("./frontend-dist/index.html").toString();
         } catch (e) {
-            // "dist/index.html" is not necessary for development
-            if (process.env.NODE_ENV !== "development") {
+            // "dist/index.html" is not necessary for development, nor for a headless agent
+            if (process.env.NODE_ENV !== "development" && !isAgentMode()) {
                 log.error("server", "Error: Cannot find 'frontend-dist/index.html', did you install correctly?");
                 process.exit(1);
             }
@@ -243,20 +253,22 @@ export class KontamaServer {
         this.app.use(cspReportRouter());
         this.app.use(sessionCookieRouter());
 
-        // Binding Routers
-        for (const router of this.routerList) {
-            this.app.use(router.create(this.app, this));
+        if (!isAgentMode()) {
+            // Binding Routers
+            for (const router of this.routerList) {
+                this.app.use(router.create(this.app, this));
+            }
+
+            // Static files
+            this.app.use("/", expressStaticGzip("frontend-dist", {
+                enableBrotli: true,
+            }));
+
+            // Universal Route Handler, must be at the end of all express routes.
+            this.app.get("*", async (_request, response) => {
+                response.send(this.indexHTML);
+            });
         }
-
-        // Static files
-        this.app.use("/", expressStaticGzip("frontend-dist", {
-            enableBrotli: true,
-        }));
-
-        // Universal Route Handler, must be at the end of all express routes.
-        this.app.get("*", async (_request, response) => {
-            response.send(this.indexHTML);
-        });
 
         // Allow all CORS origins in development
         let cors = undefined;
@@ -271,9 +283,18 @@ export class KontamaServer {
             cors,
             // Browsers must come from Kontama's own pages (session-cookie.ts)
             allowRequest: (req, callback) => {
+                if (isAgentMode()) {
+                    // A headless agent serves only its own bridge (agent-home.ts)
+                    callback(null, isBridgeSecret(req.headers["x-kontama-bridge"]));
+                    return;
+                }
                 callback(null, originAllowed(req, false));
             }
         });
+        if (!isAgentMode()) {
+            // Headless agents dial in here
+            startAgentLinks(this);
+        }
         if (originCheckBypassed() && !isDev) {
             log.warn("auth", "The Origin check is off (KONTAMA_WS_ORIGIN_CHECK=bypass): other sites' pages can connect to the socket");
         }
@@ -312,8 +333,9 @@ export class KontamaServer {
                 const go = () => withReason(reason, () => next());
                 const [ event, ...args ] = packet;
                 if (!kontamaSocket.userID) {
-                    // Not signed in: only the sign-in events pass (handlers check again)
-                    if (PUBLIC_EVENTS.has(String(event))) {
+                    // Not signed in: only the sign-in events pass (handlers check again);
+                    // on a headless agent only the bridge's
+                    if (isAgentMode() ? event === "agentBridgeLogin" : PUBLIC_EVENTS.has(String(event))) {
                         return go();
                     }
                     log.debug("permissions", `Ignored ${String(event)} before sign-in`);
@@ -486,14 +508,21 @@ export class KontamaServer {
         log.debug("server", "User count: " + userCount);
 
         // If there is no record in user table, it is a new Kontama instance, need to setup
-        if (userCount == 0) {
+        if (userCount == 0 && !isAgentMode()) {
             log.info("server", "No user, need setup");
             this.needSetup = true;
         }
 
-        // Listen
-        this.httpServer.listen(this.config.port, this.config.hostname, () => {
-            if (this.config.hostname) {
+        // Listen; a headless agent only on a free local port, for its bridge
+        const port = isAgentMode() ? 0 : this.config.port;
+        const hostname = isAgentMode() ? "127.0.0.1" : this.config.hostname;
+        this.httpServer.listen(port, hostname, () => {
+            if (isAgentMode()) {
+                const address = this.httpServer.address();
+                this.localPort = typeof address === "object" && address ? address.port : 0;
+                log.info("server", "Agent mode: local bridge ready");
+                this.resolveListening(this.localPort);
+            } else if (this.config.hostname) {
                 log.info( "server", `Listening on ${this.config.hostname}:${this.config.port}`);
             } else {
                 log.info("server", `Listening on ${this.config.port}`);
@@ -530,7 +559,9 @@ export class KontamaServer {
             // CPU and memory of each container over the last hour, for the stack page
             StatsHistory.instance.start();
 
-            checkVersion.startInterval();
+            if (!isAgentMode()) {
+                checkVersion.startInterval();
+            }
         });
 
         gracefulShutdown(this.httpServer, {

@@ -5,7 +5,8 @@ name: Docker Image - Release
 # latest release. A pre-release is pushed as its version, and as beta when
 # it is the newest pre-release. GitHub's releases decide this, so building a
 # release again by hand (or publishing a fix for an older version) never
-# moves latest back. The app's update check reads the same releases.
+# moves latest back. The app's update check reads the same releases. The
+# headless agent goes to ghcr.io/thoemmy/kontama-agent under the same tags.
 on:
   release:
     types: [published]
@@ -102,6 +103,8 @@ jobs:
             TAGS="$TAGS,$IMAGE:$MAJOR,$IMAGE:latest"
           fi
           echo "tags=$TAGS" >> "$GITHUB_OUTPUT"
+          # The headless agent, under the same tags
+          echo "agent-tags=${TAGS//$IMAGE:/$IMAGE-agent:}" >> "$GITHUB_OUTPUT"
           echo "Pushing $TAGS (pre-release: $PRERELEASE, latest release: ${LATEST:-none}, newest pre-release: ${NEWEST_PRE:-none})"
 
       - name: Build and push
@@ -120,6 +123,19 @@ jobs:
           no-cache-filters: base
           cache-to: type=gha,mode=max,scope=release
 
+      - name: Build and push the agent
+        id: build-agent
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: docker/Dockerfile
+          target: agent
+          platforms: linux/amd64,linux/arm64,linux/arm/v7
+          push: true
+          tags: ${{ steps.tags.outputs.agent-tags }}
+          cache-from: type=gha,scope=release
+          no-cache-filters: base
+
       # Keyless cosign signature (Sigstore). Kontama shows it as verified
       # with a trust rule such as ghcr.io/thoemmy/* signed by
       # ^https://github.com/Thoemmy/kontama/\.github/workflows/docker-release\.yml@refs/tags/v.*
@@ -130,11 +146,14 @@ jobs:
         with:
           cosign-release: v2.4.1
 
-      - name: Sign the image
+      - name: Sign the images
         env:
           IMAGE: ghcr.io/${{ github.repository_owner }}/kontama
           DIGEST: ${{ steps.build.outputs.digest }}
-        run: cosign sign --yes "${IMAGE,,}@$DIGEST"
+          AGENT_DIGEST: ${{ steps.build-agent.outputs.digest }}
+        run: |
+          cosign sign --yes "${IMAGE,,}@$DIGEST"
+          cosign sign --yes "${IMAGE,,}-agent@$AGENT_DIGEST"
 
       # SLSA build provenance: which repository, commit and workflow run
       # built this digest. Stored with GitHub (gh attestation verify) and as a
@@ -146,6 +165,13 @@ jobs:
           subject-digest: ${{ steps.build.outputs.digest }}
           push-to-registry: true
 
+      - name: Attest build provenance of the agent
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-name: ghcr.io/thoemmy/kontama-agent
+          subject-digest: ${{ steps.build-agent.outputs.digest }}
+          push-to-registry: true
+
       # Check right away what users check: the signature, made by this
       # workflow on this ref, and the build provenance
       - name: Verify the signature and the provenance
@@ -153,10 +179,13 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           IMAGE: ghcr.io/thoemmy/kontama
           DIGEST: ${{ steps.build.outputs.digest }}
+          AGENT_DIGEST: ${{ steps.build-agent.outputs.digest }}
           WORKFLOW: docker-release.yml
         run: |
-          cosign verify "$IMAGE@$DIGEST" \
-            --certificate-identity "https://github.com/$GITHUB_REPOSITORY/.github/workflows/$WORKFLOW@$GITHUB_REF" \
-            --certificate-oidc-issuer https://token.actions.githubusercontent.com > /dev/null
-          gh attestation verify "oci://$IMAGE@$DIGEST" --repo "$GITHUB_REPOSITORY" \
-            --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/$WORKFLOW"
+          for ref in "$IMAGE@$DIGEST" "$IMAGE-agent@$AGENT_DIGEST"; do
+            cosign verify "$ref" \
+              --certificate-identity "https://github.com/$GITHUB_REPOSITORY/.github/workflows/$WORKFLOW@$GITHUB_REF" \
+              --certificate-oidc-issuer https://token.actions.githubusercontent.com > /dev/null
+            gh attestation verify "oci://$ref" --repo "$GITHUB_REPOSITORY" \
+              --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/$WORKFLOW"
+          done

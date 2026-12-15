@@ -24,7 +24,14 @@ export class Agent extends BeanModel {
             username: this.username,
             endpoint: this.endpoint,
             name: this.name,
+            kind: this.kind === "agent" ? "agent" : "instance",
+            lastSeen: this.last_seen ? new Date(this.last_seen).toISOString() : undefined,
+            version: this.version || undefined,
+            hostname: this.hostname || undefined,
         };
     }
 
 }
+
+// redbean loads models by their default export (database.ts: autoloadModels)
+export default Agent;
