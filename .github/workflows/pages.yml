@@ -1,7 +1,9 @@
 name: Project page
 
 # Publishes the static page in site/ to GitHub Pages.
-# One-time setup: Settings → Pages → Source: "GitHub Actions".
+# Settings → Pages → Source must be "GitHub Actions", not "Deploy from a branch":
+# a branch build would replace this page. A custom domain is set in the same
+# place under "Custom domain"; this workflow needs no CNAME file for it.
 
 on:
   push:
@@ -31,7 +33,20 @@ jobs:
           persist-credentials: false
 
       - name: Configure Pages
+        id: pages
         uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
+
+      # Absolute links (canonical, link previews) follow the page's address,
+      # github.io or the custom domain, as Pages reports it
+      - name: Fill in the page address
+        env:
+          PAGE_URL: ${{ steps.pages.outputs.base_url }}
+        run: |
+          sed -i "s#__PAGE_URL__#${PAGE_URL%/}#g" site/index.html
+          if grep -q "__PAGE_URL__" site/index.html; then
+            echo "::error::The page address was not filled in"
+            exit 1
+          fi
 
       - name: Upload the page
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
