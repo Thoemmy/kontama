@@ -1,6 +1,19 @@
 #!/bin/bash
 # Fake docker CLI for UI testing: compose ls, compose ps and stats return data.
 [[ "$1" == "compose" && ( " $* " == *" up "* || " $* " == *" stop "* ) ]] && echo "$(basename "$PWD") $*" >> $E2E_WORK/docker-calls.log
+# The headless agent's own container (agent-update.ts): inspect, pull, helper run
+if [[ " $* " == *" kontama-agent-e2e "* || " $* " == *"localhost:5055/kontama-agent"* ]]; then
+  echo "$*" >> $E2E_WORK/agent-update.log
+  if [[ "$1" == "inspect" ]]; then
+    old=$(cat $E2E_WORK/agent-image-old 2>/dev/null || echo sha256:old)
+    echo '[{"Image":"'"$old"'","Config":{"Image":"localhost:5055/kontama-agent:1","Labels":{"com.docker.compose.project":"kontama-agent","com.docker.compose.service":"kontama-agent","com.docker.compose.project.working_dir":"/opt/kontama-agent","com.docker.compose.project.config_files":"/opt/kontama-agent/compose.yaml"}}}]'
+  elif [[ "$1" == "image" && "$2" == "inspect" ]]; then
+    cat $E2E_WORK/agent-image-new 2>/dev/null || echo sha256:old
+  elif [[ "$1" == "run" ]]; then
+    echo 0123456789abcdef
+  fi
+  exit 0
+fi
 # compose config needs no daemon: let the real compose read the file
 if [[ "$1" == "compose" && " $* " == *" config "* ]]; then
   real=$(type -ap docker | grep -v fakebin | head -1)

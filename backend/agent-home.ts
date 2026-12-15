@@ -16,6 +16,7 @@ import { log } from "./log";
 import { envSetting } from "./env";
 import { getBridgeSecret } from "./agent-mode";
 import { CHUNK_TIMEOUT_MS, isTransferPath, LinkRequest, sendChunks } from "./agent-stream";
+import { selfUpdate } from "./agent-update";
 import type { KontamaServer } from "./kontama-server";
 
 interface Credentials {
@@ -100,6 +101,8 @@ export function startAgentHome(server: KontamaServer, version: string) {
 
     // Why the main Kontama ended the connection, if it said so
     let stopped = "";
+    // A refused key falls back to the join token once
+    let triedToken = false;
     const retry = (seconds: number) => setTimeout(() => {
         if (!stopped && !link.connected) {
             link.connect();
@@ -108,7 +111,13 @@ export function startAgentHome(server: KontamaServer, version: string) {
 
     link.on("connect_error", (err) => {
         log.warn("agent", `Cannot reach ${controlUrl}: ${err.message}`);
-        if ([ "joinTokenInvalid", "agentUnknown" ].includes(err.message)) {
+        if (err.message === "agentUnknown" && saved && joinToken && !triedToken) {
+            // Removed and added again: the new join token in the compose file wins over the old key
+            triedToken = true;
+            saved = undefined;
+            log.info("agent", "The saved key was refused: joining again with KONTAMA_JOIN_TOKEN");
+            link.connect();
+        } else if ([ "joinTokenInvalid", "agentUnknown" ].includes(err.message)) {
             stopped = err.message;
             log.error("agent", err.message === "joinTokenInvalid"
                 ? "The join token is unknown, used or expired: create a new one on the main Kontama"
@@ -148,6 +157,37 @@ export function startAgentHome(server: KontamaServer, version: string) {
             client.disconnect();
         }
         sessions.clear();
+    });
+
+    // The main Kontama asks this agent to pull its image and restart with it
+    link.on("selfUpdate", async (ack: Ack) => {
+        try {
+            ack(await selfUpdate());
+        } catch (e) {
+            log.error("agent", `Update failed: ${e instanceof Error ? e.message : e}`);
+            ack({ ok: false,
+                msg: e instanceof Error ? e.message : String(e) });
+        }
+    });
+
+    // The main Kontama gives this agent a new key; it stores the key's hash once this answers
+    link.on("rekey", (secret: string, ack: Ack) => {
+        if (!saved || typeof secret !== "string" || secret.length < 32) {
+            ack({ ok: false,
+                msg: "Not joined" });
+            return;
+        }
+        try {
+            const next = { ...saved,
+                secret };
+            fs.writeFileSync(credentialsPath(server), JSON.stringify(next, null, 2), { mode: 0o600 });
+            saved = next;
+            log.info("agent", "Got a new key from the main Kontama");
+            ack({ ok: true });
+        } catch (e) {
+            ack({ ok: false,
+                msg: e instanceof Error ? e.message : String(e) });
+        }
     });
 
     // A browser session on the control plane: open a local connection for it

@@ -1888,5 +1888,21 @@
     "agentNameTaken": "Ein Host mit diesem Namen existiert bereits.",
     "audit_agent_join_token_created": "Agent-Beitritts-Token erstellt",
     "audit_agent_joined": "Agent beigetreten",
-    "audit_agent_join_refused": "Agent-Beitritt abgelehnt"
+    "audit_agent_join_refused": "Agent-Beitritt abgelehnt",
+    "agentOutdated": "Ältere Version",
+    "agentOutdatedTitle": "Dieser Agent läuft mit v{0}, diese Instanz mit v{1}",
+    "agentUpdate": "Agent aktualisieren",
+    "agentRotateKey": "Neuer Schlüssel",
+    "agentNeedsOnline": "Nur wenn der Agent online ist",
+    "agentUpdateMsg": "{0} zieht sein Image neu und startet damit neu, wenn es neuer ist. Seine Stacks laufen weiter.",
+    "agentRotateKeyMsg": "{0} bekommt einen neuen Schlüssel, der alte gilt dann nicht mehr. Nutze das, wenn sein Datenordner kopiert worden sein könnte.",
+    "agentUpToDate": "Der Agent läuft schon mit dem neuesten Image",
+    "agentUpdateStarted": "Update gestartet: Der Agent startet in ein paar Sekunden neu",
+    "agentKeyRotated": "Der Agent hat einen neuen Schlüssel",
+    "agentLinkOffline": "Der Agent ist offline",
+    "agentNoAnswer": "Der Agent hat nicht geantwortet",
+    "agentUpdateNotCompose": "Der Agent wurde nicht mit Docker Compose gestartet: Aktualisiere ihn von Hand",
+    "agentUpdateNoContainer": "Der Agent findet seinen Container nicht: Setze KONTAMA_AGENT_CONTAINER auf seinen Namen",
+    "audit_agent_update_started": "Agent-Update",
+    "audit_agent_key_rotated": "Agent-Schlüssel erneuert"
 }

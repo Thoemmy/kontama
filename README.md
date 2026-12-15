@@ -34,7 +34,7 @@ Kontama started as a fork of [Dockge](https://github.com/louislam/dockge) by Lou
 - 📋 **Logs area:** an activity log, an audit log of who did what, and the server log, with filters and CSV export.
 
 **Everywhere**
-- 🕷️ **Several hosts:** manage stacks on several Docker hosts from one interface.
+- 🕷️ **Several hosts:** manage stacks on several Docker hosts from one interface, with a slim agent that dials home from each host or with full Kontama instances.
 - ⌘ **Command palette** and a layout made for phones. In English and German.
 - 📙 **File based:** your compose files stay on your drive as usual. `docker compose` works on them as before.
 
@@ -159,6 +159,27 @@ Remote hosts connect with a local account; give that account the role it needs t
 
 A sign-in lasts 24 hours, or 30 days with "Remember me"; an open tab renews it while it is used. Settings → Security → Sessions changes both. Logging out ends the session on the server too.
 
+### Other hosts: agents and instances
+
+One Kontama can manage the stacks of other Docker hosts. Settings → Hosts adds them in one of two ways:
+
+| | Agent | Instance |
+|---|---|---|
+| What runs on the other host | `ghcr.io/thoemmy/kontama-agent`, without a web UI of its own | A full Kontama |
+| Who connects | The agent dials the main Kontama: the other host needs no open port | The main Kontama connects to the instance's address |
+| Sign-in | A key the agent got when it joined | A local account on the instance |
+| Update | From the main Kontama | On the instance |
+
+**Install an agent:** click "Install agent", give the host a name and create a join token. Kontama shows a `compose.yaml` with the token in it; start it on the other host with `docker compose up -d`. The agent joins within seconds and shows up in the list. The token works once and for 24 hours; after joining the agent keeps its own key in `./data/agent-credentials.json`, and the token can stay in the file or be removed. The agent must reach the address you open the main Kontama at (`KONTAMA_CONTROL_URL`); with a proxy in front, the proxy must pass WebSockets.
+
+People use an agent's stacks with their own account and role from the main Kontama: the agent trusts the main Kontama to sign them in.
+
+**Older version:** an agent older than the main Kontama is marked in the list. "Update agent" makes it pull its image again; if there is a newer one, it restarts with it after a few seconds. This works when the agent was started with Docker Compose, as in the file Kontama shows; the restart keeps the folder of its `compose.yaml` and the Docker socket. Otherwise, update it on the host with `docker compose pull && docker compose up -d`.
+
+**New key:** if an agent's `data` folder may have been copied, "New key" gives it a new one; the old key stops working. Only while the agent is online.
+
+**Remove** a host to take away its access. An agent then stops; to add it again, create a new join token and put it in its `compose.yaml`.
+
 ### Network access
 
 Besides your registries, Kontama reaches these addresses. A firewall or a proxy that inspects HTTPS must let them through:
@@ -171,6 +192,7 @@ Besides your registries, Kontama reaches these addresses. A firewall or a proxy 
 | Threat data for the security page | `www.cisa.gov` (KEV), `api.first.org` (EPSS) |
 | App templates | `raw.githubusercontent.com`, or the catalog address you choose |
 | Single sign-on | your identity provider |
+| Agents on other hosts | the address of the main Kontama, from each agent |
 
 Scans, signature checks and threat data are off until you turn them on.
 

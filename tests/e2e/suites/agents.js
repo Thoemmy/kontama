@@ -23,7 +23,7 @@ const startAgent = (env) => {
   agentProc = spawn("npx", [ "tsx", path.join(REPO, "backend/agent.ts") ], {
     cwd: REPO,
     detached: true,
-    env: { ...process.env, PATH: `${W}/fakebin:${process.env.PATH}`, KONTAMA_DATA_DIR: DATA, KONTAMA_STACKS_DIR: STACKS, KONTAMA_CONTROL_URL: BASE, ...env },
+    env: { ...process.env, PATH: `${W}/fakebin:${process.env.PATH}`, KONTAMA_DATA_DIR: DATA, KONTAMA_STACKS_DIR: STACKS, KONTAMA_CONTROL_URL: BASE, KONTAMA_AGENT_CONTAINER: "kontama-agent-e2e", ...env },
   });
   agentProc.stdout.on("data", d => { agentLog += d; });
   agentProc.stderr.on("data", d => { agentLog += d; });
@@ -177,6 +177,57 @@ const stopAgent = async () => {
   for (const id of [ backup.backup?.id, upRes.backup?.id ]) await agent("edge-box", "deleteVolumeBackup", "old-wiki_data", id);
   fs.rmSync(big, { recursive: true, force: true }); fs.rmSync(`${W}/agent-big.tar.gz`, { force: true });
 
+  // An agent older than this instance is marked
+  check("same version: no hint", !await p.isVisible(".hosts__row:has-text('Edge Box') .hosts__outdated"));
+  await p.evaluate(r => { eval(r).agentList["edge-box"].version = "0.9.0"; }, root);
+  const hint = await p.waitForSelector(".hosts__row:has-text('Edge Box') .hosts__outdated", { timeout: 5000 }).then(h => h.getAttribute("title"), () => null);
+  check("older agent marked", (hint ?? "").includes("v0.9.0"), hint);
+
+  // Update from the main instance: the image is the newest, then a new one comes
+  const updateLog = () => fs.existsSync(`${W}/agent-update.log`) ? fs.readFileSync(`${W}/agent-update.log`, "utf8") : "";
+  fs.rmSync(`${W}/agent-update.log`, { force: true });
+  fs.rmSync(`${W}/agent-image-new`, { force: true });
+  const same = await main("agentSelfUpdate", "edge-box");
+  check("update: already the newest image", same.ok && same.status === "upToDate", same);
+  check("update: the agent found its container and pulled its image", updateLog().includes("inspect kontama-agent-e2e") && updateLog().includes("pull localhost:5055/kontama-agent:1"), updateLog());
+  check("update: no restart when nothing is new", !updateLog().includes("run "), updateLog());
+  fs.writeFileSync(`${W}/agent-image-new`, "sha256:new\n");
+  await p.click(".hosts__row:has-text('Edge Box') .hosts__update");
+  await p.waitForSelector("#agent-action-text");
+  check("update dialog names the agent", (await p.textContent("#agent-action-text")).includes("Edge Box"));
+  await p.click(".dk-modal .modal-footer button:has-text('Update agent')");
+  check("update dialog closes", await p.waitForSelector("#agent-action-text", { state: "detached", timeout: 15000 }).then(() => true, () => false));
+  const helper = updateLog().split("\n").find(l => l.startsWith("run ")) ?? "";
+  check("update: helper recreates the compose service", /--name kontama-agent-update-\d+/.test(helper) && helper.includes("compose -p kontama-agent -f /opt/kontama-agent/compose.yaml up -d --no-deps --force-recreate kontama-agent"), helper);
+  check("update: helper gets the Docker socket and the project folder", helper.includes("/var/run/docker.sock:/var/run/docker.sock") && helper.includes("/opt/kontama-agent:/opt/kontama-agent"), helper);
+  check("update: helper uses the new image", helper.includes(" localhost:5055/kontama-agent:1 "), helper);
+  fs.rmSync(`${W}/agent-image-new`, { force: true });
+  check("update refused for an unknown host", !(await main("agentSelfUpdate", "nope")).ok);
+
+  // A new key: the agent saves it, the old one stops working
+  const credsFile = path.join(DATA, "agent-credentials.json");
+  const before = JSON.parse(fs.readFileSync(credsFile, "utf8"));
+  await p.click(".hosts__row:has-text('Edge Box') .hosts__rekey");
+  await p.waitForSelector("#agent-action-text");
+  await p.click(".dk-modal .modal-footer button:has-text('New key')");
+  await p.waitForSelector("#agent-action-text", { state: "detached", timeout: 15000 }).catch(() => undefined);
+  const after = await until(() => { const c = JSON.parse(fs.readFileSync(credsFile, "utf8")); return c.secret !== before.secret ? c : null; });
+  check("agent saved a new key", !!after && after.id === before.id && after.endpoint === before.endpoint);
+  check("new key file still private", (fs.statSync(credsFile).mode & 0o077) === 0);
+  check("old key refused", !!await until(async () => await tryJoin({ id: before.id, secret: before.secret }) === "agentUnknown", 5000));
+  await stopAgent();
+  await until(async () => /Offline, seen/.test(await row()));
+  startAgent({});
+  const rekeyed = await until(async () => /\d+ stacks?/.test(await row()) ? await row() : null, 40000);
+  check("agent comes back with its new key", !!rekeyed, [ await row(), agentLog.slice(-600) ]);
+  await stopAgent();
+  await until(async () => /Offline, seen/.test(await row()));
+  const offlineKey = await main("agentRotateKey", "edge-box");
+  check("new key refused while the agent is offline", !offlineKey.ok && offlineKey.msg === "agentLinkOffline", offlineKey);
+  check("update button off while offline", await p.isDisabled(".hosts__row:has-text('Edge Box') .hosts__update"));
+  startAgent({});
+  await until(async () => /\d+ stacks?/.test(await row()) ? await row() : null, 40000);
+
   // Remove: the agent loses its access
   await p.click(".hosts__row:has-text('Edge Box') button[aria-label^='Remove host']");
   await p.waitForSelector(".dk-modal .modal-footer");
@@ -190,11 +241,24 @@ const stopAgent = async () => {
   check("agent refused after removal", !!refused, agentLog.slice(-600));
   await stopAgent();
 
+  // Added again: the new join token wins over the old saved key
+  const again = await main("agentJoinToken", { name: "Edge Box" });
+  check("new join token after removal", again.ok && again.endpoint === "edge-box", again);
+  startAgent({ KONTAMA_JOIN_TOKEN: again.token });
+  const rejoined = await until(async () => /\d+ stacks?/.test(await row()) ? await row() : null, 40000);
+  check("removed agent joins again with a new token", !!rejoined, [ await row(), agentLog.slice(-600) ]);
+  const fresh = JSON.parse(fs.readFileSync(path.join(DATA, "agent-credentials.json"), "utf8"));
+  check("rejoined agent got a new id", fresh.id !== before.id, [ fresh.id, before.id ]);
+  await stopAgent();
+  const rejoinedUrl = await p.evaluate(r => eval(r).agentList["edge-box"]?.url, root);
+  const cleanup = await main("removeAgent", rejoinedUrl);
+  check("cleanup: removed again", cleanup.ok, cleanup);
+
   // Audit log
   const audit = await main("auditPage", { category: "hosts", limit: 50 });
   const actions = (audit.entries ?? []).map(e => e.action);
-  check("audit: token, join, refused join, removal", [ "agent_join_token_created", "agent_joined", "agent_join_refused", "agent_removed" ].every(a => actions.includes(a)), actions);
-  check("audit never shows the token", !JSON.stringify(audit).includes(second));
+  check("audit: token, join, refused join, update, new key, removal", [ "agent_join_token_created", "agent_joined", "agent_join_refused", "agent_update_started", "agent_key_rotated", "agent_removed" ].every(a => actions.includes(a)), actions);
+  check("audit never shows the token or a key", !JSON.stringify(audit).includes(second) && !JSON.stringify(audit).includes(before.secret) && !JSON.stringify(audit).includes(after?.secret ?? "-"));
 
   check("no page errors", errors.length === 0, errors);
   await b.close();

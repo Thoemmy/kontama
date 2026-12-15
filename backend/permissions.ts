@@ -76,7 +76,7 @@ const ADMIN_EVENTS = [
     // Settings and logs
     "getSettings", "setSetting", "setSettings", "auditPage", "serverLogPage",
     // Hosts
-    "addAgent", "removeAgent", "updateAgent", "agentJoinToken",
+    "addAgent", "removeAgent", "updateAgent", "agentJoinToken", "agentSelfUpdate", "agentRotateKey",
     // Templates catalogs
     "addTemplateCatalog", "removeTemplateCatalog", "selectTemplateCatalog",
     // Security settings
