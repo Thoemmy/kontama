@@ -8,12 +8,14 @@
  * secret) and passes events both ways (agent-links.ts on the other side).
  */
 import fs from "fs";
+import http from "http";
 import os from "os";
 import path from "path";
 import { io, Socket as SocketClient } from "socket.io-client";
 import { log } from "./log";
 import { envSetting } from "./env";
 import { getBridgeSecret } from "./agent-mode";
+import { CHUNK_TIMEOUT_MS, isTransferPath, LinkRequest, sendChunks } from "./agent-stream";
 import type { KontamaServer } from "./kontama-server";
 
 interface Credentials {
@@ -201,5 +203,86 @@ export function startAgentHome(server: KontamaServer, version: string) {
     link.on("close", (sid: string) => {
         sessions.get(sid)?.disconnect();
         sessions.delete(sid);
+    });
+
+    serveTransfers(server, link);
+}
+
+/**
+ * Downloads and uploads the main Kontama passes on (agent-stream.ts): each
+ * is an HTTP request to this agent's own transfer routes on 127.0.0.1
+ * @param server Kontama server
+ * @param link Connection to the main Kontama
+ */
+function serveTransfers(server: KontamaServer, link: SocketClient) {
+    const uploads = new Map<string, http.ClientRequest>();
+
+    link.on("httpRequest", (rid: string, request: LinkRequest, ack: Ack) => {
+        if (typeof rid !== "string" || !request || ![ "GET", "PUT" ].includes(request.method) || !isTransferPath(request.path)) {
+            ack({ ok: false,
+                msg: "Not a transfer" });
+            return;
+        }
+        const headers: Record<string, string> = { "x-kontama-bridge": getBridgeSecret() };
+        for (const name of [ "content-type", "content-length" ]) {
+            if (typeof request.headers?.[name] === "string") {
+                headers[name] = request.headers[name];
+            }
+        }
+        const local = http.request({
+            host: "127.0.0.1",
+            port: server.localPort,
+            method: request.method,
+            path: request.path,
+            headers,
+        }, async (res) => {
+            uploads.delete(rid);
+            try {
+                link.emit("httpResponse", rid, res.statusCode ?? 500, {
+                    "content-type": res.headers["content-type"] ?? "",
+                    "content-length": res.headers["content-length"] ?? "",
+                    "content-disposition": res.headers["content-disposition"] ?? "",
+                });
+                await sendChunks(res, async (chunk) => {
+                    const answer = await link.timeout(CHUNK_TIMEOUT_MS).emitWithAck("httpData", rid, chunk);
+                    if (answer !== true) {
+                        throw new Error("The download was stopped");
+                    }
+                });
+                link.emit("httpDone", rid);
+            } catch (e) {
+                res.destroy();
+                link.emit("httpFailed", rid, e instanceof Error ? e.message : String(e));
+            }
+        });
+        local.on("error", (e) => {
+            uploads.delete(rid);
+            link.emit("httpFailed", rid, e.message);
+        });
+        if (request.method === "PUT") {
+            uploads.set(rid, local);
+        } else {
+            local.end();
+        }
+        ack({ ok: true });
+    });
+
+    // Upload: chunks of the body, each confirmed once written
+    link.on("httpChunk", (rid: string, chunk: unknown, ack: Ack) => {
+        const local = uploads.get(rid);
+        if (!local || !Buffer.isBuffer(chunk)) {
+            ack(false);
+            return;
+        }
+        local.write(chunk, () => ack(true));
+    });
+
+    link.on("httpEnd", (rid: string) => {
+        uploads.get(rid)?.end();
+    });
+
+    link.on("httpAbort", (rid: string) => {
+        uploads.get(rid)?.destroy();
+        uploads.delete(rid);
     });
 }

@@ -253,7 +253,19 @@ export class KontamaServer {
         this.app.use(cspReportRouter());
         this.app.use(sessionCookieRouter());
 
-        if (!isAgentMode()) {
+        if (isAgentMode()) {
+            // A headless agent: only file transfers, and only for its own
+            // bridge, which passes them on from the main Kontama (agent-home.ts)
+            this.app.use((req, res, next) => {
+                if (isBridgeSecret(req.headers["x-kontama-bridge"])) {
+                    next();
+                } else {
+                    res.status(403).end();
+                }
+            });
+            this.app.use(new BackupTransferRouter().create(this.app, this));
+            this.app.use(new SbomRouter().create(this.app, this));
+        } else {
             // Binding Routers
             for (const router of this.routerList) {
                 this.app.use(router.create(this.app, this));
