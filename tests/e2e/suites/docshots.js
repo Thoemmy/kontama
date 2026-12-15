@@ -49,6 +49,9 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   // Some findings for the security pages
   await agent("setScanSetting", "enabled", true);
   await agent("scanImages", "all");
+  // A backup, so the volume and backup pages have something to show
+  const backup = await agent("backupVolume", "old-wiki_data");
+  check("backup for the pictures", !!backup?.ok, backup);
   await sleep(4000);
 
   await shot("dashboard", "/", { settle: 2500 });
@@ -60,8 +63,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   const imageId = await p.evaluate(() => document.querySelector("a[href^='/images/sha256']")?.getAttribute("href"));
   if (imageId) await shot("image", imageId, { settle: 2500 });
   await shot("volumes", "/volumes", { settle: 2000 });
-  const volume = await p.evaluate(() => document.querySelector("a[href^='/volumes/']")?.getAttribute("href"));
-  if (volume) await shot("volume", volume, { settle: 2000 });
+  await shot("volume", "/volumes/old-wiki_data", { settle: 2000 });
   await shot("backups", "/backups", { settle: 2000 });
   await shot("networks", "/networks", { settle: 2000 });
   await shot("security", "/security", { settle: 2500 });
