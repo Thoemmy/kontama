@@ -25,6 +25,19 @@ For people who run Kontama and work with it day to day.
 | [Updating](user/updating.md) | Updating Kontama and its agents, image tags, verifying images |
 | [FAQ](user/faq.md) | Common questions and problems |
 
+## Technical documentation
+
+For people who work on Kontama's code, or want to know how it works inside.
+
+| Page | What it covers |
+|---|---|
+| [Architecture](technical/architecture.md) | The server, socket events, roles, data, logs and the frontend |
+| [Agents and hosts](technical/agents.md) | How headless agents and full instances are connected; the link protocol |
+| [Security model](technical/security-model.md) | Sessions, roles, downloads, headers, secrets, agents, signed images |
+| [Development](technical/development.md) | Running from source, checks, and what common changes touch |
+| [Testing](technical/testing.md) | The UI tests, the fake Docker, writing a suite |
+| [Releases](technical/releases.md) | Image tags, the release and nightly workflows, release notes |
+
 ## Screenshots
 
 The pictures in `img/` are made from the test data, so they show made-up stacks and images. To make them again after a change to the interface:
