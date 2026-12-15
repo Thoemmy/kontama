@@ -1,7 +1,7 @@
 #!/bin/bash
 # Run the UI test suites against a test server with a fake docker.
 #
-#   tests/e2e/run.sh              all suites (about 25 minutes)
+#   tests/e2e/run.sh              all suites (about 15 minutes)
 #   tests/e2e/run.sh settings git only these
 #   tests/e2e/run.sh --group 2    one of the four groups (CI runs them side by side)
 #
