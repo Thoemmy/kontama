@@ -29,6 +29,7 @@ import { Router } from "./router";
 import { KontamaServer } from "./kontama-server";
 import { log } from "./log";
 import { Agent } from "./models/agent";
+import { relayOverLink } from "./agent-links";
 import { backupFileFor, checkVolumeName, keepUploadedBackup, uploadTarget } from "./volume-backups";
 import { fileName, streamVolumePath, uploadIntoVolume, volumePathType } from "./volume-files";
 
@@ -96,6 +97,15 @@ function useTicket(key: string, kind: Ticket["kind"]): Ticket | undefined {
 async function agentURL(endpoint: string): Promise<string | undefined> {
     const agents = await Agent.getAgentList();
     return agents[endpoint]?.url;
+}
+
+/**
+ * Whether an endpoint is a headless agent, reached over its link instead of HTTP
+ * @param url The agent's URL
+ * @returns Headless agent
+ */
+function isHeadless(url: string) {
+    return url.startsWith("agent://");
 }
 
 /**
@@ -234,6 +244,12 @@ export async function relayDownload(endpoint: string, ticket: string, res: Respo
         fail(res, 404, "Unknown agent");
         return;
     }
+    if (isHeadless(base)) {
+        await relayOverLink(endpoint, { method: "GET",
+            path: `${route}${encodeURIComponent(ticket)}`,
+            headers: {} }, undefined, res);
+        return;
+    }
     const upstream = await fetch(new URL(`${route}${encodeURIComponent(ticket)}`, base));
     res.status(upstream.status);
     for (const header of [ "content-type", "content-length", "content-disposition" ]) {
@@ -264,12 +280,18 @@ async function relayUpload(endpoint: string, ticket: string, fileName: string, r
         fail(res, 404, "Unknown agent");
         return;
     }
-    const url = new URL(`${route}${encodeURIComponent(ticket)}`, base);
-    url.searchParams.set("name", fileName);
     const headers: Record<string, string> = { "content-type": "application/octet-stream" };
     if (req.headers["content-length"]) {
         headers["content-length"] = req.headers["content-length"];
     }
+    if (isHeadless(base)) {
+        await relayOverLink(endpoint, { method: "PUT",
+            path: `${route}${encodeURIComponent(ticket)}?name=${encodeURIComponent(fileName)}`,
+            headers }, req, res);
+        return;
+    }
+    const url = new URL(`${route}${encodeURIComponent(ticket)}`, base);
+    url.searchParams.set("name", fileName);
     const upstream = await fetch(url, {
         method: "PUT",
         headers,

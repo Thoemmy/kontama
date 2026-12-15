@@ -19,6 +19,9 @@ import { recordAudit } from "./audit";
 import type { KontamaServer } from "./kontama-server";
 import type { KontamaSocket } from "./util-server";
 import type { Role } from "./permissions";
+import type { Response } from "express";
+import type { Readable } from "stream";
+import { CHUNK_TIMEOUT_MS, LinkRequest, sendChunks } from "./agent-stream";
 
 /** How long a join token stays valid */
 export const JOIN_TOKEN_HOURS = 24;
@@ -211,7 +214,29 @@ export function startAgentLinks(server: KontamaServer) {
             }
         });
 
+        // Files: the answers of the agent's transfer routes (relayOverLink)
+        socket.on("httpResponse", (rid: unknown, status: unknown, headers: unknown) => {
+            transferOf(rid, endpoint)?.response(Number(status), headers);
+        });
+        socket.on("httpData", (rid: unknown, chunk: unknown, ack: unknown) => {
+            const transfer = transferOf(rid, endpoint);
+            if (typeof ack === "function") {
+                if (transfer && Buffer.isBuffer(chunk)) {
+                    transfer.data(chunk, ack as (ok: boolean) => void);
+                } else {
+                    ack(false);
+                }
+            }
+        });
+        socket.on("httpDone", (rid: unknown) => transferOf(rid, endpoint)?.done());
+        socket.on("httpFailed", (rid: unknown, msg: unknown) => transferOf(rid, endpoint)?.failed(String(msg)));
+
         socket.on("disconnect", async () => {
+            for (const transfer of transfers.values()) {
+                if (transfer.endpoint === endpoint) {
+                    transfer.failed("The agent disconnected");
+                }
+            }
             if (agentLinks.links.get(endpoint) === socket) {
                 agentLinks.links.delete(endpoint);
                 log.info("agent-link", `Agent ${endpoint} disconnected`);
@@ -346,4 +371,123 @@ export class LinkClient {
         this.connected = false;
         return this;
     }
+}
+
+interface Transfer {
+    endpoint: string;
+    response(status: number, headers: unknown): void;
+    data(chunk: Buffer, ack: (ok: boolean) => void): void;
+    done(): void;
+    failed(msg: string): void;
+}
+
+/** Downloads and uploads going over agent links, by request id */
+const transfers = new Map<string, Transfer>();
+
+/**
+ * The transfer a message is about, if it came from the agent that serves it
+ * @param rid Request id
+ * @param endpoint Agent the message came from
+ * @returns Transfer or undefined
+ */
+function transferOf(rid: unknown, endpoint: string) {
+    const transfer = typeof rid === "string" ? transfers.get(rid) : undefined;
+    return transfer?.endpoint === endpoint ? transfer : undefined;
+}
+
+/**
+ * Pass a download or upload on to a headless agent over its link. The
+ * agent answers with its own transfer route (agent-home.ts); the bytes go
+ * both ways in confirmed chunks (agent-stream.ts).
+ * @param endpoint Agent
+ * @param request Method, path with query, headers
+ * @param body Upload body, or undefined for a download
+ * @param res Response to the browser
+ */
+export async function relayOverLink(endpoint: string, request: LinkRequest, body: Readable | undefined, res: Response): Promise<void> {
+    const link = agentLinks.links.get(endpoint);
+    if (!link) {
+        res.status(503).json({ ok: false,
+            msg: "The agent is offline" });
+        return;
+    }
+    const rid = randomUUID();
+    let finished = false;
+    let browserGone = false;
+    res.on("close", () => {
+        if (!finished) {
+            browserGone = true;
+            link.emit("httpAbort", rid);
+        }
+    });
+
+    await new Promise<void>((resolve) => {
+        const finish = () => {
+            finished = true;
+            transfers.delete(rid);
+            resolve();
+        };
+        transfers.set(rid, {
+            endpoint,
+            response(status, headers) {
+                res.status(status >= 100 && status < 600 ? status : 502);
+                const h = (headers && typeof headers === "object" ? headers : {}) as Record<string, unknown>;
+                for (const name of [ "content-type", "content-length", "content-disposition" ]) {
+                    if (typeof h[name] === "string" && h[name] !== "") {
+                        res.setHeader(name, h[name] as string);
+                    }
+                }
+                res.flushHeaders();
+            },
+            data(chunk, ack) {
+                if (browserGone || res.destroyed) {
+                    ack(false);
+                    return;
+                }
+                if (res.write(chunk)) {
+                    ack(true);
+                } else {
+                    res.once("drain", () => ack(true));
+                }
+            },
+            done() {
+                res.end();
+                finish();
+            },
+            failed(msg) {
+                log.warn("agent-link", `${endpoint}: transfer failed: ${msg}`);
+                if (!res.headersSent) {
+                    res.status(502).json({ ok: false,
+                        msg });
+                } else {
+                    // Half of the file is out already: the browser marks it as failed
+                    res.destroy();
+                }
+                finish();
+            },
+        });
+
+        link.timeout(CHUNK_TIMEOUT_MS).emitWithAck("httpRequest", rid, request).then(async (answer: { ok?: boolean; msg?: string }) => {
+            if (!answer?.ok) {
+                transfers.get(rid)?.failed(answer?.msg ?? "The agent refused the transfer");
+                return;
+            }
+            if (body) {
+                try {
+                    await sendChunks(body, async (chunk) => {
+                        const ok = await link.timeout(CHUNK_TIMEOUT_MS).emitWithAck("httpChunk", rid, chunk);
+                        if (ok !== true) {
+                            throw new Error("The agent stopped the upload");
+                        }
+                    });
+                    link.emit("httpEnd", rid);
+                } catch (e) {
+                    link.emit("httpAbort", rid);
+                    transfers.get(rid)?.failed(e instanceof Error ? e.message : String(e));
+                }
+            }
+        }, (e: unknown) => {
+            transfers.get(rid)?.failed(e instanceof Error ? e.message : String(e));
+        });
+    });
 }
