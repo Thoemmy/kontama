@@ -53,7 +53,7 @@ The user guide shows the commands: [Verify the Kontama image](../user/updating.m
 
 ## Nightly builds
 
-**Docker Image - Nightly** (`.github/workflows/nightly-release.yml`) runs on every push to `master` that changes more than top-level Markdown files and GitHub templates, and can be started by hand. It pushes `kontama:nightly` for amd64 and arm64, signed and attested like a release, with a nightly mark in the version.
+**Docker Image - Nightly** (`.github/workflows/nightly-release.yml`) runs on every push to `master` that changes more than documentation (Markdown files and `docs/`) and GitHub templates, and can be started by hand. It pushes `kontama:nightly` for amd64 and arm64, signed and attested like a release, with a nightly mark in the version.
 
 ## Release check
 

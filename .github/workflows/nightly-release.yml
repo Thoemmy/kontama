@@ -1,14 +1,17 @@
 name: Docker Image - Nightly
 
 # Every merge to master pushes ghcr.io/thoemmy/kontama:nightly (amd64 and
-# arm64 only, to keep it quick). Can also be started by hand. Changes to the
-# workflows build it too, so an update of an action in the release steps
-# shows here before the next release.
+# arm64 only, to keep it quick), unless it only changes documentation. Can
+# also be started by hand. Changes to the workflows build it too, so an
+# update of an action in the release steps shows here before the next
+# release.
 on:
   push:
     branches: [master]
     paths-ignore:
-      - "*.md"
+      # Documentation only (Markdown anywhere, and docs/ with its screenshots)
+      - "**/*.md"
+      - "docs/**"
       - ".github/ISSUE_TEMPLATE/**"
       - ".github/DISCUSSION_TEMPLATE/**"
       - ".github/PULL_REQUEST_TEMPLATE.md"
