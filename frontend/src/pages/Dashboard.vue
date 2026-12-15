@@ -48,7 +48,7 @@
                             <font-awesome-icon icon="circle-question" aria-hidden="true" />
                         </button>
                     </template>
-                    <DkMenuItem icon="book" href="https://github.com/Thoemmy/kontama#readme" target="_blank">{{ $t("documentation") }}</DkMenuItem>
+                    <DkMenuItem icon="book" href="https://github.com/Thoemmy/kontama/blob/master/docs/README.md" target="_blank">{{ $t("documentation") }}</DkMenuItem>
                     <DkMenuItem icon="circle-exclamation" href="https://github.com/Thoemmy/kontama/issues" target="_blank">{{ $t("reportIssue") }}</DkMenuItem>
                     <DkMenuItem icon="keyboard" @click="openPalette">{{ $t("commandPalette") }} · {{ shortcut }}</DkMenuItem>
                     <DkMenuDivider />
