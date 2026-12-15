@@ -7,14 +7,14 @@ Browser tests for the web interface, written with Playwright. They run against a
 ```bash
 npm ci
 npx playwright install chromium   # once
-npm run test:e2e                  # all suites, about 25 minutes
+npm run test:e2e                  # all suites, about 15 minutes
 npm run test:e2e -- settings git  # only these
 npm run test:e2e -- --group 2     # one of four groups of about the same length
 ```
 
-Stop the dev server first: the tests use port 5001. They also use 5050 (Git server), 5055 and 5056 (registries) and 8060 (Arcane catalog).
+Stop the dev server first: the tests use port 5001. They also use 5050 (Git server), 5055 and 5056 (registries), 5070 (single sign-on provider) and 8060 (Arcane catalog).
 
-You also need `python3` and `git`. The `templates` suite loads the real Portainer catalog from GitHub, and `arcane` downloads the Arcane registry once into `.cache/`, so those two need internet access.
+You also need `python3` and `git`. A few checks let the real `docker compose config` read a compose file: that needs the Docker CLI with the compose plugin, but no daemon. The `templates` suite loads the real Portainer catalog from GitHub, and `arcane` downloads the Arcane registry once into `.cache/`, so those two need internet access.
 
 The frontend is built only when `frontend-dist` is missing. After you change the frontend, run `npm run build:frontend` first.
 
@@ -41,16 +41,23 @@ The `UI tests` jobs in `.github/workflows/ci.yml` run on every pull request and 
 
 | Suite | What it covers |
 |---|---|
-| `dash` | Home dashboard |
-| `stack`, `details`, `editor`, `logs8`, `update` | Stack page: services, details and charts, editor, logs, update |
-| `area`, `mobile5`, `interact`, `palette`, `theme` | Layout, phone layout, menus and dialogs, command palette, themes |
-| `images`, `imagedetail`, `updates`, `volumes`, `voldetail`, `files`, `transfer`, `networks`, `picker` | Images and the image page, image updates (newer version tags, pull, switch a stack's tag), volumes and their files and backups, networks, storage picker |
+| `dash`, `health` | Home dashboard, container health |
+| `stack`, `details`, `editor`, `logs8`, `update`, `history`, `hints` | Stack page: services, details and charts, editor, logs, update, metric history, compose hints |
+| `area`, `mobile5`, `interact`, `palette`, `theme`, `table`, `notify`, `reasons`, `governance` | Layout, phone layout, menus and dialogs, command palette, themes, data tables, notification centre, disabled actions, destructive actions |
+| `images`, `imagedetail`, `updates` | Images, the image page, image updates |
+| `volumes`, `voldetail`, `files`, `transfer`, `picker`, `backups`, `networks` | Volumes and their files, backups, downloads and uploads, the storage picker, the backup overview, networks |
 | `git`, `gitint`, `auto` | Git sync, its interval, auto-deploy |
 | `templates`, `arcane` | App templates and catalogs |
-| `settings`, `registries`, `scans`, `signatures` | Settings pages, registry logins, vulnerability scans, image signatures (fake cosign and registry signatures) |
-| `security`, `sbom` | Security page: KEV and EPSS feeds (fake, served on port 5055), priority, filters; package lists, SBOM downloads, package search |
-| `bugs`, `fixes16`, `rowactions`, `history` | Regressions, stack row actions, metric history |
+| `settings`, `registries`, `jobs` | Settings pages, registry logins, scheduled jobs |
+| `scans`, `security`, `sbom`, `signatures`, `enforcement` | Vulnerability scans, the Security page, package lists and SBOMs, image signatures, enforcement |
+| `activity`, `logs`, `meta`, `objhistory` | Activity log, audit and server logs, who changed what on stack, image and volume pages |
+| `users`, `oidc`, `session`, `csp`, `tlsca` | Users and roles, single sign-on, the session cookie, security headers, extra root certificates |
+| `agents` | Headless agents: install, join, stacks through the link, files, update, new key, removal |
+| `bugs`, `fixes16`, `review`, `rowactions` | Regressions, code review fixes, stack row actions |
+| `docshots` | Not in a full run: the screenshots in `docs/img` |
 
 ## Adding a suite
 
-Copy one that is close, put it in `suites/`, and add its name to `ALL` in `run.sh`. Use `process.env.E2E_WORK` for paths in the work folder, and log in with the test admin.
+Copy one that is close, put it in `suites/`, and add its name to one of the groups at the top of `run.sh` and to the table above. Use `process.env.E2E_WORK` for paths in the work folder, and log in with the test admin.
+
+More on the test environment and writing suites: [Testing](../../docs/technical/testing.md).

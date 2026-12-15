@@ -71,9 +71,10 @@ npm install
 ## Dev Server
 
 ```
-npm run dev:frontend
-npm run dev:backend
+npm run dev
 ```
+
+This starts the frontend dev server and the backend together. See [Development](docs/technical/development.md) for details, and the rest of the [technical documentation](docs/README.md#technical-documentation) for how Kontama works inside.
 
 ## Backend Dev Server
 
@@ -92,12 +93,12 @@ You can use Vue.js devtools Chrome extension for debugging.
 ### Build the frontend
 
 ```bash
-npm run build
+npm run build:frontend
 ```
 
 ## Database Migration
 
-TODO
+Add a new file to `backend/migrations/`, named by date like the others. It runs at the next start. See [Development](docs/technical/development.md#a-database-change).
 
 ## Dependencies
 
