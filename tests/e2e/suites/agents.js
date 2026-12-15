@@ -241,6 +241,19 @@ const stopAgent = async () => {
   check("agent refused after removal", !!refused, agentLog.slice(-600));
   await stopAgent();
 
+  // Added again: the new join token wins over the old saved key
+  const again = await main("agentJoinToken", { name: "Edge Box" });
+  check("new join token after removal", again.ok && again.endpoint === "edge-box", again);
+  startAgent({ KONTAMA_JOIN_TOKEN: again.token });
+  const rejoined = await until(async () => /\d+ stacks?/.test(await row()) ? await row() : null, 40000);
+  check("removed agent joins again with a new token", !!rejoined, [ await row(), agentLog.slice(-600) ]);
+  const fresh = JSON.parse(fs.readFileSync(path.join(DATA, "agent-credentials.json"), "utf8"));
+  check("rejoined agent got a new id", fresh.id !== before.id, [ fresh.id, before.id ]);
+  await stopAgent();
+  const rejoinedUrl = await p.evaluate(r => eval(r).agentList["edge-box"]?.url, root);
+  const cleanup = await main("removeAgent", rejoinedUrl);
+  check("cleanup: removed again", cleanup.ok, cleanup);
+
   // Audit log
   const audit = await main("auditPage", { category: "hosts", limit: 50 });
   const actions = (audit.entries ?? []).map(e => e.action);

@@ -101,6 +101,8 @@ export function startAgentHome(server: KontamaServer, version: string) {
 
     // Why the main Kontama ended the connection, if it said so
     let stopped = "";
+    // A refused key falls back to the join token once
+    let triedToken = false;
     const retry = (seconds: number) => setTimeout(() => {
         if (!stopped && !link.connected) {
             link.connect();
@@ -109,7 +111,13 @@ export function startAgentHome(server: KontamaServer, version: string) {
 
     link.on("connect_error", (err) => {
         log.warn("agent", `Cannot reach ${controlUrl}: ${err.message}`);
-        if ([ "joinTokenInvalid", "agentUnknown" ].includes(err.message)) {
+        if (err.message === "agentUnknown" && saved && joinToken && !triedToken) {
+            // Removed and added again: the new join token in the compose file wins over the old key
+            triedToken = true;
+            saved = undefined;
+            log.info("agent", "The saved key was refused: joining again with KONTAMA_JOIN_TOKEN");
+            link.connect();
+        } else if ([ "joinTokenInvalid", "agentUnknown" ].includes(err.message)) {
             stopped = err.message;
             log.error("agent", err.message === "joinTokenInvalid"
                 ? "The join token is unknown, used or expired: create a new one on the main Kontama"
