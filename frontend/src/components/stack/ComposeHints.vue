@@ -127,6 +127,9 @@ function hintKey(hint: ComposeHint): string {
 /** What the fix looks like in compose.yaml, where the fix text does not show it */
 const EXAMPLES: Partial<Record<HintRule, string>> = {
     ports: "ports: [\"127.0.0.1:8080:80\"]",
+    privileged: "cap_add: [NET_ADMIN]\ndevices: [/dev/net/tun]",
+    pid_host: "pid: \"service:app\"  # only another service's processes",
+    ipc_host: "ipc: shareable",
     docker_socket: "- /var/run/docker.sock:/var/run/docker.sock:ro",
     cap_add: "cap_drop: [ALL]\ncap_add: [NET_BIND_SERVICE]",
     network_host: "ports: [\"127.0.0.1:8080:80\"]",
