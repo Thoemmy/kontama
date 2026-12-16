@@ -9,16 +9,42 @@
  * have several), which is what a user hides per stack.
  */
 
-export const HINT_RULES = [ "latest", "ports", "privileged", "docker_socket", "restart", "healthcheck", "memory" ] as const;
+/** Security rules first, in the order the panel shows them */
+export const SECURITY_RULES = [ "privileged", "docker_socket", "cap_add", "network_host", "pid_host", "ipc_host", "root", "no_new_privileges", "read_only", "ports" ] as const;
+export const RELIABILITY_RULES = [ "latest", "restart", "healthcheck", "memory" ] as const;
+export const HINT_RULES = [ ...SECURITY_RULES, ...RELIABILITY_RULES ] as const;
 export type HintRule = typeof HINT_RULES[number];
+
+/**
+ * How bad a security hint is. "info" is shown but never counts toward the
+ * grade: reliability hints, and a user that can't be known yet.
+ */
+export type HintSeverity = "critical" | "high" | "medium" | "low" | "info";
+export const SEVERITIES: HintSeverity[] = [ "critical", "high", "medium", "low", "info" ];
+
+export type HintGroup = "security" | "reliability";
 
 export interface ComposeHint {
     /** e.g. latest:web, ports:web:8080 */
     id: string;
     rule: HintRule;
+    group: HintGroup;
+    severity: HintSeverity;
     service: string;
     /** The value the hint is about: an image, a port */
     value: string;
+}
+
+/** Security grade of a stack, from its worst open hint */
+export type SecurityGrade = "A" | "B" | "C" | "D" | "F";
+
+export interface HintOptions {
+    /**
+     * The user each image runs as when compose sets none (its USER), by
+     * image reference; "" for root. An image missing here isn't on the host
+     * (yet), so its user is unknown.
+     */
+    imageUsers?: Record<string, string>;
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -31,6 +57,12 @@ export type ComposeConfig = Record<string, any>;
 /** Addresses that mean "all interfaces" */
 const ANY_ADDRESS = new Set([ "", "0.0.0.0", "::", "[::]" ]);
 const SOCKETS = [ "/var/run/docker.sock", "/run/docker.sock" ];
+/** Capabilities that come close to full control of the host */
+const CRITICAL_CAPS = new Set([ "ALL", "SYS_ADMIN" ]);
+/** Capabilities that open the network, other processes, the kernel or raw devices */
+const HIGH_CAPS = new Set([ "NET_ADMIN", "SYS_PTRACE", "SYS_MODULE", "SYS_RAWIO", "DAC_READ_SEARCH", "BPF", "PERFMON" ]);
+/** user: values that mean root */
+const ROOT_USER = /^(root|0)(:.*)?$/;
 
 /**
  * The tag of an image reference
@@ -87,41 +119,117 @@ export function publishedPort(entry: unknown): { hostIp: string; published: stri
 }
 
 /**
- * The source of a volume entry
+ * The source of a volume entry, and whether it is mounted read-only
  * @param entry "src:dst[:mode]" or the long form
- * @returns Source, "" when none
+ * @returns Source ("" when none) and read-only
  */
-function volumeSource(entry: unknown): string {
+function volumeMount(entry: unknown): { source: string; readOnly: boolean } {
     if (typeof entry === "string") {
-        return entry.split(":")[0];
+        const parts = entry.split(":");
+        const mode = parts.length >= 3 ? parts[parts.length - 1] : "";
+        return { source: parts[0],
+            readOnly: mode.split(",").includes("ro") };
     }
-    if (entry && typeof entry === "object" && typeof (entry as { source?: unknown }).source === "string") {
-        return (entry as { source: string }).source;
+    if (entry && typeof entry === "object") {
+        const mount = entry as { source?: unknown; read_only?: unknown };
+        return { source: typeof mount.source === "string" ? mount.source : "",
+            readOnly: mount.read_only === true };
     }
-    return "";
+    return { source: "",
+        readOnly: false };
+}
+
+/**
+ * A capability as Docker names it: upper case, without CAP_
+ * @param value An entry of cap_add
+ * @returns Name
+ */
+function capName(value: unknown): string {
+    return String(value).trim().toUpperCase().replace(/^CAP_/, "");
+}
+
+/**
+ * Whether security_opt turns on no-new-privileges
+ * @param options security_opt
+ * @returns On
+ */
+function noNewPrivileges(options: unknown): boolean {
+    return Array.isArray(options) && options.some(option => /^no-new-privileges([:=]true)?$/i.test(String(option).trim()));
 }
 
 /**
  * The hints for one service
  * @param name Service name
  * @param service Its config
+ * @param options Image users
  * @returns Hints, in the order of HINT_RULES
  */
-function serviceHints(name: string, service: Service): ComposeHint[] {
+function serviceHints(name: string, service: Service, options: HintOptions): ComposeHint[] {
     const hints: ComposeHint[] = [];
-    const add = (rule: HintRule, value = "", detail = "") => hints.push({
+    const add = (rule: HintRule, severity: HintSeverity, value = "", detail = "") => hints.push({
         id: detail ? `${rule}:${name}:${detail}` : `${rule}:${name}`,
         rule,
+        group: (RELIABILITY_RULES as readonly string[]).includes(rule) ? "reliability" : "security",
+        severity,
         service: name,
         value,
     });
+    const image = typeof service.image === "string" ? service.image.trim() : "";
 
-    if (typeof service.image === "string" && service.image.trim() !== "") {
-        const image = service.image.trim();
-        const tag = imageTag(image);
-        if (tag === "" || tag === "latest") {
-            add("latest", image);
+    // Security
+
+    if (service.privileged === true) {
+        add("privileged", "critical");
+    }
+
+    if (Array.isArray(service.volumes)) {
+        const socket = service.volumes.map(volumeMount).find((mount: { source: string }) => SOCKETS.includes(mount.source));
+        if (socket) {
+            // Read-only still lets it read every container's settings and secrets
+            add("docker_socket", socket.readOnly ? "high" : "critical", socket.source + (socket.readOnly ? ":ro" : ""));
         }
+    }
+
+    if (Array.isArray(service.cap_add) && service.cap_add.length > 0) {
+        const caps = [ ...new Set<string>(service.cap_add.map(capName)) ].filter(cap => cap !== "");
+        if (caps.length > 0) {
+            const severity = caps.some(cap => CRITICAL_CAPS.has(cap)) ? "critical" : caps.some(cap => HIGH_CAPS.has(cap)) ? "high" : "low";
+            add("cap_add", severity, caps.join(", "));
+        }
+    }
+
+    if (service.network_mode === "host") {
+        add("network_host", "high");
+    }
+    if (service.pid === "host") {
+        add("pid_host", "high");
+    }
+    if (service.ipc === "host") {
+        add("ipc_host", "medium");
+    }
+
+    // Root: the user compose sets, else the image's own USER
+    if (service.user !== undefined && service.user !== null && String(service.user).trim() !== "") {
+        const user = String(service.user).trim();
+        if (ROOT_USER.test(user)) {
+            add("root", "medium", user);
+        }
+    } else if (image && options.imageUsers && image in options.imageUsers) {
+        const user = options.imageUsers[image].trim();
+        if (user === "" || ROOT_USER.test(user)) {
+            add("root", "medium", "root");
+        }
+    } else {
+        // Not on the host yet, or built from source: can't tell
+        add("root", "info", "?");
+    }
+
+    if (!noNewPrivileges(service.security_opt)) {
+        add("no_new_privileges", "low");
+    }
+
+    if (service.read_only !== true) {
+        add("read_only", "low");
     }
 
     // Host networking ignores ports
@@ -134,35 +242,33 @@ function serviceHints(name: string, service: Service): ComposeHint[] {
                 const key = shown.replace(/[^\w.-]/g, "_").slice(0, 100);
                 if (!seen.has(key)) {
                     seen.add(key);
-                    add("ports", shown, key);
+                    add("ports", "low", shown, key);
                 }
             }
         }
     }
 
-    if (service.privileged === true) {
-        add("privileged");
-    }
+    // Reliability
 
-    if (Array.isArray(service.volumes)) {
-        const socket = service.volumes.map(volumeSource).find((source: string) => SOCKETS.includes(source));
-        if (socket) {
-            add("docker_socket", socket);
+    if (image) {
+        const tag = imageTag(image);
+        if (tag === "" || tag === "latest") {
+            add("latest", "info", image);
         }
     }
 
     if (!service.restart && !service.deploy?.restart_policy) {
-        add("restart");
+        add("restart", "info");
     }
 
     const health = service.healthcheck;
     const healthOff = health && (health.disable === true || (Array.isArray(health.test) && health.test[0] === "NONE"));
     if (!health && !healthOff) {
-        add("healthcheck");
+        add("healthcheck", "info");
     }
 
     if (!service.mem_limit && !service.deploy?.resources?.limits?.memory) {
-        add("memory");
+        add("memory", "info");
     }
 
     return hints;
@@ -171,14 +277,73 @@ function serviceHints(name: string, service: Service): ComposeHint[] {
 /**
  * The hints for a compose file
  * @param config compose.yaml as JS (with .env values substituted)
+ * @param options Image users, for the root rule
  * @returns Hints, service by service
  */
-export function composeHints(config: ComposeConfig | null | undefined): ComposeHint[] {
+export function composeHints(config: ComposeConfig | null | undefined, options: HintOptions = {}): ComposeHint[] {
     const services = config?.services;
     if (!services || typeof services !== "object") {
         return [];
     }
     return Object.entries(services as Record<string, Service>)
         .filter(([ , service ]) => service && typeof service === "object")
-        .flatMap(([ name, service ]) => serviceHints(name, service));
+        .flatMap(([ name, service ]) => serviceHints(name, service, options));
+}
+
+/**
+ * The images a compose file runs, for looking up their users
+ * @param config compose.yaml as JS
+ * @returns Image references
+ */
+export function composeImages(config: ComposeConfig | null | undefined): string[] {
+    const services = config?.services;
+    if (!services || typeof services !== "object") {
+        return [];
+    }
+    const images = Object.values(services as Record<string, Service>)
+        .map(service => typeof service?.image === "string" ? service.image.trim() : "")
+        .filter(image => image !== "");
+    return [ ...new Set(images) ];
+}
+
+/**
+ * Open security hints by severity
+ * @param hints Hints not hidden
+ * @returns Count per severity (info never counts)
+ */
+export function severityCounts(hints: ComposeHint[]): Record<Exclude<HintSeverity, "info">, number> {
+    const counts = { critical: 0,
+        high: 0,
+        medium: 0,
+        low: 0 };
+    for (const hint of hints) {
+        if (hint.group === "security" && hint.severity !== "info") {
+            counts[hint.severity]++;
+        }
+    }
+    return counts;
+}
+
+/**
+ * The security grade, from the worst open hint:
+ * A nothing or only low, B medium, C one high or four and more medium,
+ * D several high, F anything critical
+ * @param hints Hints not hidden
+ * @returns Grade
+ */
+export function securityGrade(hints: ComposeHint[]): SecurityGrade {
+    const counts = severityCounts(hints);
+    if (counts.critical > 0) {
+        return "F";
+    }
+    if (counts.high >= 2) {
+        return "D";
+    }
+    if (counts.high === 1 || counts.medium >= 4) {
+        return "C";
+    }
+    if (counts.medium > 0) {
+        return "B";
+    }
+    return "A";
 }

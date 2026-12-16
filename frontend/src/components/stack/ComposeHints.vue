@@ -53,7 +53,7 @@
                         <div class="compose-hint__text">
                             <span class="compose-hint__line">
                                 <button type="button" class="compose-hint__service" :title="$t('composeHintGoTo')" @click="state.select(hint.service)">{{ hint.service }}</button>
-                                {{ $t(`composeHint_${hint.rule}`, [ hint.value ]) }}
+                                {{ $t(hintKey(hint), [ hint.value ]) }}
                             </span>
                             <span class="compose-hint__fix">{{ $t(`composeHintFix_${hint.rule}`) }}</span>
                         </div>
@@ -69,7 +69,7 @@
                 <li v-for="hint in state.hiddenHints.value" :key="hint.id" class="compose-hint compose-hint--hidden" :data-hint="hint.id" :data-rule="hint.rule">
                     <font-awesome-icon :icon="ICONS[hint.rule]" class="compose-hint__icon" aria-hidden="true" />
                     <div class="compose-hint__text">
-                        <span class="compose-hint__line"><strong>{{ hint.service }}</strong> {{ $t(`composeHint_${hint.rule}`, [ hint.value ]) }}</span>
+                        <span class="compose-hint__line"><strong>{{ hint.service }}</strong> {{ $t(hintKey(hint), [ hint.value ]) }}</span>
                     </div>
                     <button type="button" class="compose-hint__unhide" :disabled="state.busy.value" @click="state.setHidden(hint, false)">
                         <font-awesome-icon icon="eye" aria-hidden="true" />
@@ -90,7 +90,7 @@
  * for this stack; the host remembers that, compose.yaml stays as it is.
  */
 import { useHintState } from "./composeHintsState";
-import type { HintRule } from "../../../../common/compose-hints";
+import type { ComposeHint, HintRule } from "../../../../common/compose-hints";
 
 const ICONS: Record<HintRule, string> = {
     latest: "tag",
@@ -100,7 +100,19 @@ const ICONS: Record<HintRule, string> = {
     restart: "rotate",
     healthcheck: "heart-pulse",
     memory: "memory",
+    cap_add: "key",
+    network_host: "server",
+    pid_host: "layer-group",
+    ipc_host: "link",
+    root: "user",
+    no_new_privileges: "lock",
+    read_only: "hard-drive",
 };
+
+/** The text key of a hint; root without a known image user has its own text. */
+function hintKey(hint: ComposeHint): string {
+    return hint.rule === "root" && hint.value === "?" ? "composeHint_root_unknown" : `composeHint_${hint.rule}`;
+}
 
 const state = useHintState();
 </script>

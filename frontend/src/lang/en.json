@@ -1904,5 +1904,20 @@
     "agentUpdateNotCompose": "The agent wasn't started with Docker Compose: update it by hand",
     "agentUpdateNoContainer": "The agent can't find its own container: set KONTAMA_AGENT_CONTAINER to its name",
     "audit_agent_update_started": "Agent update",
-    "audit_agent_key_rotated": "Agent key renewed"
+    "audit_agent_key_rotated": "Agent key renewed",
+    "composeHint_cap_add": "adds the capabilities {0}.",
+    "composeHintFix_cap_add": "Keep only the capabilities it really needs; SYS_ADMIN and ALL come close to privileged.",
+    "composeHint_network_host": "uses the host's network: it can reach every port on the host and skips port publishing.",
+    "composeHintFix_network_host": "Use a normal network and publish only the ports it needs.",
+    "composeHint_pid_host": "shares the host's process list: it can see and signal every process on the host.",
+    "composeHintFix_pid_host": "Remove pid: host unless it is a monitoring tool that needs it.",
+    "composeHint_ipc_host": "shares the host's IPC namespace (shared memory).",
+    "composeHintFix_ipc_host": "Remove ipc: host, or use ipc: shareable between the services that need it.",
+    "composeHint_root": "runs as root.",
+    "composeHint_root_unknown": "may run as root: the image's user is not known yet.",
+    "composeHintFix_root": "Set user: (e.g. 1000:1000) or use an image that runs as a normal user.",
+    "composeHint_no_new_privileges": "can gain new privileges (setuid binaries).",
+    "composeHintFix_no_new_privileges": "Add security_opt: [\"no-new-privileges:true\"].",
+    "composeHint_read_only": "has a writable root filesystem.",
+    "composeHintFix_read_only": "Set read_only: true and mount volumes or tmpfs where it has to write."
 }
