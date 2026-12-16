@@ -6,7 +6,7 @@ A stack is one folder in the stacks folder with a compose file, and optionally a
 
 ![The stacks page](../img/stacks.png)
 
-*Stacks* in the sidebar lists the stacks of every host with their status, containers, CPU, memory, Git state, image updates and vulnerabilities.
+*Stacks* in the sidebar lists the stacks of every host with their status, containers, CPU, memory, Git state, image updates, vulnerabilities and [hardening grade](#hardening-checks).
 
 - The tabs filter by status: running, stopped, not deployed, or needs attention.
 - Tick several stacks to start, stop, restart or update them together.
@@ -60,10 +60,41 @@ When a button is greyed out, hover it to see why: your role, a running task, or 
 - **Services** on the left. Click one to edit its image, ports, storage, restart policy, environment, networks and dependencies in the form on the right. The *Stack* part below holds networks, links shown on the stack page and the `.env` file.
 - **compose.yaml** in the middle: the YAML itself. The form and the YAML stay in step.
 - **Split / YAML only / Form only / Diff** switch the view. *Diff* shows what changes against the file on disk.
-- **Hints** below the YAML point out common mistakes: floating `latest` tags, no restart policy, no healthcheck, no memory limit, ports open on all addresses, and more. Hints never block a deploy; *Hide* hides one for this stack.
+- **Hints** below the YAML, in two groups. *Security* holds the [hardening checks](#hardening-checks). *Reliability* points out floating `latest` tags, no restart policy, no healthcheck and no memory limit. Hints never block a deploy; *Hide* hides one for this stack.
 - **Save draft** saves the files without deploying, **Save & deploy** saves and runs `docker compose up -d`, **Discard** throws the changes away. The output of a deploy shows in a drawer.
 
 Leaving the editor with unsaved changes asks first. If the files changed on the host while you were editing, for example through a Git sync, Kontama tells you before you overwrite them.
+
+### Hardening checks
+
+Kontama checks each service of a compose file for settings that weaken the isolation between the container and the host. Each finding has a severity, a fix and, where it helps, an example for `compose.yaml`.
+
+| Check | Severity |
+|---|---|
+| `privileged: true` | Critical |
+| Docker socket mounted | Critical; High when mounted read-only (`:ro`) |
+| `cap_add` | Critical for `ALL` and `SYS_ADMIN`; High for `NET_ADMIN`, `SYS_PTRACE`, `SYS_MODULE`, `SYS_RAWIO`, `DAC_READ_SEARCH`, `BPF`, `PERFMON`; Low for others |
+| `network_mode: host` | High |
+| `pid: host` | High |
+| `ipc: host` | Medium |
+| Runs as root | Medium |
+| No `no-new-privileges` in `security_opt` | Low |
+| No `read_only: true` | Low |
+| Port published on all addresses | Low |
+
+**Root:** when a service sets `user:`, Kontama checks that. Otherwise it reads the user from the image on the host. If the image is not on the host yet, the hint says that the service *may* run as root; it does not count towards the grade until the image is pulled.
+
+**Grade:** each stack gets a grade from its worst finding:
+
+| Grade | When |
+|---|---|
+| A | No findings, or only low ones |
+| B | At least one medium |
+| C | One high, or four or more medium |
+| D | Two or more high |
+| F | At least one critical |
+
+Hidden hints and reliability hints do not count. The grade shows in the hints panel, next to the stack's name on its page, and in the *Hardening* column of the stack list, where you can sort by it to find the weakest stacks first. The host works the grade out from the files on disk, so it changes after a save, not while you edit; the panel in the editor shows the grade of what you are editing.
 
 ### Storage picker
 

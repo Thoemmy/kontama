@@ -1,8 +1,8 @@
 /**
- * Compose hints that a user hid for a stack. The hints themselves are found
- * in the browser (frontend/src/components/stack/composeHints.ts); this host
- * only remembers which ones were hidden, per stack, so compose.yaml stays as
- * it is.
+ * Compose hints that a user hid for a stack. The rules are in
+ * common/compose-hints.ts, used by the editor and by stack-hardening.ts for
+ * the grade in the stack list; this module remembers which hints were
+ * hidden, per stack, so compose.yaml stays as it is.
  */
 import { Settings } from "./settings";
 import { ValidationError } from "./util-server";

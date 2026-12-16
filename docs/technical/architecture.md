@@ -18,7 +18,7 @@ Kontama is one Node.js process that serves a Vue single-page app and talks to it
 | `backend/agent-socket-handlers/` | Socket events that act on one host: stacks, images, volumes, networks, files, Git, scans, jobs. These are the ones other hosts answer too |
 | `backend/routers/main-router.ts` and the `Router` classes in `backup-transfer.ts`, `sbom.ts`, `oidc.ts` | HTTP routes: the app itself, file downloads and uploads, SBOM downloads, single sign-on |
 | `backend/migrations/` | Database migrations (knex) |
-| `common/` | Code shared by the server and the browser |
+| `common/` | Code shared by the server and the browser, e.g. the compose hint rules (`compose-hints.ts`), which the editor runs live and the server runs for the hardening grade in the stack list (`backend/stack-hardening.ts`) |
 | `frontend/src/` | The Vue 3 app, built with Vite into `frontend-dist/` |
 | `docker/Dockerfile` | The `release` image (the app), the `agent` image (headless agent) and `nightly` |
 | `extra/` | Scripts: password reset, the container healthcheck, release helpers |
