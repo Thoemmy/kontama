@@ -37,6 +37,8 @@ import expressStaticGzip from "express-static-gzip";
 import path from "path";
 import { TerminalSocketHandler } from "./agent-socket-handlers/terminal-socket-handler";
 import { Stack } from "./stack";
+import { stacksSecurity } from "./stack-hardening";
+import type { StackSecurity } from "./stack-hardening";
 import { Cron } from "croner";
 import gracefulShutdown from "http-graceful-shutdown";
 import { User } from "./models/user";
@@ -766,6 +768,7 @@ export class KontamaServer {
         let socketList = this.io.sockets.sockets.values();
 
         let stackList;
+        let security: Map<string, StackSecurity | null> | undefined;
 
         for (let socket of socketList) {
             let kontamaSocket = socket as KontamaSocket;
@@ -776,12 +779,17 @@ export class KontamaServer {
                 // Get the list only if there is a logged in user
                 if (!stackList) {
                     stackList = await Stack.getStackList(this, useCache);
+                    // Hardening grade per stack (stack-hardening.ts)
+                    security = await stacksSecurity(stackList).catch(() => new Map());
                 }
 
                 let map : Map<string, object> = new Map();
 
                 for (let [ stackName, stack ] of stackList) {
-                    map.set(stackName, stack.toSimpleJSON(kontamaSocket.endpoint));
+                    map.set(stackName, {
+                        ...stack.toSimpleJSON(kontamaSocket.endpoint),
+                        security: security?.get(stackName) ?? null,
+                    });
                 }
 
                 log.debug("server", "Send stack list to user: " + kontamaSocket.id + " (" + kontamaSocket.endpoint + ")");

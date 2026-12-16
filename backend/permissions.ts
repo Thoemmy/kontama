@@ -37,7 +37,7 @@ const VIEWER_EVENTS = [
     "hostOverview", "containerHealth", "activityList", "activityPage", "imageUpdates", "stackDetails",
     "stackLastChange", "objectLastChange", "objectHistory",
     // Stacks
-    "getStack", "requestStackList", "serviceStatusList", "dockerStats", "getDockerNetworkList", "composeHintsHidden", "stackFiles",
+    "getStack", "requestStackList", "serviceStatusList", "dockerStats", "getDockerNetworkList", "composeHintsHidden", "imageUsers", "stackFiles",
     "enforcementStatus", "gitRepoList", "gitStackStatus", "gitStackDiff",
     // Images, scans, signatures
     "imageList", "imageDetails", "findVersionTags", "scanStatus", "imageScan", "updateCompare", "securityOverview",

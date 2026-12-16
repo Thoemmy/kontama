@@ -177,6 +177,11 @@ export class Stack {
         return this._composeENV;
     }
 
+    /** compose.yaml, or the other accepted name the stack uses */
+    get composeFileName() : string {
+        return this._composeFileName;
+    }
+
     get path() : string {
         return path.join(this.server.stacksDir, this.name);
     }
