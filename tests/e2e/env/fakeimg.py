@@ -81,6 +81,18 @@ elif cmd == "tag":
             rows.append({**match[0], "ID": old, "Repository": "<none>", "Tag": "<none>"})
     save(rows)
     sys.exit(0)
+def image_user(tags):
+    # $E2E_WORK/image-users.json: repo:tag -> user, for images that run as root ("")
+    try:
+        users = json.load(open(os.environ["E2E_WORK"] + "/image-users.json"))
+    except (OSError, ValueError):
+        users = {}
+    for t in tags:
+        if t in users:
+            return users[t]
+    return "www-data"
+
+
 def describe(ref):
     match = [r for r in rows if r["ID"] == ref or f'{r["Repository"]}:{r["Tag"]}' == ref]
     if not match:
@@ -115,7 +127,7 @@ def describe(ref):
             "Id": iid, "RepoTags": tags,
             "RepoDigests": [t.rsplit(":", 1)[0] + "@sha256:" + hashlib.sha256(iid.encode()).hexdigest() for t in tags[:1]],
             "Created": created, "Author": "", "Architecture": "amd64", "Os": "linux", "Size": size,
-            "Config": {"User": "www-data", "WorkingDir": "/var/www/html", "Entrypoint": ["/entrypoint.sh"], "Cmd": ["apache2-foreground"],
+            "Config": {"User": image_user(tags), "WorkingDir": "/var/www/html", "Entrypoint": ["/entrypoint.sh"], "Cmd": ["apache2-foreground"],
                        "Env": ["PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin", "APP_HOME=/var/www/html"],
                        "ExposedPorts": {"80/tcp": {}}, "Volumes": {"/var/www/html": {}},
                        "Labels": {"org.opencontainers.image.source": "https://example.com/app", "maintainer": "Example"}},
