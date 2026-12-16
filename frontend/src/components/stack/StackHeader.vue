@@ -19,6 +19,7 @@
                 <button v-if="ctx.gitStatus" type="button" class="stack-head__git" :title="$t('showGitDetails')" @click="ctx.showTab('overview')">
                     <GitStatePill :summary="ctx.gitStatus" />
                 </button>
+                <SecurityGrade id="stack-security-grade" :security="security" />
             </h1>
             <DkMetaLine v-if="!ctx.isEditMode && !ctx.isAdd" class="stack-head__meta-line" :items="metaItems" />
 
@@ -51,6 +52,8 @@ import Uptime from "../Uptime.vue";
 import DkStatus from "../ui/DkStatus.vue";
 import StackToolbar from "./StackToolbar.vue";
 import GitStatePill from "../git/GitStatePill.vue";
+import SecurityGrade from "./SecurityGrade.vue";
+import type { StackSecurity } from "./SecurityGrade.vue";
 import DkMetaLine from "../ui/DkMetaLine.vue";
 import type { MetaItem } from "../ui/DkMetaLine.vue";
 import { lastChangeItem } from "../ui/metaLine";
@@ -59,6 +62,9 @@ import { useStackContext } from "./context";
 import { isUp, serviceState } from "./services";
 
 const ctx = useStackContext();
+
+// The hardening grade from the stack list (backend/stack-hardening.ts)
+const security = computed(() => (ctx.globalStack as { security?: StackSecurity | null } | undefined)?.security ?? null);
 const { t } = useI18n();
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const root = getCurrentInstance()?.proxy?.$root as any;

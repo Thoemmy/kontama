@@ -1917,7 +1917,14 @@
     "composeHint_root_unknown": "may run as root: the image's user is not known yet.",
     "composeHintFix_root": "Set user: (e.g. 1000:1000) or use an image that runs as a normal user.",
     "composeHint_no_new_privileges": "can gain new privileges (setuid binaries).",
-    "composeHintFix_no_new_privileges": "Add security_opt: [\"no-new-privileges:true\"].",
+    "composeHintFix_no_new_privileges": "Turn it off unless the service needs setuid programs such as sudo.",
     "composeHint_read_only": "has a writable root filesystem.",
-    "composeHintFix_read_only": "Set read_only: true and mount volumes or tmpfs where it has to write."
+    "composeHintFix_read_only": "Set read_only: true and mount volumes or tmpfs where it has to write.",
+    "severity_info": "Info",
+    "composeHintsGroup_security": "Security",
+    "composeHintsGroup_reliability": "Reliability",
+    "securityGrade": "Security {0}",
+    "securityGradeTitle": "Open findings: {0}",
+    "securityGradeClean": "No open security findings",
+    "securityGradeColumn": "Hardening"
 }

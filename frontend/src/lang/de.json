@@ -1917,7 +1917,14 @@
     "composeHint_root_unknown": "läuft eventuell als root: der Benutzer des Images ist noch nicht bekannt.",
     "composeHintFix_root": "Setze user: (z. B. 1000:1000) oder nutze ein Image, das als normaler Benutzer läuft.",
     "composeHint_no_new_privileges": "kann neue Rechte erlangen (setuid-Programme).",
-    "composeHintFix_no_new_privileges": "Ergänze security_opt: [\"no-new-privileges:true\"].",
+    "composeHintFix_no_new_privileges": "Schalte es ab, außer der Service braucht setuid-Programme wie sudo.",
     "composeHint_read_only": "hat ein beschreibbares Root-Dateisystem.",
-    "composeHintFix_read_only": "Setze read_only: true und hänge Volumes oder tmpfs dort ein, wo er schreiben muss."
+    "composeHintFix_read_only": "Setze read_only: true und hänge Volumes oder tmpfs dort ein, wo er schreiben muss.",
+    "severity_info": "Info",
+    "composeHintsGroup_security": "Sicherheit",
+    "composeHintsGroup_reliability": "Zuverlässigkeit",
+    "securityGrade": "Sicherheit {0}",
+    "securityGradeTitle": "Offene Befunde: {0}",
+    "securityGradeClean": "Keine offenen Sicherheitsbefunde",
+    "securityGradeColumn": "Härtung"
 }

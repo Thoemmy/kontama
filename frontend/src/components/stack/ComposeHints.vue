@@ -30,6 +30,7 @@
                     <span class="compose-hints__count">{{ state.hiddenHints.value.length }}</span>
                 </button>
             </div>
+            <SecurityGrade id="compose-hints-grade" :security="state.security.value" />
             <span class="compose-hints__sub">{{ $t("composeHintsSub") }}</span>
             <button
                 id="compose-hints-toggle"
@@ -47,22 +48,29 @@
 
         <div v-show="state.open.value" id="compose-hints-list" class="compose-hints__body" role="tabpanel" :aria-labelledby="state.tab.value === 'hidden' ? 'compose-hints-tab-hidden' : 'compose-hints-tab-open'">
             <template v-if="state.tab.value === 'open'">
-                <ul v-if="state.shown.value.length > 0" class="compose-hints__list">
-                    <li v-for="hint in state.shown.value" :key="hint.id" class="compose-hint" :data-hint="hint.id" :data-rule="hint.rule">
-                        <font-awesome-icon :icon="ICONS[hint.rule]" class="compose-hint__icon" aria-hidden="true" />
-                        <div class="compose-hint__text">
-                            <span class="compose-hint__line">
-                                <button type="button" class="compose-hint__service" :title="$t('composeHintGoTo')" @click="state.select(hint.service)">{{ hint.service }}</button>
-                                {{ $t(hintKey(hint), [ hint.value ]) }}
-                            </span>
-                            <span class="compose-hint__fix">{{ $t(`composeHintFix_${hint.rule}`) }}</span>
-                        </div>
-                        <button type="button" class="compose-hint__hide" :disabled="!state.canHide.value || state.busy.value" :title="state.canHide.value ? $t('composeHintHideTitle') : $t('composeHintNeedsName')" @click="state.setHidden(hint, true)">
-                            <font-awesome-icon icon="eye-slash" aria-hidden="true" />
-                            {{ $t("composeHintHide") }}
-                        </button>
-                    </li>
-                </ul>
+                <template v-if="state.shown.value.length > 0">
+                    <template v-for="group in groups" :key="group.id">
+                        <h3 class="compose-hints__group" :data-group="group.id">{{ $t(`composeHintsGroup_${group.id}`) }}</h3>
+                        <ul class="compose-hints__list" :data-group="group.id">
+                            <li v-for="hint in group.hints" :key="hint.id" class="compose-hint" :class="`compose-hint--${hint.severity}`" :data-hint="hint.id" :data-rule="hint.rule" :data-severity="hint.severity">
+                                <font-awesome-icon :icon="ICONS[hint.rule]" class="compose-hint__icon" aria-hidden="true" />
+                                <div class="compose-hint__text">
+                                    <span class="compose-hint__line">
+                                        <span v-if="hint.group === 'security'" class="compose-hint__sev">{{ $t(`severity_${hint.severity}`) }}</span>
+                                        <button type="button" class="compose-hint__service" :title="$t('composeHintGoTo')" @click="state.select(hint.service)">{{ hint.service }}</button>
+                                        {{ $t(hintKey(hint), [ hint.value ]) }}
+                                    </span>
+                                    <span class="compose-hint__fix">{{ $t(`composeHintFix_${hint.rule}`) }}</span>
+                                    <code v-if="EXAMPLES[hint.rule]" class="compose-hint__example">{{ EXAMPLES[hint.rule] }}</code>
+                                </div>
+                                <button type="button" class="compose-hint__hide" :disabled="!state.canHide.value || state.busy.value" :title="state.canHide.value ? $t('composeHintHideTitle') : $t('composeHintNeedsName')" @click="state.setHidden(hint, true)">
+                                    <font-awesome-icon icon="eye-slash" aria-hidden="true" />
+                                    {{ $t("composeHintHide") }}
+                                </button>
+                            </li>
+                        </ul>
+                    </template>
+                </template>
                 <p v-else class="compose-hints__empty">{{ $t("composeHintsAllHidden") }}</p>
             </template>
             <ul v-else class="compose-hints__list compose-hints__list--hidden">
@@ -83,13 +91,15 @@
 
 <script setup lang="ts">
 /**
- * The hints panel at the bottom of the compose file: an image without a
- * fixed version, ports open on all interfaces, privileged containers, the
- * Docker socket, and services without a restart policy, healthcheck or
- * memory limit. Only hints; a deploy is never blocked. A hint can be hidden
+ * The hints panel at the bottom of the compose file, in two groups:
+ * security (hardening checks with a severity, which make up the stack's
+ * grade) and reliability (no fixed version, restart policy, healthcheck or
+ * memory limit). Only hints; a deploy is never blocked. A hint can be hidden
  * for this stack; the host remembers that, compose.yaml stays as it is.
  */
+import { computed } from "vue";
 import { useHintState } from "./composeHintsState";
+import SecurityGrade from "./SecurityGrade.vue";
 import type { ComposeHint, HintRule } from "../../../../common/compose-hints";
 
 const ICONS: Record<HintRule, string> = {
@@ -114,7 +124,25 @@ function hintKey(hint: ComposeHint): string {
     return hint.rule === "root" && hint.value === "?" ? "composeHint_root_unknown" : `composeHint_${hint.rule}`;
 }
 
+/** What the fix looks like in compose.yaml, where the fix text does not show it */
+const EXAMPLES: Partial<Record<HintRule, string>> = {
+    ports: "ports: [\"127.0.0.1:8080:80\"]",
+    docker_socket: "- /var/run/docker.sock:/var/run/docker.sock:ro",
+    cap_add: "cap_drop: [ALL]\ncap_add: [NET_BIND_SERVICE]",
+    network_host: "ports: [\"127.0.0.1:8080:80\"]",
+    root: "user: \"1000:1000\"",
+    no_new_privileges: "security_opt: [\"no-new-privileges:true\"]",
+    read_only: "read_only: true\ntmpfs: [/tmp]",
+};
+
 const state = useHintState();
+
+const groups = computed(() => (state ? [ "security", "reliability" ] as const : [])
+    .map(id => ({
+        id,
+        hints: state?.shown.value.filter(hint => hint.group === id) ?? [],
+    }))
+    .filter(group => group.hints.length > 0));
 </script>
 
 <style scoped lang="scss">
@@ -267,6 +295,71 @@ const state = useHintState();
     text-decoration: underline;
     text-decoration-color: var(--dk-color-border-strong);
     text-underline-offset: 2px;
+}
+
+.compose-hints__group {
+    margin: 0;
+    padding: var(--dk-space-2) var(--dk-space-3) var(--dk-space-1);
+    color: var(--dk-color-text-muted);
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+
+    & + .compose-hints__list .compose-hint:first-child {
+        padding-top: var(--dk-space-1);
+    }
+}
+
+.compose-hints__list + .compose-hints__group {
+    border-top: 1px solid var(--dk-color-border);
+}
+
+.compose-hint__sev {
+    display: inline-block;
+    margin-right: var(--dk-space-1);
+    padding: 0 5px;
+    border-radius: var(--dk-radius-xs);
+    background: color-mix(in srgb, var(--dk-color-text-muted) 15%, transparent);
+    color: var(--dk-color-text-muted);
+    font-size: 10px;
+    font-weight: 600;
+    line-height: 1.6;
+    text-transform: uppercase;
+    vertical-align: 1px;
+}
+
+.compose-hint--critical {
+    .compose-hint__icon { color: var(--dk-color-status-exited); }
+    .compose-hint__sev { background: color-mix(in srgb, var(--dk-color-status-exited) 22%, transparent); color: var(--dk-color-status-exited); }
+}
+
+.compose-hint--high {
+    .compose-hint__icon { color: #e8590c; }
+    .compose-hint__sev { background: color-mix(in srgb, #f97316 20%, transparent); color: #e8590c; }
+}
+
+.compose-hint--medium .compose-hint__sev {
+    background: color-mix(in srgb, var(--dk-color-warning) 18%, transparent);
+    color: var(--dk-color-status-warning);
+}
+
+.compose-hint--low .compose-hint__icon,
+.compose-hint--info .compose-hint__icon {
+    color: var(--dk-color-text-muted);
+}
+
+.compose-hint__example {
+    align-self: flex-start;
+    max-width: 100%;
+    margin-top: 2px;
+    padding: 2px var(--dk-space-2);
+    border-radius: var(--dk-radius-xs);
+    background: var(--dk-color-surface);
+    color: var(--dk-color-text);
+    font-size: var(--dk-font-size-xs);
+    white-space: pre-wrap;
+    word-break: break-word;
 }
 
 .compose-hint__fix {
