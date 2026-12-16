@@ -1,3 +1,14 @@
+## Where to post what
+
+| What | Where |
+|---|---|
+| A feature idea or an improvement | [Discussions → Feature request](https://github.com/Thoemmy/kontama/discussions/new?category=feature-request) |
+| A question, or help with setting up | [Discussions → Ask for help](https://github.com/Thoemmy/kontama/discussions/new?category=ask-for-help) |
+| A bug | [Issues → Bug report](https://github.com/Thoemmy/kontama/issues/new/choose) |
+| A security problem | Privately, as described in [SECURITY.md](./SECURITY.md), never in a public issue |
+
+Issues are for bug reports and **planned work**. When an idea from Discussions is accepted, it becomes an issue with the label `planned` and a link back to the discussion, and pull requests refer to that issue (`Closes #123`).
+
 ## Can I create a pull request for Kontama?
 
 Yes or no, it depends on what you will try to do. Since I don't want to waste your time, be sure to **create open a discussion, so we can have a discussion first**. Especially for a large pull request or you don't know if it will be merged or not.
