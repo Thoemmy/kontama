@@ -1,0 +1,34 @@
+name: "📋 Planned work"
+description: "A feature or change that has been accepted. Ideas go to Discussions first."
+labels: [planned]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This form is for work that is already agreed on. To suggest something new, please [start a discussion](https://github.com/Thoemmy/kontama/discussions/new?category=feature-request) instead.
+  - type: textarea
+    id: goal
+    attributes:
+      label: "Goal"
+      description: "What should be possible afterwards, and why?"
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: "Scope"
+      description: "What is part of it. A list is fine."
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: "Acceptance"
+      description: "How we know it is done: behaviour, tests, docs."
+    validations:
+      required: true
+  - type: input
+    id: discussion
+    attributes:
+      label: "Discussion"
+      description: "Link to the discussion this came from, if any."
