@@ -90,7 +90,7 @@
  * for this stack; the host remembers that, compose.yaml stays as it is.
  */
 import { useHintState } from "./composeHintsState";
-import type { HintRule } from "./composeHints";
+import type { HintRule } from "../../../../common/compose-hints";
 
 const ICONS: Record<HintRule, string> = {
     latest: "tag",

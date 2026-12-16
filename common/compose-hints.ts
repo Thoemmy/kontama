@@ -1,12 +1,13 @@
 /**
  * Hints about a compose file before it is deployed: things that work, but
  * that often cause trouble later. Only hints; nothing blocks a deploy.
+ * Shared by the editor (live, as the file is typed) and the server (the
+ * stack list).
  *
  * The rules read the compose file as JS, with .env values substituted. Each
  * hint has an ID (rule:service, or rule:service:detail when a service can
  * have several), which is what a user hides per stack.
  */
-import type { ComposeConfig } from "./context";
 
 export const HINT_RULES = [ "latest", "ports", "privileged", "docker_socket", "restart", "healthcheck", "memory" ] as const;
 export type HintRule = typeof HINT_RULES[number];
@@ -22,6 +23,10 @@ export interface ComposeHint {
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Service = Record<string, any>;
+
+/** compose.yaml as JS */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export type ComposeConfig = Record<string, any>;
 
 /** Addresses that mean "all interfaces" */
 const ANY_ADDRESS = new Set([ "", "0.0.0.0", "::", "[::]" ]);

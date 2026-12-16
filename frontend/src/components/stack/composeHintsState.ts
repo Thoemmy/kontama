@@ -5,8 +5,8 @@
  */
 import { computed, inject, ref, watch } from "vue";
 import type { ComputedRef, InjectionKey, Ref } from "vue";
-import { composeHints } from "./composeHints";
-import type { ComposeHint } from "./composeHints";
+import { composeHints } from "../../../../common/compose-hints";
+import type { ComposeHint } from "../../../../common/compose-hints";
 import type { useStackContext } from "./context";
 
 const OPEN_KEY = "kontama.composeHintsOpen";
