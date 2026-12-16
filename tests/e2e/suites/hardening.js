@@ -26,6 +26,12 @@ const RISKY = `services:
     ipc: host
   rooted:
     image: portainer/portainer-ce:latest
+  sockro:
+    image: traefik:v3
+    user: root
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    cap_add: [SYS_ADMIN]
   ghost:
     image: example.com/ghost:1
   safe:
@@ -65,8 +71,8 @@ const SAFE = RISKY.slice(RISKY.indexOf("  safe:")).replace(/^/, "services:\n");
   check("stack saved", r.ok, r);
   let sec = await waitGrade("F");
   check("grade F: critical findings", sec?.grade === "F", sec);
-  check("counts: 2 critical (privileged, socket), 3 high (host network, host PID, NET_ADMIN), 2 medium (host IPC, root image)",
-    sec?.counts?.critical === 2 && sec?.counts?.high === 3 && sec?.counts?.medium === 2, sec);
+  check("counts: 3 critical (privileged, socket, SYS_ADMIN), 4 high (host network, host PID, NET_ADMIN, socket :ro), 3 medium (host IPC, root image, user: root)",
+    sec?.counts?.critical === 3 && sec?.counts?.high === 4 && sec?.counts?.medium === 3, sec);
   check("low findings counted", sec?.counts?.low > 0, sec);
   const demo = await p.evaluate(() => document.querySelector("#app")._vnode.component.proxy.stackList.demo?.security);
   check("other stacks graded too", /^[ABCDF]$/.test(demo?.grade ?? ""), demo);
@@ -82,7 +88,7 @@ const SAFE = RISKY.slice(RISKY.indexOf("  safe:")).replace(/^/, "services:\n");
   await p.goto(BASE + "/compose/" + NAME);
   await p.waitForSelector("#stack-security-grade", { timeout: 10000 });
   check("stack page: grade chip", await p.getAttribute("#stack-security-grade", "data-grade") === "F" && /Security F/.test(await p.innerText("#stack-security-grade")), await p.innerText("#stack-security-grade"));
-  check("stack page: chip title lists the findings", /2 Critical.*3 High.*2 Medium/.test(await p.getAttribute("#stack-security-grade", "title")), await p.getAttribute("#stack-security-grade", "title"));
+  check("stack page: chip title lists the findings", /3 Critical.*4 High.*3 Medium/.test(await p.getAttribute("#stack-security-grade", "title")), await p.getAttribute("#stack-security-grade", "title"));
 
   // ---- Stacks table: column, sorted worst first
   await p.goto(BASE + "/stacks");
@@ -104,13 +110,20 @@ const SAFE = RISKY.slice(RISKY.indexOf("  safe:")).replace(/^/, "services:\n");
   check("host network and PID: high", await sevOf("network_host:app") === "high" && await sevOf("pid_host:app") === "high");
   check("host IPC: medium", await sevOf("ipc_host:app") === "medium");
   check("root from the image's user: medium", await sevOf("root:rooted") === "medium");
+  check("docker socket read-only: high", await sevOf("docker_socket:sockro") === "high");
+  check("cap_add SYS_ADMIN: critical", await sevOf("cap_add:sockro") === "critical");
+  check("user: root in compose: medium", await sevOf("root:sockro") === "medium");
+  check("no no-new-privileges: low", await sevOf("no_new_privileges:app") === "low");
+  check("no read_only: low", await sevOf("read_only:app") === "low");
+  const noExample = await p.locator(".compose-hints__list[data-group='security'] .compose-hint:not([data-severity='info'])").evaluateAll(xs => xs.filter(x => !x.querySelector(".compose-hint__example")).map(x => x.dataset.hint));
+  check("every security finding has a fix example", noExample.length === 0, noExample);
   const ghost = await p.locator(".compose-hint[data-rule='root']").filter({ hasText: "ghost" });
   check("unknown image: root as info, not counted", await ghost.count() === 1 && await ghost.getAttribute("data-severity") === "info" && /may run as root/.test(await ghost.innerText()));
   check("nothing for the hardened service", await p.locator(".compose-hint .compose-hint__service:text-is('safe')").count() === 0);
   const groups = await p.locator(".compose-hints__group").allInnerTexts();
   check("groups: security first, then reliability", groups.map(g => g.toLowerCase()).join() === "security,reliability", groups);
   check("reliability hints have no severity label", await p.locator(".compose-hints__list[data-group='reliability'] .compose-hint__sev").count() === 0);
-  const rootHint = p.locator(".compose-hint[data-rule='root'][data-severity='medium']");
+  const rootHint = p.locator(".compose-hint[data-rule='root'][data-severity='medium']").first();
   check("fix example shown", /user: "1000:1000"/.test(await rootHint.locator(".compose-hint__example").innerText().catch(() => "")));
   check("panel grade", await p.getAttribute("#compose-hints-grade", "data-grade") === "F");
   const sevOrder = await p.locator(".compose-hints__list[data-group='security'] .compose-hint").evaluateAll(xs => xs.map(x => x.dataset.severity));
@@ -119,7 +132,7 @@ const SAFE = RISKY.slice(RISKY.indexOf("  safe:")).replace(/^/, "services:\n");
   await p.screenshot({ path: S + "/hardening-editor.png" });
 
   // ---- Hidden hints do not count
-  for (const id of [ "privileged:app", "docker_socket:app" ]) {
+  for (const id of [ "privileged:app", "docker_socket:app", "cap_add:sockro" ]) {
     r = await agent("setComposeHintHidden", NAME, id, true);
     check("hidden " + id, r.ok, r);
   }
