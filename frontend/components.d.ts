@@ -89,6 +89,7 @@ declare module 'vue' {
     ScanPackages: typeof import('./src/components/scans/ScanPackages.vue')['default']
     Scans: typeof import('./src/components/settings/Scans.vue')['default']
     Security: typeof import('./src/components/settings/Security.vue')['default']
+    SecurityGrade: typeof import('./src/components/stack/SecurityGrade.vue')['default']
     ServerLog: typeof import('./src/components/logs/ServerLog.vue')['default']
     ServiceInspector: typeof import('./src/components/stack/ServiceInspector.vue')['default']
     SettingsCard: typeof import('./src/components/settings/SettingsCard.vue')['default']
