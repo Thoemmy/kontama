@@ -1,0 +1,13 @@
+# Issues are for bug reports and planned work. Ideas and questions go to
+# Discussions, security problems are reported privately.
+blank_issues_enabled: false
+contact_links:
+  - name: 💡 Feature idea
+    url: https://github.com/Thoemmy/kontama/discussions/new?category=feature-request
+    about: Suggest a feature or an improvement. Accepted ideas become issues.
+  - name: ❓ Ask for help
+    url: https://github.com/Thoemmy/kontama/discussions/new?category=ask-for-help
+    about: Questions about installing or using Kontama.
+  - name: 🛡️ Report a vulnerability
+    url: https://github.com/Thoemmy/kontama/security/advisories/new
+    about: Report security problems privately, never in a public issue.
