@@ -49,6 +49,8 @@ fs.appendFileSync(path.join(S, "images.jsonl"),
   await p.waitForSelector(".jobs__empty, .job-row", { timeout: 10000 });
   check("empty at first", (await p.innerText(".jobs-page")).includes("No jobs yet"));
   check("in the settings menu", await p.locator(".settings a[href*='/settings/jobs'], .settings__nav a:has-text('Scheduled jobs')").count() >= 1);
+  // The pins come with their own request, after the job list
+  await p.waitForSelector(".pin-row", { timeout: 10000 }).catch(() => {});
   const corePins = await p.locator(".pin-row").evaluateAll(rows => rows.map(r => r.dataset.repo + (r.querySelector(".pin-remove") ? "" : " core")));
   check("Kontama's images pinned from the start", corePins.includes("aquasec/trivy core") && corePins.includes("ghcr.io/sigstore/cosign/cosign core") && corePins.includes("busybox core"), corePins);
 
@@ -200,6 +202,8 @@ fs.appendFileSync(path.join(S, "images.jsonl"),
   // German
   await p.evaluate(() => localStorage.setItem("locale", "de"));
   await p.goto(BASE + "/settings/jobs"); await p.waitForSelector(".job-row", { timeout: 10000 });
+  // The German texts load after the page; wait for them
+  await p.waitForFunction(() => document.querySelector(".jobs-page")?.innerText.includes("Geplante Jobs"), null, { timeout: 10000 }).catch(() => {});
   const de = await p.innerText(".jobs-page");
   check("German", de.includes("Geplante Jobs") && de.includes("Jeden Sonntag um 04:30") && de.includes("2 Volumes gesichert") && de.includes("Nichts zu tun") && de.includes("aktuell"), de.slice(0, 800));
   await p.screenshot({ path: path.join(S, "jobs-de.png") });

@@ -5,16 +5,19 @@
  */
 import { computed, inject, ref, watch } from "vue";
 import type { ComputedRef, InjectionKey, Ref } from "vue";
-import { composeHints } from "./composeHints";
-import type { ComposeHint } from "./composeHints";
+import { composeHints, composeImages, securityGrade, severityCounts, SEVERITIES } from "../../../../common/compose-hints";
+import type { ComposeHint } from "../../../../common/compose-hints";
+import type { StackSecurity } from "./SecurityGrade.vue";
 import type { useStackContext } from "./context";
 
 const OPEN_KEY = "kontama.composeHintsOpen";
 
 export interface HintState {
     hints: ComputedRef<ComposeHint[]>;
-    /** Hints not hidden for this stack */
+    /** Hints not hidden for this stack, security first, the worst first */
     shown: ComputedRef<ComposeHint[]>;
+    /** Grade of the hints not hidden */
+    security: ComputedRef<StackSecurity>;
     hiddenHints: ComputedRef<ComposeHint[]>;
     /** Open hints per service */
     perService: ComputedRef<Record<string, number>>;
@@ -47,9 +50,44 @@ export function createHintState(ctx: ReturnType<typeof useStackContext>, root: a
     const stackName = computed(() => String(ctx.stack?.name ?? ""));
     const canHide = computed(() => /^[a-z0-9_-]+$/.test(stackName.value));
 
-    // The file with .env values, so ${IMAGE_TAG} counts as what it will be
-    const hints = computed<ComposeHint[]>(() => composeHints(ctx.envsubstJSONConfig));
+    // The user each image runs as, from the host, for the root check
+    const imageUsers = ref<Record<string, string>>({});
+    const images = computed(() => composeImages(ctx.envsubstJSONConfig).join("\n"));
+    let usersTimer: ReturnType<typeof setTimeout> | undefined;
+    watch(() => `${ctx.endpoint}\n${images.value}`, () => {
+        clearTimeout(usersTimer);
+        usersTimer = setTimeout(loadUsers, 400);
+    }, { immediate: true });
+
+    /** Ask the host which user each image runs as */
+    function loadUsers() {
+        const refs = images.value.split("\n").filter(Boolean);
+        if (refs.length === 0) {
+            imageUsers.value = {};
+            return;
+        }
+        const wanted = images.value;
+        root.emitAgent(ctx.endpoint, "imageUsers", refs, (res: { ok: boolean; users?: Record<string, string> }) => {
+            if (res.ok && wanted === images.value) {
+                imageUsers.value = res.users ?? {};
+            }
+        });
+    }
+
+    // The file with .env values, so ${IMAGE_TAG} counts as what it will be.
+    // Security first, the worst first; the order of the file within that.
+    const hints = computed<ComposeHint[]>(() => composeHints(ctx.envsubstJSONConfig, { imageUsers: imageUsers.value })
+        .map((hint, index) => ({ hint,
+            index }))
+        .sort((a, b) => (a.hint.group === b.hint.group ? 0 : a.hint.group === "security" ? -1 : 1)
+            || SEVERITIES.indexOf(a.hint.severity) - SEVERITIES.indexOf(b.hint.severity)
+            || a.index - b.index)
+        .map(({ hint }) => hint));
     const shown = computed(() => hints.value.filter(hint => !hidden.value.includes(hint.id)));
+    const security = computed<StackSecurity>(() => ({
+        grade: securityGrade(shown.value),
+        counts: severityCounts(shown.value),
+    }));
     const hiddenHints = computed(() => hints.value.filter(hint => hidden.value.includes(hint.id)));
     const perService = computed(() => {
         const counts: Record<string, number> = {};
@@ -120,6 +158,7 @@ export function createHintState(ctx: ReturnType<typeof useStackContext>, root: a
     return {
         hints,
         shown,
+        security,
         hiddenHints,
         perService,
         open,

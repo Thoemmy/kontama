@@ -64,6 +64,10 @@
                     <VulnBadges v-if="row.vulns && row.vulns.scanned > 0" :counts="row.vulns.counts" compact />
                     <span v-else class="stacks-table__none">—</span>
                 </template>
+                <template #cell-security="{ row }">
+                    <SecurityGrade v-if="row.stack.security" :security="row.stack.security" compact />
+                    <span v-else class="stacks-table__none">—</span>
+                </template>
                 <template #cell-host="{ row }">{{ row.host }}</template>
                 <template #actions="{ row }">
                     <StackRowActions v-if="row.stack.isManagedByKontama" :stack="row.stack" :url="row.url" />
@@ -113,6 +117,8 @@ import { onlineEndpoints, releaseHosts, requestAgent, stackSummary, useHosts } f
 import type { StackSummary } from "./hostData";
 import type { ImageUpdateReport } from "./dashboard/images";
 import { formatBytes } from "./stack/stackDetails";
+import SecurityGrade from "./stack/SecurityGrade.vue";
+import type { StackSecurity } from "./stack/SecurityGrade.vue";
 import { EXITED, RUNNING } from "../../../common/util-common";
 import { finishTask, startTask } from "../tasks";
 
@@ -122,6 +128,8 @@ interface ListStack {
     status: number;
     isManagedByKontama: boolean;
     git?: GitSummary;
+    /** Hardening grade, from hosts that work it out */
+    security?: StackSecurity | null;
 }
 
 interface Row {
@@ -144,7 +152,7 @@ interface StackScan {
     scanned: number;
 }
 
-type SortKey = "name" | "status" | "containers" | "cpu" | "memory" | "git" | "updates" | "vulns" | "host";
+type SortKey = "name" | "status" | "containers" | "cpu" | "memory" | "git" | "updates" | "vulns" | "security" | "host";
 
 const { t } = useI18n();
 const router = useRouter();
@@ -263,7 +271,7 @@ function sortBy(key: SortKey) {
     } else {
         sortKey.value = key;
         // Numbers: biggest first
-        sortDesc.value = [ "cpu", "memory", "containers", "updates", "vulns" ].includes(key);
+        sortDesc.value = [ "cpu", "memory", "containers", "updates", "vulns", "security" ].includes(key);
     }
 }
 
@@ -280,6 +288,8 @@ const sortValue = (row: Row): string | number => {
         case "git": return row.stack.git ? [ "error", "both", "behind", "drift", "synced" ].indexOf(gitState(row.stack.git)) : 9;
         case "updates": return row.updates;
         case "vulns": return row.vulns && row.vulns.scanned > 0 ? severityWeight(row.vulns.counts) : -1;
+        // Worst first when sorted descending; no grade at the end
+        case "security": return row.stack.security ? "ABCDF".indexOf(row.stack.security.grade) : -1;
         case "host": return row.host;
     }
 };
@@ -351,6 +361,10 @@ const columns = computed((): DkColumn<Row>[] => [
         sortable: true,
         class: "stacks-table__vulns",
         export: (row: Row) => row.vulns && row.vulns.scanned > 0 ? JSON.stringify(row.vulns.counts) : "" }] : []),
+    { key: "security",
+        label: t("securityGradeColumn"),
+        sortable: true,
+        export: row => row.stack.security?.grade ?? "" },
     ...(root.agentCount > 1 ? [{ key: "host",
         label: t("host"),
         sortable: true }] : []),

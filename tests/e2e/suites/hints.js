@@ -40,15 +40,17 @@ const BASE = "http://localhost:5001";
   };
   await openEditor();
   const ids = async () => p.locator(".compose-hints__list:not(.compose-hints__list--hidden) .compose-hint").evaluateAll(xs => xs.map(x => x.dataset.hint));
+  // The image's user comes from the host; it runs as www-data, so no root hint
+  await p.waitForFunction(() => document.querySelectorAll(".compose-hint").length > 0 && !document.querySelector(".compose-hint[data-rule='root']"), null, { timeout: 5000 }).catch(() => {});
   let list = await ids();
-  check("hints for demo: ports, restart, healthcheck, memory", list.join() === "ports:web:8080,restart:web,healthcheck:web,memory:web", list);
-  check("open by default, with count", await p.getAttribute("#compose-hints-toggle", "aria-expanded") === "true" && /4/.test(await p.innerText("#compose-hints-tab-open")));
+  check("hints for demo: security first, then reliability", list.join() === "no_new_privileges:web,read_only:web,ports:web:8080,restart:web,healthcheck:web,memory:web", list);
+  check("open by default, with count", await p.getAttribute("#compose-hints-toggle", "aria-expanded") === "true" && /6/.test(await p.innerText("#compose-hints-tab-open")));
   check("at the bottom of the compose file, above its status bar", await p.evaluate(() => {
     const panel = document.querySelector(".editor-file .compose-hints"); const status = document.querySelector(".editor-file__status");
     return !!panel && panel.nextElementSibling === status;
   }));
-  check("status bar chip", /4 hints/.test(await p.innerText("#compose-hints-chip")));
-  check("count in the service list", (await p.innerText(".editor-nav__item:has-text('web') .editor-nav__hints")).trim().startsWith("4"));
+  check("status bar chip", /6 hints/.test(await p.innerText("#compose-hints-chip")));
+  check("count in the service list", (await p.innerText(".editor-nav__item:has-text('web') .editor-nav__hints")).trim().startsWith("6"));
   const portText = await p.innerText(".compose-hint[data-hint='ports:web:8080']");
   check("hint text with service, value and fix", /web/.test(portText) && /publishes port 8080 on all interfaces/.test(portText) && /127\.0\.0\.1/.test(portText), portText);
   check("deploy not blocked", await p.locator(".stack-toolbar .btn:has-text('Save & deploy')").isEnabled());
@@ -57,18 +59,18 @@ const BASE = "http://localhost:5001";
   // The hints follow edits
   await p.fill("#image-web", "nginx"); await p.waitForTimeout(400);
   list = await ids();
-  check("image without tag: latest hint", list[0] === "latest:web" && /uses nginx without a fixed version/.test(await p.innerText(".compose-hint[data-hint='latest:web']")), list);
+  check("image without tag: latest hint", list.includes("latest:web") && /uses nginx without a fixed version/.test(await p.innerText(".compose-hint[data-hint='latest:web']")), list);
   await p.fill("#image-web", "nginx:latest"); await p.waitForTimeout(400);
   check(":latest too", (await ids()).includes("latest:web"));
   await p.fill("#image-web", "nginx:1.27-alpine"); await p.waitForTimeout(400);
   check("pinned version: no latest hint", !(await ids()).includes("latest:web"));
   await p.click(".segmented__item >> text=Unless stopped"); await p.waitForTimeout(400);
-  check("restart policy set: hint gone", !(await ids()).includes("restart:web") && /3 hints/.test(await p.innerText("#compose-hints-chip")));
+  check("restart policy set: hint gone", !(await ids()).includes("restart:web") && /6 hints/.test(await p.innerText("#compose-hints-chip")));
 
   // Hide one: kept on the host, compose.yaml unchanged
   await p.click(".compose-hint[data-hint='memory:web'] .compose-hint__hide");
   await p.waitForFunction(() => !document.querySelector(".compose-hints__list:not(.compose-hints__list--hidden) .compose-hint[data-hint='memory:web']"), null, { timeout: 5000 });
-  check("hidden: count and tab", /2 hints/.test(await p.innerText("#compose-hints-chip")) && /Hidden\s*1/i.test(await p.innerText("#compose-hints-tab-hidden")));
+  check("hidden: count and tab", /5 hints/.test(await p.innerText("#compose-hints-chip")) && /Hidden\s*1/i.test(await p.innerText("#compose-hints-tab-hidden")));
   r = await agent("composeHintsHidden", "demo");
   check("host remembers it", r.ok && r.hidden.join() === "memory:web", r);
   await p.click(".stack-toolbar >> text=Discard"); await p.waitForTimeout(1000);
@@ -102,14 +104,15 @@ const BASE = "http://localhost:5001";
 
   // Form view: the hints sit at the bottom of the form
   await p.click(".view-switch__item >> text=Form"); await p.waitForTimeout(300);
-  check("form view: hints under the form", await p.locator(".stack-editor__inspector .compose-hints .compose-hint").count() === 4 && await p.locator(".editor-file").count() === 0);
+  check("form view: hints under the form", await p.locator(".stack-editor__inspector .compose-hints .compose-hint").count() === 6 && await p.locator(".editor-file").count() === 0);
   await p.click(".view-switch__item >> text=Split");
 
   // German
   await p.evaluate(() => localStorage.setItem("locale", "de"));
   await openEditor("Bearbeiten");
+  await p.waitForFunction(() => !document.querySelector(".compose-hint[data-rule='root']"), null, { timeout: 5000 }).catch(() => {});
   const de = await p.innerText(".compose-hints") + await p.innerText("#compose-hints-chip");
-  check("German", /4 Hinweise/.test(de) && /Nichts davon blockiert das Deploy/.test(de) && /veröffentlicht Port 8080 auf allen Schnittstellen/.test(de) && /keine Neustart-Regel/.test(de) && /Ausblenden/.test(de), de.slice(0, 300));
+  check("German", /6 Hinweise/.test(de) && /Nichts davon blockiert das Deploy/.test(de) && /veröffentlicht Port 8080 auf allen Schnittstellen/.test(de) && /keine Neustart-Regel/.test(de) && /Ausblenden/.test(de), de.slice(0, 300));
   await p.evaluate(() => localStorage.setItem("locale", "en"));
   await p.click(".stack-toolbar >> text=Verwerfen").catch(() => {}); await p.waitForTimeout(800);
 
@@ -120,7 +123,8 @@ const BASE = "http://localhost:5001";
   await m.waitForTimeout(1500);
   await m.click(".mobile-top .dropdown-toggle"); await m.click(".mobile-top [role=menuitem] >> text=Edit");
   await m.waitForSelector(".compose-hints", { timeout: 10000 });
-  check("phone: hints shown", await m.locator(".compose-hint").count() === 4);
+  await m.waitForTimeout(1000);
+  check("phone: hints shown", await m.locator(".compose-hint").count() === 6);
   check("phone: no sideways scroll", await m.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
   await m.screenshot({ path: S + "/hints-phone.png" });
 

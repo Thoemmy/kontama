@@ -10,6 +10,7 @@ import { SignatureChecker } from "../signatures";
 import { ImageUpdateChecker } from "../image-updates";
 import { enforceStack } from "../enforcement";
 import { forgetHints, hiddenHints, setHintHidden } from "../compose-hints";
+import { imageUsers } from "../stack-hardening";
 
 /**
  * "Go ahead anyway" from the options: force and the admin's reason
@@ -96,6 +97,19 @@ export class DockerSocketHandler extends AgentSocketHandler {
             }
         });
 
+        // The user each image runs as, for the root check (stack-hardening.ts)
+        agentSocket.on("imageUsers", async (refs : unknown, callback) => {
+            try {
+                checkLogin(socket);
+                callbackResult({
+                    ok: true,
+                    users: await imageUsers(refs),
+                }, callback);
+            } catch (e) {
+                callbackError(e, callback);
+            }
+        });
+
         agentSocket.on("setComposeHintHidden", async (name : unknown, id : unknown, hidden : unknown, callback) => {
             try {
                 checkLogin(socket);
@@ -103,6 +117,8 @@ export class DockerSocketHandler extends AgentSocketHandler {
                     ok: true,
                     hidden: await setHintHidden(name, id, hidden),
                 }, callback);
+                // The grade in the stack list leaves hidden hints out
+                server.sendStackList(true);
             } catch (e) {
                 callbackError(e, callback);
             }
