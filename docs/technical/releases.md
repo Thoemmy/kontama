@@ -39,10 +39,20 @@ To build an existing release again, for example after a base image fix, run the 
 1. Checks out the tag and checks that it looks like a version.
 2. Sets the version in `package.json` and builds the frontend.
 3. Asks GitHub whether the release is a pre-release and which release is the latest, and works out the image tags from that.
-4. Builds and pushes both images. The build cache is reused, except for the base stage: it runs `apt-get upgrade`, so every release gets current Debian packages.
-5. Signs both images with keyless cosign. The certificate names the workflow and the tag, so users can check that GitHub Actions built the image from this repository.
-6. Adds a build provenance attestation for both images (`actions/attest`), stored with GitHub and next to the image in the registry.
-7. Verifies the signature and the attestation of what it just pushed, as a user would.
+4. Builds both images and pushes them by digest only, without a tag. The build cache is reused, except for the base stage: it runs `apt-get upgrade`, so every release gets current Debian packages.
+5. Scans every platform of both images with Trivy (`.github/scripts/trivy-gate.sh`). A critical vulnerability that has a fixed version stops the release here: the job fails and no tag moves. Everything else is listed in the job summary. Findings without a fix, mostly Debian packages, don't stop it.
+6. Signs both images with keyless cosign. The certificate names the workflow and the tag, so users can check that GitHub Actions built the image from this repository.
+7. Adds a build provenance attestation for both images (`actions/attest`), stored with GitHub and next to the image in the registry.
+8. Verifies the signature and the attestation of what it just pushed, as a user would.
+9. Points the tags at the checked digests (`docker buildx imagetools create`) and checks that each tag carries the signed digest.
+
+### When the scan stops a release
+
+The pushed digest stays in the registry without a tag; nobody pulls it by accident. Then:
+
+- Fixable in Kontama (an npm package): update it, merge, and publish a new patch release.
+- Fixable in the base image: run the workflow again by hand with the same tag. The base stage is never taken from the cache, so the rebuild gets the fixed packages.
+- Only in an exceptional case, when the finding doesn't affect Kontama and the release can't wait: run the workflow by hand with **allow-critical** ticked. The findings are then listed as warnings. Say why in the release notes.
 
 The identity to verify against is
 
@@ -58,7 +68,7 @@ The user guide shows the commands: [Verify the Kontama image](../user/updating.m
 
 ## Release check
 
-The release workflows only run after a merge or a release, so a broken one would only show then. **Release check** (`.github/workflows/release-check.yml`) runs on pull requests that change the release workflows, the Dockerfile, `package.json` or `package-lock.json`. It builds the release images without pushing them, for all three platforms, and verifies the published image with the cosign it installs. Signing itself can't be tried in a pull request.
+The release workflows only run after a merge or a release, so a broken one would only show then. **Release check** (`.github/workflows/release-check.yml`) runs on pull requests that change the release workflows, the Dockerfile, `package.json` or `package-lock.json`. It builds the release images without pushing them, for all three platforms, scans the amd64 images with the same Trivy gate as the release, and verifies the published image with the cosign it installs. Signing itself can't be tried in a pull request.
 
 ## Release notes
 
