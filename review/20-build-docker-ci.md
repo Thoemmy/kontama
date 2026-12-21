@@ -89,6 +89,8 @@ and check for a 2xx/3xx status.
 
 ## 20.5 The "close incorrect issue" workflow can't work, and uses default permissions — Low
 
+**Status: ✅ Fixed.** The workflow and its script are deleted; blank issues are off in the issue settings.
+
 `close-incorrect-issue.yml`:
 - runs `node extra/close-incorrect-issue.js`, which imports `@actions/github`, without any
   `npm ci`, so the import fails and the job errors on every new issue. The `node-version: [16]`
@@ -120,6 +122,8 @@ add `permissions: { issues: write }`, an install step, and pass the token via `e
 socket via `group_add`, as an option for users who want it.
 
 ## 20.7 Legacy release scripts contradict the release workflow — Low
+
+**Status: ✅ Fixed.** The scripts are removed from `package.json`, along with `release-nightly` and the helpers in `extra/`. Images are only pushed by the GitHub workflows.
 
 `package.json` still has `release-final`/`build:docker`, which push `latest`, `1`, `beta`
 **and** `nightly` all at once from a developer machine, and `build:docker-base`, which targets

@@ -268,15 +268,6 @@ const TRACKED: Record<string, Spec> = {
 };
 
 /**
- * Whether an event is a task
- * @param event Socket event
- * @returns Tracked
- */
-export function isTracked(event: string) {
-    return event in TRACKED;
-}
-
-/**
  * Start a task for a tracked event and wrap its callback
  * @param endpoint Host
  * @param event Socket event
