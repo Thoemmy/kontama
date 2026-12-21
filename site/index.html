@@ -28,6 +28,7 @@
 Kontama</a>
 <nav class="main-nav" aria-label="Main">
 <a href="#features">Features</a>
+<a href="#hosts">Hosts</a>
 <a href="#security">Security</a>
 <a href="#install">Install</a>
 <a href="https://github.com/Thoemmy/kontama#readme">Docs</a>
@@ -48,7 +49,7 @@ Star on GitHub</a>
 <a class="btn btn-primary" href="#install">Install in a minute</a>
 <a class="btn btn-outline" href="https://github.com/Thoemmy/kontama">View the source</a>
 </div>
-<p class="fineprint">Runs on amd64, arm64 and armv7 · Docker 20+ or Podman · English and German</p>
+<p class="fineprint">Runs on amd64, arm64 and armv7 · Docker 20+ or Podman · English and German · Signed images with SLSA provenance</p>
 </div>
 <div class="terminal">
 <div class="terminal-dots" aria-hidden="true"><span></span><span></span><span></span></div>
@@ -73,17 +74,17 @@ docker compose up -d
 <div class="window-main">
 <div class="window-title">
 <strong>Stacks</strong>
-<div class="chips"><span class="chip">2 hosts</span><span class="chip chip-danger">1 unhealthy</span></div>
+<div class="chips"><span class="chip">3 hosts</span><span class="chip chip-danger">1 unhealthy</span></div>
 </div>
 <div class="table-scroll">
 <table class="stacks">
 <caption class="skip">An example stack list</caption>
-<thead><tr><th scope="col">Stack</th><th scope="col">Host</th><th scope="col">Status</th><th scope="col">Image updates</th></tr></thead>
+<thead><tr><th scope="col">Stack</th><th scope="col">Host</th><th scope="col">Status</th><th scope="col">Image updates</th><th scope="col">Security</th></tr></thead>
 <tbody>
-<tr><th scope="row">nginx-proxy-manager</th><td>local</td><td><span class="ok">● running</span></td><td>up to date</td></tr>
-<tr><th scope="row">uptime-kuma</th><td>local</td><td><span class="ok">● running</span></td><td><span class="new">new tag available</span></td></tr>
-<tr><th scope="row">mariadb</th><td>nas</td><td><span class="bad">● unhealthy</span></td><td>up to date</td></tr>
-<tr><th scope="row">paperless</th><td>nas</td><td><span class="warn">● restarting</span></td><td>pinned</td></tr>
+<tr><th scope="row">nginx-proxy-manager</th><td>local</td><td><span class="ok">● running</span></td><td>up to date</td><td><span class="grade grade-a">A</span></td></tr>
+<tr><th scope="row">uptime-kuma</th><td>local</td><td><span class="ok">● running</span></td><td><span class="new">new tag available</span></td><td><span class="grade grade-b">B</span></td></tr>
+<tr><th scope="row">mariadb</th><td>nas <span class="host-kind">agent</span></td><td><span class="bad">● unhealthy</span></td><td>up to date</td><td><span class="grade grade-c">C</span></td></tr>
+<tr><th scope="row">paperless</th><td>nas <span class="host-kind">agent</span></td><td><span class="warn">● restarting</span></td><td>pinned</td><td><span class="grade grade-a">A</span></td></tr>
 </tbody>
 </table>
 </div>
@@ -116,8 +117,8 @@ docker compose up -d
 </article>
 <article class="card">
 <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg>
-<h3>Volumes and backups</h3>
-<p>Browse and edit the files in a volume. Back up, restore and test-restore, with scheduled backups that keep the last N.</p>
+<h3>Volumes, backups and jobs</h3>
+<p>Browse and edit the files in a volume. Back up, restore and test-restore. Scheduled jobs back up, update and clean up on their own, and one overview shows every backup on every host.</p>
 </article>
 <article class="card">
 <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="9" r="2.5"/><path d="M6 8.5v7M18 11.5c0 3-4 3-9.5 5.5"/></svg>
@@ -127,7 +128,7 @@ docker compose up -d
 <article class="card">
 <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="8" height="7" rx="1.5"/><rect x="13" y="4" width="8" height="7" rx="1.5"/><rect x="8" y="14" width="8" height="7" rx="1.5"/></svg>
 <h3>Several hosts</h3>
-<p>Manage stacks on several Docker hosts from one interface, with a command palette and a layout made for phones.</p>
+<p>Manage stacks on several Docker hosts from one interface, through light agents or full instances. <a href="#hosts">How it works</a></p>
 </article>
 </div>
 </section>
@@ -152,6 +153,120 @@ docker compose up -d
 </div>
 </section>
 
+<div id="hosts" class="band">
+<section class="wrap section">
+<div class="section-head">
+<p class="eyebrow">Several hosts</p>
+<h2>One Kontama in front, every Docker host behind it.</h2>
+<p class="lead">Run one Kontama as the control plane. Add your other hosts as light agents or as full instances, and manage all their stacks, images, volumes and backups from one place, with one sign-in.</p>
+</div>
+
+<figure class="topology" aria-labelledby="topology-cap">
+<div class="topo-you">
+<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg>
+<span>You and your team, in the browser or on the phone</span>
+</div>
+<div class="topo-link topo-link-down" aria-hidden="true"><span>HTTPS · SSO · roles</span></div>
+<div class="topo-main">
+<div class="topo-main-head">
+<span class="topo-tag">Control plane</span>
+<strong>Kontama</strong>
+<code>kontama.example.com</code>
+</div>
+<ul>
+<li>One list of all stacks, marked by host</li>
+<li>Users, roles and single sign-on</li>
+<li>Audit log, scans, jobs and backups for all hosts</li>
+<li>Its own stacks in <code>/opt/stacks</code></li>
+</ul>
+</div>
+<div class="topo-bus" aria-hidden="true"></div>
+<div class="topo-hosts">
+<div class="topo-host">
+<div class="topo-link topo-link-up" aria-hidden="true"><span>dials home</span></div>
+<div class="topo-card">
+<span class="topo-kind">Agent</span>
+<strong>NAS</strong>
+<p>No web UI, no open port. Connects out to the control plane over one WebSocket.</p>
+<p class="topo-stacks">paperless · mariadb · immich</p>
+</div>
+</div>
+<div class="topo-host">
+<div class="topo-link topo-link-up" aria-hidden="true"><span>dials home</span></div>
+<div class="topo-card">
+<span class="topo-kind">Agent</span>
+<strong>Edge box</strong>
+<p>Behind NAT or a firewall that only lets traffic out. Reconnects by itself.</p>
+<p class="topo-stacks">home-assistant · mosquitto</p>
+</div>
+</div>
+<div class="topo-host">
+<div class="topo-link topo-link-down" aria-hidden="true"><span>connects to :5001</span></div>
+<div class="topo-card">
+<span class="topo-kind topo-kind-instance">Instance</span>
+<strong>Office server</strong>
+<p>A full Kontama that people also use on its own. The control plane signs in with a local account there.</p>
+<p class="topo-stacks">gitea · wiki · nextcloud</p>
+</div>
+</div>
+</div>
+<figcaption id="topology-cap">Agents open the connection themselves, so the host needs no open port. For an instance, the control plane connects to its address.</figcaption>
+</figure>
+
+<div class="compare">
+<article class="card">
+<span class="topo-kind">Agent</span>
+<h3>For hosts you only manage from the control plane</h3>
+<ul class="ticks">
+<li>Slim image <code>ghcr.io/thoemmy/kontama-agent</code>, no web UI</li>
+<li>Joins with a one-time token, then keeps its own key</li>
+<li>People keep their role: a viewer stays a viewer</li>
+<li>Updated from the control plane with one click</li>
+</ul>
+</article>
+<article class="card">
+<span class="topo-kind topo-kind-instance">Instance</span>
+<h3>For hosts that should also work on their own</h3>
+<ul class="ticks">
+<li>The normal Kontama image, with its own web UI and users</li>
+<li>The control plane connects with a local account there</li>
+<li>That account's role limits what the control plane may do</li>
+<li>Updated on the instance itself</li>
+</ul>
+</article>
+</div>
+
+<div class="split split-tight">
+<div class="split-copy">
+<h3 class="sub">Add an agent in three steps</h3>
+<ol class="mini-steps">
+<li><strong>Create a join token.</strong> In Kontama, open Settings → Hosts &amp; agents, click <em>Install agent</em> and name the host.</li>
+<li><strong>Start the agent.</strong> Kontama shows a <code>compose.yaml</code> with its address and the token. Put it on the other host and run <code>docker compose up -d</code>.</li>
+<li><strong>Done.</strong> The agent joins within seconds. Its stacks show in the same lists, marked with the host's name.</li>
+</ol>
+<p class="fineprint">The token works once, for 24 hours. With a reverse proxy in front of Kontama, the proxy must pass WebSockets. <a href="https://github.com/Thoemmy/kontama/blob/master/docs/user/hosts.md">Hosts and agents in the docs</a></p>
+</div>
+<div class="terminal">
+<div class="terminal-dots" aria-hidden="true"><span></span><span></span><span></span></div>
+<pre id="agent-compose"><span class="c"># compose.yaml on the other host</span>
+services:
+  kontama-agent:
+    image: ghcr.io/thoemmy/kontama-agent:1
+    restart: unless-stopped
+    environment:
+      KONTAMA_CONTROL_URL: https://kontama.example.com
+      KONTAMA_JOIN_TOKEN: kj_…
+      KONTAMA_STACKS_DIR: /opt/stacks
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ./data:/app/data
+      - /opt/stacks:/opt/stacks
+<span class="go">→ docker compose up -d</span></pre>
+</div>
+</div>
+</section>
+</div>
+
 <div id="security" class="dark-band">
 <section class="wrap section">
 <div class="section-head">
@@ -162,6 +277,7 @@ docker compose up -d
 <div><h3>Vulnerability scans</h3><p>Trivy on demand, after a pull or on a schedule. CVEs across hosts, ranked with the CISA KEV list and EPSS scores.</p></div>
 <div><h3>SBOM</h3><p>The packages in every image, searchable across hosts, downloadable as CycloneDX or SPDX.</p></div>
 <div><h3>Signatures and enforcement</h3><p>Check images with cosign against your trust rules, including SLSA provenance. Block a deploy per host when a rule fails.</p></div>
+<div><h3>Hardening checks</h3><p>Every stack gets a grade from A to F for privileged mode, an open Docker socket, root users, host namespaces and more. The editor shows the fix.</p></div>
 <div><h3>Roles and audit</h3><p>Admin, editor and viewer. Single sign-on with OpenID Connect. An audit log of who did what, and why.</p></div>
 </div>
 </section>
@@ -179,6 +295,7 @@ docker compose up -d
 </ol>
 <div class="links">
 <a href="https://github.com/Thoemmy/kontama#settings">All settings</a>
+<a href="#hosts">Add another host</a>
 <a href="https://github.com/Thoemmy/kontama#how-to-update">How to update</a>
 <a href="https://github.com/Thoemmy/kontama/blob/master/docs/user/updating.md#verify-the-kontama-image">Verify the signed image</a>
 </div>
@@ -188,7 +305,7 @@ docker compose up -d
 <footer class="site-footer">
 <div class="wrap">
 <span>Kontama · MIT License · Based on <a href="https://github.com/louislam/dockge">Dockge</a> by Louis Lam</span>
-<nav aria-label="Footer"><a href="https://github.com/Thoemmy/kontama/issues">Issues</a><a href="https://github.com/Thoemmy/kontama/discussions">Discussions</a><a href="https://github.com/Thoemmy/kontama/releases">Releases</a></nav>
+<nav aria-label="Footer"><a href="https://github.com/Thoemmy/kontama/tree/master/docs">Docs</a><a href="https://github.com/Thoemmy/kontama/issues">Issues</a><a href="https://github.com/Thoemmy/kontama/discussions">Discussions</a><a href="https://github.com/Thoemmy/kontama/releases">Releases</a><a href="https://github.com/Thoemmy/kontama/blob/master/SECURITY.md">Security policy</a></nav>
 </div>
 </footer>
 
