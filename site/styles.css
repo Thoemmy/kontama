@@ -989,3 +989,40 @@ p {
     overflow-wrap: normal;
     overflow-x: auto;
 }
+
+/* Security grades and host kind in the preview */
+
+.grade {
+    display: inline-grid;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    border-radius: 7px;
+    font-weight: 700;
+    font-size: 13px;
+}
+
+.grade-a {
+    background: #e7f1ea;
+    color: var(--ok);
+}
+
+.grade-b {
+    background: #eef4e2;
+    color: #4a6a10;
+}
+
+.grade-c {
+    background: #fbf1cf;
+    color: var(--warn);
+}
+
+.host-kind {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--action);
+    background: #e2ecf8;
+    border-radius: 999px;
+    padding: 1px 8px;
+    margin-left: 4px;
+}

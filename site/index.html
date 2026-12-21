@@ -74,17 +74,17 @@ docker compose up -d
 <div class="window-main">
 <div class="window-title">
 <strong>Stacks</strong>
-<div class="chips"><span class="chip">2 hosts</span><span class="chip chip-danger">1 unhealthy</span></div>
+<div class="chips"><span class="chip">3 hosts</span><span class="chip chip-danger">1 unhealthy</span></div>
 </div>
 <div class="table-scroll">
 <table class="stacks">
 <caption class="skip">An example stack list</caption>
-<thead><tr><th scope="col">Stack</th><th scope="col">Host</th><th scope="col">Status</th><th scope="col">Image updates</th></tr></thead>
+<thead><tr><th scope="col">Stack</th><th scope="col">Host</th><th scope="col">Status</th><th scope="col">Image updates</th><th scope="col">Security</th></tr></thead>
 <tbody>
-<tr><th scope="row">nginx-proxy-manager</th><td>local</td><td><span class="ok">● running</span></td><td>up to date</td></tr>
-<tr><th scope="row">uptime-kuma</th><td>local</td><td><span class="ok">● running</span></td><td><span class="new">new tag available</span></td></tr>
-<tr><th scope="row">mariadb</th><td>nas</td><td><span class="bad">● unhealthy</span></td><td>up to date</td></tr>
-<tr><th scope="row">paperless</th><td>nas</td><td><span class="warn">● restarting</span></td><td>pinned</td></tr>
+<tr><th scope="row">nginx-proxy-manager</th><td>local</td><td><span class="ok">● running</span></td><td>up to date</td><td><span class="grade grade-a">A</span></td></tr>
+<tr><th scope="row">uptime-kuma</th><td>local</td><td><span class="ok">● running</span></td><td><span class="new">new tag available</span></td><td><span class="grade grade-b">B</span></td></tr>
+<tr><th scope="row">mariadb</th><td>nas <span class="host-kind">agent</span></td><td><span class="bad">● unhealthy</span></td><td>up to date</td><td><span class="grade grade-c">C</span></td></tr>
+<tr><th scope="row">paperless</th><td>nas <span class="host-kind">agent</span></td><td><span class="warn">● restarting</span></td><td>pinned</td><td><span class="grade grade-a">A</span></td></tr>
 </tbody>
 </table>
 </div>
