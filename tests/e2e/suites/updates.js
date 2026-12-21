@@ -244,7 +244,10 @@ fs.rmSync(REG_CALLS, { force: true });
   const found = (await p.locator("#image-update .ver-find").innerText().catch(() => "")).replace(/\s+/g, " ");
   check("pin: latest is 2.1.1 (also 2.1, 2)", found.includes("Same image as 2.1.1") && found.includes("(also 2.1, 2)"), found);
   const asked = read(REG_CALLS).split("\n").filter(l => l.startsWith("digest pinapp ")).map(l => l.slice(14));
-  check("pin: floating tags first, rc and nightly not asked, stops at the exact version", asked.indexOf("2") < asked.indexOf("2.1.1") && !asked.includes("2.2.0-rc1") && !asked.includes("nightly") && !asked.includes("1.9.0"), asked);
+  // The first batch (2, 2.1, 2.1.1) is asked in parallel, so the log order
+  // within it is random: exactly these three show the floating tags come
+  // first (2.1.0 is not asked) and the search stops at the exact version
+  check("pin: floating tags first, rc and nightly not asked, stops at the exact version", JSON.stringify([ ...asked ].sort()) === JSON.stringify([ "2", "2.1", "2.1.1" ]), asked);
   await p.locator("#image-update").screenshot({ path: path.join(S, "updates-pin-card.png") });
   await p.click("#image-update .ver-find__pin");
   await p.waitForSelector("#editor-file-compose .cm-content", { timeout: 15000 }).catch(() => {});
