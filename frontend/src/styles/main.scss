@@ -596,9 +596,6 @@ code {
     outline: none !important;
 }
 
-// Localization
-@import "localization.scss";
-
 // Keep toasts above the mobile tab bar (the container is outside the app root)
 body.mobile .Vue-Toastification__container.bottom-right {
     bottom: calc(68px + env(safe-area-inset-bottom));

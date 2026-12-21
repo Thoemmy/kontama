@@ -27,6 +27,8 @@ Click an image to see:
 
 Each host compares its images with their registry every 6 hours. A check asks the registry for the digest of each tag; Docker Hub doesn't count that as a pull. Settings → Image updates turns the automatic check off; images are then only checked with *Check updates*.
 
+![Settings for image updates](../img/settings-image-updates.png)
+
 | Update state | Meaning |
 |---|---|
 | Up to date | The local image is the newest for its tag |
