@@ -36,7 +36,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 120
     permissions:
-      contents: read
+      # contents: write to attach the SBOM files to the release
+      contents: write
       packages: write
       # cosign and the attestation get their signing certificate with the job's OIDC token
       id-token: write
@@ -208,9 +209,42 @@ jobs:
           subject-digest: ${{ steps.build-agent.outputs.digest }}
           push-to-registry: true
 
+      # A CycloneDX SBOM for each platform of both images: a signed
+      # attestation on the platform's digest (cosign verify-attestation
+      # --type cyclonedx) and a file on the GitHub release
+      - name: SBOM attestations
+        env:
+          GH_TOKEN: ${{ github.token }}
+          IMAGE: ${{ steps.tags.outputs.image }}
+          VERSION: ${{ steps.version.outputs.version }}
+          DIGEST: ${{ steps.build.outputs.digest }}
+          AGENT_DIGEST: ${{ steps.build-agent.outputs.digest }}
+          TRIVY_IMAGE: ghcr.io/aquasecurity/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36
+        run: |
+          mkdir -p "$RUNNER_TEMP/sbom" "$RUNNER_TEMP/trivy-cache"
+          : > "$RUNNER_TEMP/sbom/subjects"
+          for ref in "$IMAGE@$DIGEST" "$IMAGE-agent@$AGENT_DIGEST"; do
+            repo="${ref%@*}"
+            # The platform manifests of the index; buildx's own attestation
+            # manifests are marked unknown/unknown
+            docker buildx imagetools inspect --raw "$ref" | jq -r '.manifests[]
+              | select(.platform.os != "unknown")
+              | "\(.platform.os)-\(.platform.architecture)\(if .platform.variant then "-" + .platform.variant else "" end) \(.digest)"' |
+            while read -r platform digest; do
+              file="${repo##*/}-$VERSION-$platform.cdx.json"
+              docker run --rm -v "$RUNNER_TEMP:/out" -v "$RUNNER_TEMP/trivy-cache:/root/.cache/trivy" \
+                -v "$HOME/.docker/config.json:/root/.docker/config.json:ro" "$TRIVY_IMAGE" \
+                image --quiet --format cyclonedx --output "/out/sbom/$file" "$repo@$digest"
+              cosign attest --yes --type cyclonedx --predicate "$RUNNER_TEMP/sbom/$file" "$repo@$digest"
+              echo "$repo@$digest" >> "$RUNNER_TEMP/sbom/subjects"
+              echo "SBOM $file for $repo@$digest"
+            done
+          done
+          gh release upload "$TAG" "$RUNNER_TEMP"/sbom/*.cdx.json --clobber --repo "$GITHUB_REPOSITORY"
+
       # Check right away what users check: the signature, made by this
       # workflow on this ref, and the build provenance
-      - name: Verify the signature and the provenance
+      - name: Verify the signature, the provenance and the SBOMs
         env:
           GH_TOKEN: ${{ github.token }}
           IMAGE: ghcr.io/thoemmy/kontama
@@ -225,6 +259,11 @@ jobs:
             gh attestation verify "oci://$ref" --repo "$GITHUB_REPOSITORY" \
               --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/$WORKFLOW"
           done
+          while read -r ref; do
+            cosign verify-attestation "$ref" --type cyclonedx \
+              --certificate-identity "https://github.com/$GITHUB_REPOSITORY/.github/workflows/$WORKFLOW@$GITHUB_REF" \
+              --certificate-oidc-issuer https://token.actions.githubusercontent.com > /dev/null
+          done < "$RUNNER_TEMP/sbom/subjects"
 
       # Last: the tags point at the checked digests. imagetools copies the
       # index as it is, so the tags carry the same digest that was signed.

@@ -44,6 +44,21 @@ This identity only accepts images signed by the release workflow for a version t
 
 In Kontama, a [trust rule](security.md#trust-rules) for `ghcr.io/thoemmy/*` with the same identity and issuer shows it as verified. Kontama's identity patterns must match the whole identity, so keep the `.*` at the end.
 
+### SBOM
+
+Every release image comes with a CycloneDX SBOM (the list of all packages in it) for each platform. It is attached to the GitHub release as a file (for example `kontama-1.6.0-linux-amd64.cdx.json`) and to the platform's image as a signed attestation. To check and read the attestation, look up the digest of your platform first (`amd64`, `arm64` or `arm`):
+
+```bash
+DIGEST=$(docker buildx imagetools inspect ghcr.io/thoemmy/kontama:1 --raw \
+  | jq -r '.manifests[] | select(.platform.architecture == "amd64") | .digest')
+cosign verify-attestation "ghcr.io/thoemmy/kontama@$DIGEST" --type cyclonedx \
+  --certificate-identity-regexp '^https://github.com/Thoemmy/kontama/\.github/workflows/docker-release\.yml@refs/tags/v.*' \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+  | jq -r '.payload | @base64d | fromjson | .predicate.components | length'
+```
+
+The last line prints the number of packages. Releases from before the SBOM was added have none.
+
 ## Coming from Dockge
 
 Kontama started as a fork of Dockge:

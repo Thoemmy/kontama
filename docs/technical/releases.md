@@ -43,8 +43,9 @@ To build an existing release again, for example after a base image fix, run the 
 5. Scans every platform of both images with Trivy (`.github/scripts/trivy-gate.sh`). A critical vulnerability that has a fixed version stops the release here: the job fails and no tag moves. Everything else is listed in the job summary. Findings without a fix, mostly Debian packages, don't stop it.
 6. Signs both images with keyless cosign. The certificate names the workflow and the tag, so users can check that GitHub Actions built the image from this repository.
 7. Adds a build provenance attestation for both images (`actions/attest`), stored with GitHub and next to the image in the registry.
-8. Verifies the signature and the attestation of what it just pushed, as a user would.
-9. Points the tags at the checked digests (`docker buildx imagetools create`) and checks that each tag carries the signed digest.
+8. Creates a CycloneDX SBOM for each platform of both images with Trivy, attaches it to the platform's digest as a signed cosign attestation, and uploads the files to the GitHub release.
+9. Verifies the signature, the provenance and the SBOM attestations of what it just pushed, as a user would.
+10. Points the tags at the checked digests (`docker buildx imagetools create`) and checks that each tag carries the signed digest.
 
 ### When the scan stops a release
 
