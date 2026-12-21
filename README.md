@@ -8,6 +8,8 @@ A self-hosted manager for Docker `compose.yaml` stacks: easy to use, reactive an
 
 Kontama started as a fork of [Dockge](https://github.com/louislam/dockge) by Louis Lam and has grown its own look and features since.
 
+> **Status:** in active development. Stable releases follow [semantic versioning](https://semver.org/) and only change in a breaking way with a new major version; new features come as a beta first. See the [release channels](docs/technical/releases.md#channels) and the [supported versions](SECURITY.md#supported-versions).
+
 ## ⭐ Features
 
 **Stacks**
