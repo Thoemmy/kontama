@@ -1,12 +1,17 @@
 name: Docker Image - Release
 
 # Publishing a GitHub release (tag v1.0.0) builds the image and pushes it to
-# ghcr.io/thoemmy/kontama as 1.0.0, and also as 1 and latest when it is the
-# latest release. A pre-release is pushed as its version, and as beta when
+# ghcr.io/thoemmy/kontama as 1.0.0, and also as 1.0, 1 and latest when it is
+# the latest release. A pre-release is pushed as its version, and as beta when
 # it is the newest pre-release. GitHub's releases decide this, so building a
 # release again by hand (or publishing a fix for an older version) never
 # moves latest back. The app's update check reads the same releases. The
 # headless agent goes to ghcr.io/thoemmy/kontama-agent under the same tags.
+#
+# The images are pushed by digest first, without a tag. Trivy scans every
+# platform of both, and a critical vulnerability that has a fix stops the
+# release there: nobody pulls an untagged digest. Only after the scan, the
+# signature, the provenance and the check of both do the tags move.
 on:
   release:
     types: [published]
@@ -15,6 +20,10 @@ on:
       tag:
         description: "Existing release tag to build again, e.g. v1.0.0"
         required: true
+      allow-critical:
+        description: "Release even with critical vulnerabilities that have a fix (they are listed as warnings)"
+        type: boolean
+        default: false
 
 permissions: {}
 
@@ -27,7 +36,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 120
     permissions:
-      contents: read
+      # contents: write to attach the SBOM files to the release
+      contents: write
       packages: write
       # cosign and the attestation get their signing certificate with the job's OIDC token
       id-token: write
@@ -53,6 +63,8 @@ jobs:
           fi
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           echo "major=${VERSION%%.*}" >> "$GITHUB_OUTPUT"
+          MINOR="${VERSION%%-*}"
+          echo "minor=${MINOR%.*}" >> "$GITHUB_OUTPUT"
 
       - name: Set up Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -89,6 +101,7 @@ jobs:
           IMAGE: ghcr.io/${{ github.repository_owner }}/kontama
           VERSION: ${{ steps.version.outputs.version }}
           MAJOR: ${{ steps.version.outputs.major }}
+          MINOR: ${{ steps.version.outputs.minor }}
         run: |
           IMAGE="${IMAGE,,}"
           # Ask GitHub, also on a manual run, where there is no release event
@@ -96,16 +109,23 @@ jobs:
           LATEST=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name 2>/dev/null || true)
           NEWEST_PRE=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
             --jq '[.[] | select(.prerelease and (.draft | not))][0].tag_name // ""')
+          # The newest release of this minor version, so a fix for an older
+          # minor (1.4.2 after 1.5.0) still moves 1.4
+          NEWEST_IN_MINOR=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq "
+            [.[] | select((.prerelease or .draft | not) and (.tag_name | startswith(\"v$MINOR.\")))
+              | .tag_name] | sort_by(ltrimstr(\"v$MINOR.\") | tonumber? // -1) | last // \"\"")
           TAGS="$IMAGE:$VERSION"
           if [ "$PRERELEASE" = "true" ]; then
             [ "$TAG" = "$NEWEST_PRE" ] && TAGS="$TAGS,$IMAGE:beta"
-          elif [ "$TAG" = "$LATEST" ]; then
-            TAGS="$TAGS,$IMAGE:$MAJOR,$IMAGE:latest"
+          else
+            [ "$TAG" = "$NEWEST_IN_MINOR" ] && TAGS="$TAGS,$IMAGE:$MINOR"
+            [ "$TAG" = "$LATEST" ] && TAGS="$TAGS,$IMAGE:$MAJOR,$IMAGE:latest"
           fi
+          echo "image=$IMAGE" >> "$GITHUB_OUTPUT"
           echo "tags=$TAGS" >> "$GITHUB_OUTPUT"
           # The headless agent, under the same tags
           echo "agent-tags=${TAGS//$IMAGE:/$IMAGE-agent:}" >> "$GITHUB_OUTPUT"
-          echo "Pushing $TAGS (pre-release: $PRERELEASE, latest release: ${LATEST:-none}, newest pre-release: ${NEWEST_PRE:-none})"
+          echo "Will tag $TAGS (pre-release: $PRERELEASE, latest release: ${LATEST:-none}, newest in $MINOR: ${NEWEST_IN_MINOR:-none}, newest pre-release: ${NEWEST_PRE:-none})"
 
       - name: Build and push
         id: build
@@ -115,8 +135,8 @@ jobs:
           file: docker/Dockerfile
           target: release
           platforms: linux/amd64,linux/arm64,linux/arm/v7
-          push: true
-          tags: ${{ steps.tags.outputs.tags }}
+          # By digest only: the tags follow once the image passed the checks
+          outputs: type=image,name=${{ steps.tags.outputs.image }},push-by-digest=true,name-canonical=true,push=true
           cache-from: type=gha,scope=release
           # The base stage runs apt-get upgrade: never from the cache, so each
           # build gets the current Debian packages and Docker CLI
@@ -131,10 +151,27 @@ jobs:
           file: docker/Dockerfile
           target: agent
           platforms: linux/amd64,linux/arm64,linux/arm/v7
-          push: true
-          tags: ${{ steps.tags.outputs.agent-tags }}
+          outputs: type=image,name=${{ steps.tags.outputs.image }}-agent,push-by-digest=true,name-canonical=true,push=true
           cache-from: type=gha,scope=release
           no-cache-filters: base
+
+      # Every platform of both images, before anything is signed or tagged
+      - name: Scan the images with Trivy
+        env:
+          IMAGE: ${{ steps.tags.outputs.image }}
+          DIGEST: ${{ steps.build.outputs.digest }}
+          AGENT_DIGEST: ${{ steps.build-agent.outputs.digest }}
+          TRIVY_IMAGE: ghcr.io/aquasecurity/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36
+          ALLOW_CRITICAL: ${{ inputs.allow-critical || false }}
+        run: |
+          failed=0
+          for ref in "$IMAGE@$DIGEST" "$IMAGE-agent@$AGENT_DIGEST"; do
+            for platform in linux/amd64 linux/arm64 linux/arm/v7; do
+              .github/scripts/trivy-gate.sh "$ref" "$platform" || failed=1
+            done
+          done
+          # All six reports are in the summary before the job stops
+          exit "$failed"
 
       # Keyless cosign signature (Sigstore). Kontama shows it as verified
       # with a trust rule such as ghcr.io/thoemmy/* signed by
@@ -172,9 +209,42 @@ jobs:
           subject-digest: ${{ steps.build-agent.outputs.digest }}
           push-to-registry: true
 
+      # A CycloneDX SBOM for each platform of both images: a signed
+      # attestation on the platform's digest (cosign verify-attestation
+      # --type cyclonedx) and a file on the GitHub release
+      - name: SBOM attestations
+        env:
+          GH_TOKEN: ${{ github.token }}
+          IMAGE: ${{ steps.tags.outputs.image }}
+          VERSION: ${{ steps.version.outputs.version }}
+          DIGEST: ${{ steps.build.outputs.digest }}
+          AGENT_DIGEST: ${{ steps.build-agent.outputs.digest }}
+          TRIVY_IMAGE: ghcr.io/aquasecurity/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36
+        run: |
+          mkdir -p "$RUNNER_TEMP/sbom" "$RUNNER_TEMP/trivy-cache"
+          : > "$RUNNER_TEMP/sbom/subjects"
+          for ref in "$IMAGE@$DIGEST" "$IMAGE-agent@$AGENT_DIGEST"; do
+            repo="${ref%@*}"
+            # The platform manifests of the index; buildx's own attestation
+            # manifests are marked unknown/unknown
+            docker buildx imagetools inspect --raw "$ref" | jq -r '.manifests[]
+              | select(.platform.os != "unknown")
+              | "\(.platform.os)-\(.platform.architecture)\(if .platform.variant then "-" + .platform.variant else "" end) \(.digest)"' |
+            while read -r platform digest; do
+              file="${repo##*/}-$VERSION-$platform.cdx.json"
+              docker run --rm -v "$RUNNER_TEMP:/out" -v "$RUNNER_TEMP/trivy-cache:/root/.cache/trivy" \
+                -v "$HOME/.docker/config.json:/root/.docker/config.json:ro" "$TRIVY_IMAGE" \
+                image --quiet --format cyclonedx --output "/out/sbom/$file" "$repo@$digest"
+              cosign attest --yes --type cyclonedx --predicate "$RUNNER_TEMP/sbom/$file" "$repo@$digest"
+              echo "$repo@$digest" >> "$RUNNER_TEMP/sbom/subjects"
+              echo "SBOM $file for $repo@$digest"
+            done
+          done
+          gh release upload "$TAG" "$RUNNER_TEMP"/sbom/*.cdx.json --clobber --repo "$GITHUB_REPOSITORY"
+
       # Check right away what users check: the signature, made by this
       # workflow on this ref, and the build provenance
-      - name: Verify the signature and the provenance
+      - name: Verify the signature, the provenance and the SBOMs
         env:
           GH_TOKEN: ${{ github.token }}
           IMAGE: ghcr.io/thoemmy/kontama
@@ -189,3 +259,36 @@ jobs:
             gh attestation verify "oci://$ref" --repo "$GITHUB_REPOSITORY" \
               --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/$WORKFLOW"
           done
+          while read -r ref; do
+            cosign verify-attestation "$ref" --type cyclonedx \
+              --certificate-identity "https://github.com/$GITHUB_REPOSITORY/.github/workflows/$WORKFLOW@$GITHUB_REF" \
+              --certificate-oidc-issuer https://token.actions.githubusercontent.com > /dev/null
+          done < "$RUNNER_TEMP/sbom/subjects"
+
+      # Last: the tags point at the checked digests. imagetools copies the
+      # index as it is, so the tags carry the same digest that was signed.
+      - name: Tag the images
+        env:
+          IMAGE: ${{ steps.tags.outputs.image }}
+          DIGEST: ${{ steps.build.outputs.digest }}
+          AGENT_DIGEST: ${{ steps.build-agent.outputs.digest }}
+          TAGS: ${{ steps.tags.outputs.tags }}
+          AGENT_TAGS: ${{ steps.tags.outputs.agent-tags }}
+        run: |
+          tag() {
+            local args=()
+            IFS=, read -ra tags <<< "$2"
+            for t in "${tags[@]}"; do args+=(-t "$t"); done
+            docker buildx imagetools create "${args[@]}" "$1"
+            for t in "${tags[@]}"; do
+              got=$(docker buildx imagetools inspect "$t" --format '{{json .Manifest}}' | jq -r .digest)
+              if [ "$got" != "${1#*@}" ]; then
+                echo "::error::$t points at $got, not at the signed ${1#*@}"
+                exit 1
+              fi
+            done
+          }
+          tag "$IMAGE@$DIGEST" "$TAGS"
+          tag "$IMAGE-agent@$AGENT_DIGEST" "$AGENT_TAGS"
+          echo "Tagged: $TAGS" | tee -a "$GITHUB_STEP_SUMMARY"
+

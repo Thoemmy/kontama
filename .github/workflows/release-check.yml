@@ -14,6 +14,7 @@ on:
       - ".github/workflows/docker-release.yml"
       - ".github/workflows/nightly-release.yml"
       - ".github/workflows/release-check.yml"
+      - ".github/scripts/**"
       - "docker/**"
       - "package.json"
       - "package-lock.json"
@@ -99,24 +100,28 @@ jobs:
           tags: kontama:check
           cache-from: type=gha,scope=release
 
-      # What Trivy finds in the image, as Kontama's own scan would show it.
-      # Informational: Debian findings without a fix can't be closed here.
-      - name: Scan the image with Trivy
+      - name: Build the amd64 agent for the scan
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: docker/Dockerfile
+          target: agent
+          platforms: linux/amd64
+          load: true
+          tags: kontama-agent:check
+          cache-from: type=gha,scope=release
+
+      # The same gate as the release: a critical vulnerability that has a fix
+      # fails the check, so it is found here and not on release day. The rest
+      # is listed in the job summary.
+      - name: Scan the images with Trivy
         env:
           TRIVY_IMAGE: ghcr.io/aquasecurity/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36
         run: |
-          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v "$RUNNER_TEMP:/out" "$TRIVY_IMAGE" \
-            image --quiet --scanners vuln --format json --output /out/trivy.json kontama:check
-          {
-            echo "### Trivy: kontama:check (amd64)"
-            echo
-            jq -r '[.Results[]?.Vulnerabilities[]?.Severity] | group_by(.) | map("- \(.[0]): \(length)") | .[]' "$RUNNER_TEMP/trivy.json"
-            echo
-            echo "| Critical | Package | Installed | Fixed | Where |"
-            echo "|---|---|---|---|---|"
-            jq -r '.Results[]? | .Target as $t | .Vulnerabilities[]? | select(.Severity == "CRITICAL")
-              | "| \(.VulnerabilityID) | \(.PkgName) | \(.InstalledVersion) | \(.FixedVersion // "-") | \($t) |"' "$RUNNER_TEMP/trivy.json"
-          } | tee -a "$GITHUB_STEP_SUMMARY"
+          failed=0
+          .github/scripts/trivy-gate.sh kontama:check || failed=1
+          .github/scripts/trivy-gate.sh kontama-agent:check || failed=1
+          exit "$failed"
 
       - name: Install cosign
         uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4

@@ -1,0 +1,58 @@
+name: "🚀 Release"
+description: "Track one release, from the beta to the stable release. For maintainers."
+title: "Release vX.Y.Z"
+labels: [release]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        One issue per minor release, from the first beta to the stable release. The steps are explained in [docs/technical/releases.md](https://github.com/Thoemmy/kontama/blob/master/docs/technical/releases.md). Leave the boxes empty when you create the issue and tick them in the issue as you go.
+  - type: input
+    id: version
+    attributes:
+      label: "Version"
+      description: "The stable version this leads to."
+      placeholder: "1.6.0"
+    validations:
+      required: true
+  - type: input
+    id: milestone
+    attributes:
+      label: "Milestone"
+      description: "Link to the milestone, if there is one."
+  - type: textarea
+    id: highlights
+    attributes:
+      label: "Highlights"
+      description: "What users get, in a few lines. This becomes the start of the release notes."
+    validations:
+      required: true
+  - type: textarea
+    id: breaking
+    attributes:
+      label: "Breaking changes and update steps"
+      description: "Anything users must do when they update: a new variable, a changed default, a step for the agents. Write \"None\" if there is nothing."
+    validations:
+      required: true
+  - type: checkboxes
+    id: beta
+    attributes:
+      label: "Beta"
+      options:
+        - label: "Milestone closed or moved: no open issue left that should be in this release"
+        - label: "master is green: CI, UI tests, release check"
+        - label: "No open Dependabot or code scanning alert marked critical or high"
+        - label: "Pre-release vX.Y.0-beta.1 published with draft notes"
+        - label: "Release workflow green: scan, signature, provenance and SBOM verified"
+        - label: "Beta running on a test host for about a week, update from the last stable release tried"
+  - type: checkboxes
+    id: stable
+    attributes:
+      label: "Stable"
+      options:
+        - label: "Fixes from the beta merged, and a new beta published for anything bigger"
+        - label: "Release notes final: highlights, fixes, settings, update steps"
+        - label: "Docs updated (docs/user, docs/technical, README if needed)"
+        - label: "Release vX.Y.0 published on master and marked as the latest release"
+        - label: "Release workflow green; latest, X, X.Y and X.Y.Z point at the new digest"
+        - label: "An existing Kontama shows the update, and the agents update from the Hosts page"

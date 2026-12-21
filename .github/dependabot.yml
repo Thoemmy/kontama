@@ -5,6 +5,9 @@
 # The base images in docker/Dockerfile (node, golang) are pinned by digest;
 # Dependabot proposes new digests and minor versions the same way, and those
 # pull requests run the release check too.
+# The npm packages: minor and patch versions in one PR a week, majors as PRs
+# of their own. package.json and package-lock.json changes run the release
+# check, which builds the image with them for all three platforms.
 version: 2
 updates:
   - package-ecosystem: github-actions
@@ -33,3 +36,15 @@ updates:
     groups:
       base-images:
         patterns: ["*"]
+
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 10
+    groups:
+      npm:
+        patterns: ["*"]
+        update-types: [minor, patch]
