@@ -24,15 +24,50 @@ Versions follow [semantic versioning](https://semver.org/): `1.4.0`, and `1.5.0-
 
 GitHub's own release list decides which tags move. So building an older release again, or publishing a fix for an older major version, never moves `latest` back.
 
+## Channels
+
+| Channel | Image tag | Who it is for |
+|---|---|---|
+| Nightly | `nightly` | Testing what was merged today. Can break. |
+| Beta | `beta`, `X.Y.0-beta.N` | Trying the next minor release. Feature complete, may still have bugs. |
+| Stable | `latest`, `X`, `X.Y`, `X.Y.Z` | Everyone else. |
+
+Every minor release starts as a beta: `1.6.0-beta.1`, then `-beta.2` for fixes. When a beta has run for about a week without new problems, the same commit (or the last fix) is released as `1.6.0`. Patch releases (`1.6.1`) fix bugs and security problems only and skip the beta when the fix is small.
+
+## What counts as breaking
+
+A change is breaking when an update from the previous release needs the user to do something, or stops something that worked:
+
+- An environment variable, setting or default that is removed or renamed, or a default that changes behaviour.
+- A database or data folder change that can't be undone by going back to the previous version.
+- A stack, compose file or backup that worked and no longer does.
+- An agent that must be updated in the same step as the main Kontama.
+- A permission that a role loses.
+
+Breaking changes wait for the next major version, or come with a migration that does the step for the user. Until then the old way keeps working, with a deprecation note in the release notes and in the app. A new feature, a new setting with a safe default, or a stricter check that can be turned off is not breaking.
+
+## Support policy
+
+| Version | Security fixes | Bug fixes |
+|---|---|---|
+| Latest minor release (for example 1.6.x) | Yes | Yes |
+| The minor release before it (1.5.x) | Yes, for 30 days after the next minor release | No |
+| Older releases, betas and nightly | No | No |
+
+A fix comes as a patch release of the supported minor versions, and the images of supported versions are rebuilt when the base image gets a security fix. `SECURITY.md` says the same for reporters.
+
 ## Making a release
 
-1. Make sure `master` is green: CI and the UI tests.
-2. Write the release notes (format below).
-3. On GitHub, draft a new release with a new tag `vX.Y.Z` on `master`, paste the notes, and choose whether it is a pre-release.
-4. Publish it. That starts **Docker Image - Release** (`.github/workflows/docker-release.yml`).
-5. Wait for the workflow to finish. Its last step verifies the published images.
+Each minor release gets a **Release** issue (the issue form of the same name), which holds the checklist. In short:
 
-To build an existing release again, for example after a base image fix, run the same workflow by hand with the tag as input.
+1. Make sure `master` is green: CI, the UI tests and the release check. No open critical or high Dependabot or code scanning alert.
+2. Write the release notes (format below).
+3. On GitHub, draft a new release with the tag `vX.Y.0-beta.1` on `master`, paste the notes, and tick **Set as a pre-release**. Publish it. That starts **Docker Image - Release** (`.github/workflows/docker-release.yml`).
+4. Wait for the workflow to finish. If the scan stops it, see below. Its last steps verify the images and then move the tags.
+5. Run the beta for about a week, on a test host updated from the last stable release.
+6. Publish `vX.Y.0` on `master` as a normal release, marked as the latest release. Agents can then be updated from the Hosts page.
+
+A patch release is steps 1 to 4 with a normal release and the tag `vX.Y.Z`. To build an existing release again, for example after a base image fix, run the same workflow by hand with the tag as input.
 
 ## What the release workflow does
 
@@ -70,6 +105,53 @@ The user guide shows the commands: [Verify the Kontama image](../user/updating.m
 ## Release check
 
 The release workflows only run after a merge or a release, so a broken one would only show then. **Release check** (`.github/workflows/release-check.yml`) runs on pull requests that change the release workflows, the Dockerfile, `package.json` or `package-lock.json`. It builds the release images without pushing them, for all three platforms, scans the amd64 images with the same Trivy gate as the release, and verifies the published image with the cosign it installs. Signing itself can't be tried in a pull request.
+
+## Dependency updates and scans
+
+- **Dependabot** (`.github/dependabot.yml`) proposes updates once a week for the GitHub Actions, the base images and the npm packages. Only versions that are a week old are proposed. Minor and patch versions come grouped in one pull request per ecosystem; major versions come one by one.
+- **Dependency scan** (a job in `.github/workflows/ci.yml`) checks `package-lock.json` with Trivy on every pull request. For now it only warns: findings are in the job summary and show as warnings on the pull request.
+- **Release check** and the release itself scan the images and fail on a critical vulnerability that has a fix (see above).
+- **CodeQL** (GitHub's default setup) scans the code on pull requests and on `master`.
+
+## Repository settings
+
+These settings are made on GitHub by a repository admin and are not stored in the repository. They are the part of the release process that the workflows can't do themselves.
+
+### Protect master
+
+**Settings → Rules → Rulesets → Default Branch Rules** (the ruleset that already blocks deletion and force pushes), then under **Branch rules**:
+
+1. Tick **Require a pull request before merging**. Required approvals can stay at 0 while there is one maintainer; tick **Dismiss stale pull request approvals when new commits are pushed** if you set it higher later.
+2. Tick **Require status checks to pass**, tick **Require branches to be up to date before merging**, and add these checks: `ubuntu-latest`, `windows-latest`, `UI tests 1/4`, `UI tests 2/4`, `UI tests 3/4`, `UI tests 4/4`. Only checks that have run in the last week can be picked; open a pull request first if one is missing. Don't add `Build the release image (no push)`: it only runs when the release files change, and a required check that never runs blocks the merge.
+3. Tick **Require code scanning results** with the tool **CodeQL**, so a pull request with a new high or critical alert can't be merged.
+4. Leave **Bypass list** empty, or add only yourself as **Repository admin** for emergencies.
+5. **Save changes**.
+
+### Protect release tags
+
+**Settings → Rules → Rulesets → New ruleset → New tag ruleset**:
+
+1. Name: `Release tags`, **Enforcement status**: Active.
+2. **Target tags → Add target → Include by pattern**: `v*`.
+3. Tick **Restrict updates**, **Restrict deletions** and **Block force pushes**. Leave **Restrict creations** off: publishing a release creates the tag.
+4. **Bypass list**: add **Repository admin**, so a broken tag can still be fixed by hand.
+5. **Create**.
+
+A published version tag can then not be moved to another commit, so `v1.6.0` always means the same code as the signed image.
+
+### Security features
+
+**Settings → Advanced Security** (on older pages: **Code security and analysis**):
+
+1. **Private vulnerability reporting**: **Enable**. Reporters then use **Security → Report a vulnerability**, and GitHub notifies the maintainers.
+2. **Dependabot alerts**: on. **Dependabot security updates**: **Enable**, so a fix for an alert comes as a pull request right away, outside the weekly schedule.
+3. **Grouped security updates**: on.
+4. **Code scanning → CodeQL analysis**: keep the default setup.
+5. **Secret Protection** and **Push protection**: keep them on.
+
+### Alert notifications
+
+To get a mail for every new Dependabot alert: on your profile, **Settings → Notifications → Dependabot alerts**, choose **Email**.
 
 ## Release notes
 
