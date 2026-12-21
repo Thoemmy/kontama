@@ -24,6 +24,7 @@ The same tags exist for `ghcr.io/thoemmy/kontama` and `ghcr.io/thoemmy/kontama-a
 | Tag | |
 |---|---|
 | `1` | The latest 1.x release (recommended) |
+| `1.4` | The latest 1.4.x release: fixes only, no new features |
 | `latest` | The latest release |
 | `1.4.0` | Exactly this version |
 | `beta` | The newest pre-release |

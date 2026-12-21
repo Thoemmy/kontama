@@ -16,6 +16,7 @@ Versions follow [semantic versioning](https://semver.org/): `1.4.0`, and `1.5.0-
 | Image tag | Points to |
 |---|---|
 | `1.4.0` | That release |
+| `1.4` | The latest release of minor version 1.4, so fixes come in but no new features |
 | `1` | The latest release of major version 1 |
 | `latest` | The latest release |
 | `beta` | The newest pre-release |

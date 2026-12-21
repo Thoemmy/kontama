@@ -1,8 +1,8 @@
 name: Docker Image - Release
 
 # Publishing a GitHub release (tag v1.0.0) builds the image and pushes it to
-# ghcr.io/thoemmy/kontama as 1.0.0, and also as 1 and latest when it is the
-# latest release. A pre-release is pushed as its version, and as beta when
+# ghcr.io/thoemmy/kontama as 1.0.0, and also as 1.0, 1 and latest when it is
+# the latest release. A pre-release is pushed as its version, and as beta when
 # it is the newest pre-release. GitHub's releases decide this, so building a
 # release again by hand (or publishing a fix for an older version) never
 # moves latest back. The app's update check reads the same releases. The
@@ -53,6 +53,8 @@ jobs:
           fi
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           echo "major=${VERSION%%.*}" >> "$GITHUB_OUTPUT"
+          MINOR="${VERSION%%-*}"
+          echo "minor=${MINOR%.*}" >> "$GITHUB_OUTPUT"
 
       - name: Set up Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -89,6 +91,7 @@ jobs:
           IMAGE: ghcr.io/${{ github.repository_owner }}/kontama
           VERSION: ${{ steps.version.outputs.version }}
           MAJOR: ${{ steps.version.outputs.major }}
+          MINOR: ${{ steps.version.outputs.minor }}
         run: |
           IMAGE="${IMAGE,,}"
           # Ask GitHub, also on a manual run, where there is no release event
@@ -96,16 +99,22 @@ jobs:
           LATEST=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name 2>/dev/null || true)
           NEWEST_PRE=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
             --jq '[.[] | select(.prerelease and (.draft | not))][0].tag_name // ""')
+          # The newest release of this minor version, so a fix for an older
+          # minor (1.4.2 after 1.5.0) still moves 1.4
+          NEWEST_IN_MINOR=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq "
+            [.[] | select((.prerelease or .draft | not) and (.tag_name | startswith(\"v$MINOR.\")))
+              | .tag_name] | sort_by(ltrimstr(\"v$MINOR.\") | tonumber? // -1) | last // \"\"")
           TAGS="$IMAGE:$VERSION"
           if [ "$PRERELEASE" = "true" ]; then
             [ "$TAG" = "$NEWEST_PRE" ] && TAGS="$TAGS,$IMAGE:beta"
-          elif [ "$TAG" = "$LATEST" ]; then
-            TAGS="$TAGS,$IMAGE:$MAJOR,$IMAGE:latest"
+          else
+            [ "$TAG" = "$NEWEST_IN_MINOR" ] && TAGS="$TAGS,$IMAGE:$MINOR"
+            [ "$TAG" = "$LATEST" ] && TAGS="$TAGS,$IMAGE:$MAJOR,$IMAGE:latest"
           fi
           echo "tags=$TAGS" >> "$GITHUB_OUTPUT"
           # The headless agent, under the same tags
           echo "agent-tags=${TAGS//$IMAGE:/$IMAGE-agent:}" >> "$GITHUB_OUTPUT"
-          echo "Pushing $TAGS (pre-release: $PRERELEASE, latest release: ${LATEST:-none}, newest pre-release: ${NEWEST_PRE:-none})"
+          echo "Pushing $TAGS (pre-release: $PRERELEASE, latest release: ${LATEST:-none}, newest in $MINOR: ${NEWEST_IN_MINOR:-none}, newest pre-release: ${NEWEST_PRE:-none})"
 
       - name: Build and push
         id: build
