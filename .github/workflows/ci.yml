@@ -107,3 +107,44 @@ jobs:
           if-no-files-found: ignore
           # The work folder is .work, and hidden files are left out by default
           include-hidden-files: true
+
+  # Known vulnerabilities in the npm packages (package-lock.json), as a
+  # warning for now: the job never fails, the findings are in its summary
+  # and show as warnings on the pull request
+  dependencies:
+    name: Dependency scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    env:
+      TRIVY_IMAGE: ghcr.io/aquasecurity/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Scan package-lock.json with Trivy
+        run: |
+          docker run --rm -v "$PWD:/src:ro" -v "$RUNNER_TEMP:/out" "$TRIVY_IMAGE" \
+            fs --quiet --scanners vuln --format json --output /out/deps.json /src/package-lock.json
+          R="$RUNNER_TEMP/deps.json"
+          {
+            echo "### Trivy: npm dependencies"
+            echo
+            jq -r '[.Results[]?.Vulnerabilities[]?.Severity] | group_by(.) | map("- \(.[0]): \(length)") | .[] ' "$R"
+            if jq -e '[.Results[]?.Vulnerabilities[]?] | length == 0' "$R" > /dev/null; then
+              echo "No known vulnerabilities."
+            fi
+            echo
+            if jq -e '[.Results[]?.Vulnerabilities[]? | select(.Severity == "CRITICAL" or .Severity == "HIGH")] | length > 0' "$R" > /dev/null; then
+              echo "| Severity | ID | Package | Installed | Fixed |"
+              echo "|---|---|---|---|---|"
+              jq -r '.Results[]?.Vulnerabilities[]? | select(.Severity == "CRITICAL" or .Severity == "HIGH")
+                | "| \(.Severity) | \(.VulnerabilityID) | \(.PkgName) | \(.InstalledVersion) | \(if (.FixedVersion // "") == "" then "-" else .FixedVersion end) |"' "$R"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+          # One warning per high or critical finding that has a fix
+          jq -r '.Results[]?.Vulnerabilities[]? | select((.Severity == "CRITICAL" or .Severity == "HIGH") and (.FixedVersion // "") != "")
+            | "::warning file=package-lock.json::\(.Severity) \(.VulnerabilityID) in \(.PkgName) \(.InstalledVersion), fixed in \(.FixedVersion)"' "$R"
