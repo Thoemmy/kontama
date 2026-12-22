@@ -5,6 +5,8 @@ Files reviewed: `backend/stack.ts`, `backend/agent-socket-handlers/docker-socket
 `backend/compose-hints.ts`, `common/compose-yaml.ts`, terminal name helpers
 in `common/util-common.ts`.
 
+Added in the check of 2026-12-22: `backend/stack-hardening.ts`, `common/compose-hints.ts`.
+
 ## Summary
 
 Saving a stack validates its name, but almost every other stack action
@@ -66,6 +68,8 @@ it is not one.
 for editors that rejects privileged options, host namespaces, the Docker
 socket and bind mounts outside an allow-list.
 
+Update: `docs/technical/security-model.md` now says that editors have, in practice, the power of the host, and the editor shows compose hints and a security grade for privileged containers, the Docker socket and host namespaces. Nothing blocks them. The role table in `docs/user/users-and-sso.md` still doesn't mention it.
+
 ### 5.3 Files tab may offer *used* data folders for deletion — Medium (data loss)
 
 **Status: ✅ Fixed.** The Files tab adds Docker Compose's own reading (docker compose config --format json, with the same --env-file options as deploys: global.env, override files, include, extends, ${VAR:?}, $$) to Kontama's; when compose can't read the file, nothing is deletable and the tab says why. include targets and override files count as used.
@@ -91,7 +95,7 @@ mark a folder deletable.
 
 ### 5.4 Single-service actions ignore `global.env` and `.env` options — Medium (bug)
 
-`startService`, `stopService` and `restartService` (`stack.ts:718-746`)
+`startService`, `stopService` and `restartService` (`stack.ts:733-760`)
 run `docker compose up -d <service>` etc. directly instead of using
 `getComposeOptions()`. When `global.env` exists, the stack is normally
 started with `--env-file ../global.env --env-file ./.env`; starting a
@@ -122,7 +126,7 @@ in names (e.g. `/` or `\u0000`) or encode the parts.
 
 ### 5.7 Viewers can browse any host folder a stack mounts — Low
 
-`listStackFiles` with `root` (`stack-files.ts:309`) allows listing any
+`listStackFiles` with `root` (`stack-files.ts:456`) allows listing any
 host folder that the stack's compose file bind-mounts outside the stack
 folder, through a helper container if Kontama can't see it. If a stack
 mounts `/` or `/etc`, every viewer can list the host's file system (names,
@@ -130,10 +134,9 @@ sizes, dates).
 
 ### 5.8 Saves have no conflict detection and are not atomic — Low
 
-`Stack.save()` (`stack.ts:203`) overwrites `compose.yaml` and `.env` with
+`Stack.save()` (`stack.ts:208`) overwrites `compose.yaml` and `.env` with
 `writeFileSync`. Two users editing the same stack silently overwrite each
-other (the frontend has `filesVersion`, but the backend doesn't check
-it), and a crash mid-write leaves a truncated compose file. Write to a
+other (the editor notices changes on the host and warns, but the backend saves without checking `filesVersion`), and a crash mid-write leaves a truncated compose file. Write to a
 temporary file and rename, and reject a save whose base `filesVersion` is
 older than the file on disk.
 
@@ -146,7 +149,62 @@ row per stack.
 
 ### 5.10 `~` in mount paths is resolved against Kontama's home — Low
 
-`hostPath` (`stack-files.ts:178`) expands `~` with `os.homedir()` of the
+`hostPath` (`stack-files.ts:175`) expands `~` with `os.homedir()` of the
 Kontama process (`/root` in the container), while Docker Compose expands
 it for the user running `docker compose` on the host. Paths shown in the
 Files tab can point to the wrong folder.
+
+### 5.11 A stack with one finished container counts as not running — Medium (bug)
+
+`statusConvert` (`stack.ts:445`) returns `EXITED` as soon as any container of the stack has exited. Stacks with a
+one-off container (a migration, an init job) are always in that state: `docker compose ls` says
+`exited(1), running(2)`. Two things follow:
+
+- **Updates don't arrive.** `update()` (`stack.ts:557`) pulls the new images, sees that the stack is "not running" and
+  returns without `docker compose up`. The user reads "Updated" while the old containers keep running.
+  Scheduled updates behave the same way.
+- **Backups are taken from running containers.** The backup before an update and the backup jobs (`jobs.ts:594`) stop
+  the stack only when its status is `RUNNING`. Here they copy the volumes, databases included, while
+  the containers write to them. The result may not restore cleanly, and nothing says so.
+
+**Fix:** for these decisions, ask whether *any* container of the stack runs, not for the display status.
+Consider a separate "partly running" status, and count containers that exited with code 0 as finished.
+
+### 5.12 The Files tab doesn't see folders of services in inactive profiles — Low/Medium
+
+Since 5.3, the Files tab adds the output of `docker compose config` to Kontama's own reading. Compose leaves out services
+whose profile isn't active (checked with Compose 5.8). Kontama's own reading covers those in `compose.yaml`, but not
+those in included or override files, or those whose path comes from `global.env`. A data folder used only by
+such a service can still be offered for deletion.
+
+**Fix:** pass `--profile "*"` to `docker compose config`.
+
+### 5.13 The stack list reads and parses every compose file every 10 seconds — Low (performance)
+
+`stacksSecurity` (`stack-hardening.ts`) runs with each stack list. `stackConfig` reads `compose.yaml` and `.env` with
+`readFileSync` and parses them for every stack; only the grade is cached, not the parsing. With many stacks
+or a slow (network) disk this blocks the event loop again and again.
+
+**Fix:** use `filesVersion` as the key before reading, and read asynchronously.
+
+### 5.14 One bad image reference hides the image user of all stacks — Low (bug)
+
+`imageUsers` (`stack-hardening.ts:60`) passes image references from compose files to `docker image inspect`
+without a check, like 10.8. A reference that starts with `-` is read as an option, and the whole command
+fails. The user of every image in that call is then unknown for five minutes, so the "runs as root" hint and
+the grade are wrong for other stacks too. `userCache` is also never trimmed.
+
+**Fix:** check references with the pattern the image code already has, put `--` before them, and drop expired entries.
+
+### 5.15 The security grade misses several risky options — Low/Medium
+
+The grade and the hints (`common/compose-hints.ts`) suggest that a stack without findings is reasonably safe. They
+don't look at:
+
+- bind mounts of `/`, `/etc`, `/var/run` or other host folders that give control of the host,
+- `devices`, `userns_mode: host`, and `security_opt` with `seccomp:unconfined` or `apparmor:unconfined`,
+- anything outside `compose.yaml` and `.env`: `stackConfig` ignores `global.env`, override files, `include` and
+  `extends`, and doesn't resolve YAML merge keys (`<<`). `privileged: true` in an override file or behind an
+  anchor leaves the grade unchanged.
+
+**Fix:** add rules for these options, and grade the output of `docker compose config` for saved stacks.

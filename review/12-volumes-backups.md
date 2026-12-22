@@ -191,3 +191,20 @@ the data folder is now the most sensitive folder on the host (see also 11.2), an
 size cap or retention for manual / before-update backups, so they quietly fill the disk. Mention
 it in the docs and show backup disk usage prominently (the overview already computes
 `backupBytes`).
+
+## 12.13 "Remove unused volumes" can delete data of projects outside the stacks folder — Medium (data loss)
+
+Since 12.3, a named volume counts as a leftover when its compose project has no folder of the same name in the stacks folder
+(`prunable`, `volumes.ts:223`). That doesn't hold for:
+
+- compose projects that live elsewhere on the host and are not managed by Kontama,
+- stacks whose project name differs from the folder (`name:` in the compose file, `COMPOSE_PROJECT_NAME`),
+- volumes of a removed project that another stack uses as `external`.
+
+While such a project is down (`docker compose down`), "Remove unused" deletes its data. The dialog lists the volumes
+and asks for a word to confirm, but the page then sends only `"unused"` and the server works out the list again
+(`volumes.ts:335`), so it can remove volumes that were not shown.
+
+**Fix:** send the names that the dialog showed. Treat volumes as leftovers only when the project is unknown to
+`docker compose ls -a` *and* no compose file in the stacks folder names them, and mark volumes of projects that Kontama never
+managed as "unknown project" instead of selecting them.

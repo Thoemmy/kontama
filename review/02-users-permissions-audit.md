@@ -6,6 +6,8 @@ Files reviewed: `backend/users.ts`, `backend/permissions.ts`,
 `backend/migrations/2026-12-16-1000-user-roles.ts`,
 `backend/migrations/2026-12-17-1000-user-oidc.ts`, `extra/reset-password.ts`.
 
+Added in the check of 2026-12-22: `backend/action-reason.ts`.
+
 ## Summary
 
 The role model is simple and mostly fail-closed (unlisted events need
@@ -63,7 +65,7 @@ access. Consider masking `.env` values for viewers, and limiting
 
 ### 2.4 Last-admin protection has a race — Low
 
-`updateUser` / `deleteUser` (`users.ts:299`, `users.ts:353`) count the
+`updateUser` / `deleteUser` (`users.ts:147`, `users.ts:201`) count the
 other active admins, then update in a separate statement. Two admins
 demoting or deleting each other at the same time can both pass the check
 and leave no active admin. Wrap the check and the update in a transaction.
@@ -79,6 +81,8 @@ as is already done on deactivation.
 
 ### 2.6 Audit log stores spoofable client addresses — Low/Medium
 
+**Status: ✅ Fixed.** `recordAudit` takes the address from `client-ip.ts`, which reads `X-Forwarded-For` from the right and only as far as `KONTAMA_TRUST_PROXY` allows (fixed together with 1.3).
+
 `recordAudit` takes the IP from `server.getClientIP`, which uses the
 left-most `X-Forwarded-For` entry when `trustProxy` is set (see 1.3). An
 attacker can make their entries show any address, which undermines the
@@ -87,7 +91,7 @@ audit log's forensic value.
 ### 2.7 Audit log can be flooded by any signed-in user — Low
 
 Every denied event writes a `permission_denied` row
-(`kontama-server.ts:340`), and failed logins write `login_failed`. There
+(`kontama-server.ts:396`), and failed logins write `login_failed`. There
 is no rate limit, and with retention set to "unlimited" the table grows
 without bound. A viewer can script thousands of denied calls per second
 to fill the disk and bury real entries.
@@ -97,7 +101,7 @@ to fill the disk and bury real entries.
 ### 2.8 Audit masking is by key name and is both over- and under-eager — Low
 
 `SECRET_KEY = /pass|token|secret|auth|credential|private|apikey|api_key/i`
-(`audit.ts:76`):
+(`audit.ts:79`):
 
 - Over-eager: masks harmless keys like `author`, `authSource`,
   `oauthIssuer`, so useful detail is lost.
@@ -112,7 +116,15 @@ masking a whole object.
 
 ### 2.9 `auditPage` runs a full-table `DISTINCT` on each page — Low
 
-`auditPage` (`audit.ts:369`) loads the list of usernames with a
+`auditPage` (`audit.ts:396`) loads the list of usernames with a
 `DISTINCT` over the whole `audit` table on every page and every "load
 more". With unlimited retention this becomes slow. Cache it, or add an
 index on `username`.
+
+### 2.10 Calls to all hosts at once are not audited — Low
+
+`AgentProxySocketHandler` (`agent-proxy-socket-handler.ts:27-29`) skips `auditAgentCall` when the endpoint is
+`ALL_ENDPOINTS`. The UI only uses this to refresh the stack list, but a hand-made call can send any event
+the user's role allows. It then runs on every remote host with no entry in the main host's audit log.
+
+**Fix:** allow only `requestStackList` for `ALL_ENDPOINTS`, or audit these calls like the others.
