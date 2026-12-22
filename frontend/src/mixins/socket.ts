@@ -19,7 +19,7 @@ export default defineComponent({
                 connected: false,
                 connectCount: 0,
                 initedSocketIO: false,
-                connectionErrorMsg: `${this.$t("Cannot connect to the socket server.")} ${this.$t("Reconnecting...")}`,
+                connectionErrorMsg: `${this.$t("Cannot connect to the socket server.")} ${this.$t("reconnecting...")}`,
                 showReverseProxyGuide: true,
                 connecting: false,
                 /** The page is about to reload (logout, session ended): a dropped connection is expected */
@@ -164,7 +164,7 @@ export default defineComponent({
         },
 
         endpointDisplayFunction(endpoint : string) {
-            for (const [ k, v ] of Object.entries(this.$data.agentList)) {
+            for (const v of Object.values(this.$data.agentList)) {
                 if (endpoint) {
                     if (endpoint === v["endpoint"] && v["name"] !== "") {
                         return v["name"];
