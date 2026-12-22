@@ -1,6 +1,6 @@
 # Development
 
-How to run Kontama from source, and what a change usually touches. The ground rules for pull requests are in [CONTRIBUTING.md](../../CONTRIBUTING.md).
+How to run Kontama from source, and what a change usually touches. The ground rules for pull requests are in [CONTRIBUTING.md](../../CONTRIBUTING.md), and the rules for coding agents, which are good reading for people too, in [AGENTS.md](../../AGENTS.md).
 
 ## Requirements
 
@@ -43,13 +43,14 @@ KONTAMA_CONTROL_URL=http://localhost:5001 KONTAMA_JOIN_TOKEN=kj_… KONTAMA_DATA
 
 | Command | What it does |
 |---|---|
-| `npm run lint` | ESLint over all `.ts` and `.vue` files. CI fails on errors |
-| `npm run check-ts` | The TypeScript compiler, without output |
+| `npm run lint` | ESLint over all `.ts` and `.vue` files. CI fails on errors and warnings |
+| `npm run check-ts` | The TypeScript compiler, without output. It covers `backend/` and `common/`, not the frontend |
+| `npm run check:rules` | Project rules ESLint can't check (`extra/check-rules.ts`): complete languages, texts that exist, a role for every socket event, migration names, colours from tokens, every UI test suite in a CI group, pinned actions |
 | `npm run build:frontend` | Builds the app into `frontend-dist/`. Production serves this folder |
 | `npm run test:e2e` | The UI tests (see [Testing](testing.md)) |
 | `npm run knip` | Lists unused files, exports and dependencies |
 
-CI runs lint, the type check and the frontend build on Ubuntu and Windows, and the UI tests in four groups side by side.
+CI runs lint, the type check, the project rules, knip and the frontend build on Ubuntu and Windows, and the UI tests in four groups side by side.
 
 ## Code style
 

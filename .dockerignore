@@ -16,3 +16,6 @@ frontend
 .git
 .gitignore
 README.md
+AGENTS.md
+CLAUDE.md
+GEMINI.md
