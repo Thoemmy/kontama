@@ -59,6 +59,11 @@ I personally do not like something that requires so many configurations before y
 - Follow `.editorconfig`
 - Follow ESLint
 - Methods and functions should be documented with JSDoc
+- `npm run lint`, `npm run check-ts`, `npm run check:rules` and `npm run knip` pass (CI runs them)
+
+## AI Coding Tools
+
+You may use them. [AGENTS.md](./AGENTS.md) holds the rules for every tool and model; most tools read it by themselves, the others need to be pointed to it. You are responsible for what you submit: read it, understand it and test it before you open the pull request.
 
 ## Name Conventions
 
@@ -138,9 +143,9 @@ If for security / bug / other reasons, a library must be updated, breaking chang
 
 ## Translations
 
-Please add **all** the strings which are translatable to `src/lang/en.json` (If translation keys are omitted, they can not be translated).
+Please add **all** the strings which are translatable to `frontend/src/lang/en.json` (If translation keys are omitted, they can not be translated).
 
-Add the German text to `src/lang/de.json` in the same pull request; see the [translation guide](./frontend/src/lang/README.md).
+Add the German text to `frontend/src/lang/de.json` in the same pull request; see the [translation guide](./frontend/src/lang/README.md).
 
 ## Spelling & Grammar
 

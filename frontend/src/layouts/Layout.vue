@@ -97,6 +97,7 @@
 import KontamaLogo from "../components/ui/KontamaLogo.vue";
 import Login from "../components/Login.vue";
 import CommandPalette from "../components/palette/CommandPalette.vue";
+import EnforcementDialog from "../components/enforcement/EnforcementDialog.vue";
 import DkBanner from "../components/ui/DkBanner.vue";
 import EnvChip from "../components/ui/EnvChip.vue";
 import DkNotificationCenter from "../components/ui/DkNotificationCenter.vue";
@@ -112,6 +113,7 @@ export default {
         KontamaLogo,
         Login,
         CommandPalette,
+        EnforcementDialog,
         DkBanner,
         EnvChip,
     },

@@ -11,4 +11,4 @@ Kontama ships English (`en.json`, the source of every text) and German (`de.json
 
 ## Changing a text
 
-Add or change the key in `en.json` and in `de.json` (and in any other language file there is) in the same pull request.
+Add or change the key in `en.json` and in `de.json` (and in any other language file there is) in the same pull request. `npm run check:rules` finds missing keys and placeholders that differ.
