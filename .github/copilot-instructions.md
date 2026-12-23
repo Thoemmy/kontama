@@ -1,0 +1,1 @@
+Follow [AGENTS.md](../AGENTS.md) in the root of this repository. It holds the instructions for all coding agents: how to work, the checks to run, the rules, and what to ask first. Read it before you change or review code.
