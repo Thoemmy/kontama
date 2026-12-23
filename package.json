@@ -25,7 +25,7 @@
         "@homebridge/node-pty-prebuilt-multiarch": "0.15.0",
         "@louislam/sqlite3": "~15.1.6",
         "bcryptjs": "~2.4.3",
-        "check-password-strength": "~2.0.10",
+        "check-password-strength": "~3.0.0",
         "command-exists": "~1.2.10",
         "compare-versions": "~6.1.1",
         "composerize": "~1.7.6",
