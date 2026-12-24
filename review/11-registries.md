@@ -62,6 +62,8 @@ No credential helper is available in the image, so this is the normal case.
 passwords in the UI. Consider a credential helper such as `pass` or `secretservice` where one
 is available.
 
+Update: the data folder's contents are now documented in the security model; the rest is unchanged.
+
 ## 11.3 `identitytoken` logins are shown but never used — Low (bug)
 
 `listRegistries()` lists an `auths` entry as logged in when it has `identitytoken` (OAuth/refresh

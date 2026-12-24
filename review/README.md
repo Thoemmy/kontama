@@ -12,15 +12,18 @@ Severity:
   that shows up in realistic use.
 - **Low**: hardening, edge cases, maintainability.
 
+Last checked against: `c73b725` (2026-12-22). Most frontend components were only searched for known
+risky patterns, not read one by one (see [19](19-frontend.md)), and `extra/templates/` was not checked.
+
 ## Areas
 
 | # | Area | Main files | Findings | Status |
 |---|------|------------|----------|--------|
-| 1 | Core server, sockets and settings | `kontama-server.ts`, `socket-handler.ts`, `main-socket-handler.ts`, `settings.ts`, `database.ts`, `rate-limiter.ts`, `password-hash.ts`, `util-server.ts`, `env.ts` | [01-core-server.md](01-core-server.md) | ✅ Done |
-| 2 | Users, roles, permissions and audit log | `users.ts`, `permissions.ts`, `user-socket-handler.ts`, `audit.ts`, `models/user.ts` | [02-users-permissions-audit.md](02-users-permissions-audit.md) | ✅ Done |
-| 3 | Single sign-on (OIDC) | `oidc.ts`, `frontend/src/sso-handoff.ts` | [03-oidc-sso.md](03-oidc-sso.md) | ✅ Done |
-| 4 | Multi-host agents | `agent-manager.ts`, `agent-socket-handler.ts`, `agent-proxy-socket-handler.ts`, `manage-agent-socket-handler.ts`, `common/agent-socket.ts` | [04-agents-multi-host.md](04-agents-multi-host.md) | ✅ Done |
-| 5 | Stacks, compose editor and stack files | `stack.ts`, `stack-files.ts`, `docker-socket-handler.ts`, `files-socket-handler.ts`, `compose-hints.ts`, `common/compose-yaml.ts` | [05-stacks-editor-files.md](05-stacks-editor-files.md) | ✅ Done |
+| 1 | Core server, sockets and settings | `kontama-server.ts`, `socket-handler.ts`, `main-socket-handler.ts`, `settings.ts`, `database.ts`, `rate-limiter.ts`, `password-hash.ts`, `util-server.ts`, `env.ts`, `client-ip.ts`, `http-rate-limit.ts`, `security-headers.ts`, `session-cookie.ts`, `sessions.ts` | [01-core-server.md](01-core-server.md) | ✅ Done |
+| 2 | Users, roles, permissions and audit log | `users.ts`, `permissions.ts`, `user-socket-handler.ts`, `audit.ts`, `action-reason.ts`, `models/user.ts` | [02-users-permissions-audit.md](02-users-permissions-audit.md) | ✅ Done |
+| 3 | Single sign-on (OIDC) | `oidc.ts` | [03-oidc-sso.md](03-oidc-sso.md) | ✅ Done |
+| 4 | Multi-host agents | `agent-manager.ts`, `agent-socket-handler.ts`, `agent-proxy-socket-handler.ts`, `manage-agent-socket-handler.ts`, `common/agent-socket.ts`, `agent-links.ts`, `agent-home.ts`, `agent-mode.ts`, `agent-stream.ts`, `agent-update.ts` | [04-agents-multi-host.md](04-agents-multi-host.md) | ✅ Done |
+| 5 | Stacks, compose editor and stack files | `stack.ts`, `stack-files.ts`, `docker-socket-handler.ts`, `files-socket-handler.ts`, `compose-hints.ts`, `stack-hardening.ts`, `common/compose-hints.ts`, `common/compose-yaml.ts` | [05-stacks-editor-files.md](05-stacks-editor-files.md) | ✅ Done |
 | 6 | Stack details, resources and logs | `stack-details.ts`, `container-health.ts`, `log.ts` | [06-stack-details-resources.md](06-stack-details-resources.md) | ✅ Done |
 | 7 | Terminal and console | `terminal.ts`, `terminal-socket-handler.ts` | [07-terminal-console.md](07-terminal-console.md) | ✅ Done |
 | 8 | Git sync | `git-sync.ts`, `git-socket-handler.ts` | [08-git-sync.md](08-git-sync.md) | ✅ Done |
@@ -60,15 +63,19 @@ Fix these first (details and suggested fixes are in the linked files):
 6. **5.2 The editor role is effectively root on the host**, and viewers can read secrets (2.3,
    7.1, 12.4). Role descriptions should say so. [05](05-stacks-editor-files.md), [02](02-users-permissions-audit.md)
 7. ✅ **16.2 Unanchored signature identity regexes** (`alice@gmail.com` also matches
-   `malice@gmail.com`), and **16.1 registry passwords on cosign's command line**. [16](16-signatures.md)
+   `malice@gmail.com`). Still open: **16.1 registry passwords on cosign's command line**. [16](16-signatures.md)
 8. ✅ **14.1 Backup retention deletes backups of other jobs**, and **12.3 "remove unused volumes"
    deletes named data volumes of stacks that are down**. [14](14-scheduled-jobs.md), [12](12-volumes-backups.md)
 9. ✅ **20.1 / 20.2 Supply chain.** The image is built on Dockge's mutable base image, and the jobs
    that sign releases use actions pinned by tag. [20](20-build-docker-ci.md)
+10. **5.11 A stack with one finished container counts as not running.** Updates are pulled but never
+    started, and backups copy the volumes of running containers. [05](05-stacks-editor-files.md)
+11. **12.13 "Remove unused volumes" can delete data of projects outside the stacks folder** while they
+    are down. [12](12-volumes-backups.md)
 
 A recurring bug pattern is worth one shared fix: "`docker inspect` of all containers fails if one
 container disappears in between" (6.1, 10.2, 12, 13.3). Another is "images are read from the
-compose file without `global.env`/override files" (5.4, 10.3, 14.8, 17.3).
+compose file without `global.env`/override files" (5.4, 5.15, 10.3, 13.6, 14.8, 17.3).
 
 ## Fix log
 
@@ -116,3 +123,8 @@ Findings fixed after the review, one commit each. The finding itself is marked *
 | [2.1](02-users-permissions-audit.md) The `role` column defaults to `admin` | A new migration changes the column default to viewer (existing rows unchanged; checked on a copy of the test database: rows, unique indexes kept, insert without role gets viewer). Every insert path names its role. |
 | [3.3](03-oidc-sso.md) Unauthenticated SSO denial of service through the flow limit | Open sign-ins are limited to 10 per client address (FLOWS_MAX 10000 in all), checked before the discovery fetch; the HTTP rate limits (SSO, transfer, session) count per client address through trusted proxies, IPv6 per /56. e2e: oidc.js. |
 | [3.2](03-oidc-sso.md) `state` is not bound to the browser (login CSRF) | /api/oidc/login sets kontama_sso (random, HttpOnly, SameSite=Lax, Path=/api/oidc, 10 min; reused for further tabs) and stores it in the flow; the callback refuses a missing or different value (constant-time compare) and records it in the audit log. e2e: oidc.js. |
+| [2.6](02-users-permissions-audit.md) Audit log stores spoofable client addresses | `recordAudit` takes the address from `client-ip.ts`, which reads `X-Forwarded-For` from the right and only as far as `KONTAMA_TRUST_PROXY` allows (fixed together with 1.3). |
+| [3.6](03-oidc-sso.md) Spoofable client address in SSO audit entries | `requestInfo` (`oidc.ts:471`) uses the same `client-ip.ts` as the sockets (fixed together with 1.3). |
+| [7.3](07-terminal-console.md) "Another operation is already running" never reaches the browser | `Terminal.exec` rejects with an `Error` (`terminal.ts:249`), and `callbackError` answers every kind of error, so the browser gets the message. |
+| [20.5](20-build-docker-ci.md) The "close incorrect issue" workflow can't work, and uses default permissions | The workflow and its script are deleted; blank issues are off in the issue settings. |
+| [20.7](20-build-docker-ci.md) Legacy release scripts contradict the release workflow | The scripts are removed from `package.json`, along with `release-nightly` and the helpers in `extra/`. Images are only pushed by the GitHub workflows. |

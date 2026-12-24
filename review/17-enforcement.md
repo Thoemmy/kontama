@@ -66,6 +66,8 @@ deploy. Run `up` with `--pull never` after enforcement has pulled what's missing
 `pull_policy: always` while enforcement is on). For built services, build first, then scan the
 built image before `up --no-build`.
 
+Images that come from a YAML merge key (`<<: *anchor`) are skipped as well (10.3): `docker compose config` resolves them, `stackImages` doesn't, so such a service starts unchecked.
+
 ## 17.4 `restart` and service actions check different containers than they start — Low/Medium
 
 - `restartStack` / `restartService` run `docker compose restart`, which restarts the

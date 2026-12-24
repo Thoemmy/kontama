@@ -82,9 +82,7 @@ pick the RepoDigest for that repository. If none exists for that repository, tre
 
 `trustVerdict()` reuses a stored `verified` result as long as the rule pattern is the same and the
 rules haven't changed. It doesn't matter how old the result is. A signing key that gets
-revoked or rotated, or a project that changes its workflow identity, has no effect until someone
-edits a rule or a scheduled re-check happens to run (and failed checks trigger a new check, but
-passed ones don't).
+revoked or rotated, or a project that changes its workflow identity, has no effect until the next check. While signature checks are on, `scheduleTick` checks all images once a day, so a verdict is normally at most a day old. If that check keeps failing or the host was off, `trustVerdict` still accepts the old result without an age limit.
 
 **Fix:** treat verdicts older than N days (e.g. the scan schedule) as stale in `trustVerdict`.
 
@@ -122,3 +120,13 @@ therefore protects only the repositories that have a rule. Everything else (Dock
 images, third-party images) deploys unchecked, even if unsigned. That is reasonable, but the
 settings page should make it explicit and maybe offer a catch-all rule (`*`) with "require any
 valid signature from these issuers".
+
+## 16.8 An unreadable signature bundle still counts as verified — Low/Medium
+
+For keyless rules, cosign 3 also accepts a provenance attestation as a signature. `checkOne` therefore reads the bundle again and,
+according to its comment, only a signature bundle with a certificate counts (`signatures.ts:1125-1133`). But when the bundle can't be read, or has
+neither a certificate nor a key, the code only logs a warning and the image stays `verified`. An
+image that has just an attestation can then pass "require signature" if the registry doesn't deliver
+the bundle. cosign has still checked the identity, so this isn't a way around the rule for just anyone.
+
+**Fix:** set the status to `error` in both cases, which enforcement treats as not verified.

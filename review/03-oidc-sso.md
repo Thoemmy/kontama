@@ -2,7 +2,7 @@
 
 Files reviewed: `backend/oidc.ts`, `backend/users.ts` (`oidcUser`,
 `freeUsername`), `backend/socket-handlers/user-socket-handler.ts` (OIDC
-events), `frontend/src/sso-handoff.ts`, `frontend/src/mixins/socket.ts`
+events), `frontend/src/sso-handoff.ts` (removed since), `frontend/src/mixins/socket.ts`
 (token storage).
 
 ## Summary
@@ -93,6 +93,8 @@ the socket for the session token.
 
 ### 3.6 Spoofable client address in SSO audit entries — Low
 
+**Status: ✅ Fixed.** `requestInfo` (`oidc.ts:471`) uses the same `client-ip.ts` as the sockets (fixed together with 1.3).
+
 `requestInfo` (`oidc.ts:409`) has the same left-most `X-Forwarded-For`
 logic as `getClientIP` (see 1.3).
 
@@ -105,9 +107,11 @@ set it, but a token marked "not before" a future time would be accepted.
 
 `error_description` from the callback query string (attacker-controlled,
 no authentication needed) is written to the server log and the audit log
-(`oidc.ts:542`). It is truncated to 200 characters, but anyone can create
+(`oidc.ts:610`). It is truncated to 200 characters, but anyone can create
 `sso_login_failed` audit entries with arbitrary text, without limit.
 Combined with 2.7 this is a way to flood the audit log without an account.
+
+Update: the SSO routes are now limited to 60 requests per minute and client address. A callback with `error=` still writes an audit entry without belonging to a sign-in that Kontama started; check `state` first.
 
 ### 3.9 Client secret stored in plain text — Low
 
@@ -115,9 +119,23 @@ Combined with 2.7 this is a way to flood the audit log without an account.
 with a copy of `data/` (backups) gets it. Consider encrypting secrets at
 rest with a key outside the database, or at least documenting it.
 
+Update: `docs/technical/security-model.md` now describes what the data folder holds. The secret is still stored in plain text.
+
 ### 3.10 SSRF from the settings page — Low (admin only)
 
 `testOidcProvider` fetches `<issuer>/.well-known/openid-configuration` for
 any `https://` address (or `http://localhost`) and returns parts of the
 error. An admin can use it to probe internal HTTPS services from the
 Kontama host. Admins already have much more power, so this is low.
+
+### 3.11 The allowed-domains check also trusts the username claim — Medium (depends on the provider)
+
+`domainAllowed` (`oidc.ts:206`) accepts a new account when the domain of the e-mail *or* of the username is
+listed. The e-mail is dropped when the provider sends `email_verified: false`, but the username
+(`oidc.ts:645`) is not: it may be `preferred_username`, which users can choose themselves at some providers,
+or the same unverified e-mail again (`usernameClaim: "email"`, or the fallback to `email`). With such a
+provider the list doesn't restrict who gets an account. An `email_verified` that is missing also counts
+as verified.
+
+**Fix:** check only the e-mail, and require `email_verified === true`. If the username has to count for
+providers without that claim, make it a separate setting that is off by default.

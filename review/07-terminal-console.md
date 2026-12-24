@@ -18,7 +18,7 @@ the browser.
 
 ### 7.1 Viewers can read the output of other users' container shells — Medium
 
-`terminalJoin` is a viewer event (`permissions.ts:49`). The handler
+`terminalJoin` is a viewer event (`permissions.ts:50`). The handler
 (`terminal-socket-handler.ts:119`) returns the buffer of *any* terminal by
 name. Interactive container shells are named
 `container-exec-<endpoint>-<stack>-<service>-<index>`
@@ -38,7 +38,7 @@ sockets allowed to read it.
 ### 7.2 Container shells and the console never close — Medium (resource leak)
 
 `InteractiveTerminal` and `MainTerminal` are created without
-`enableKeepAlive` (`stack.ts:624`, `terminal-socket-handler.ts:58`), so the
+`enableKeepAlive` (`stack.ts:639`, `terminal-socket-handler.ts:58`), so the
 "close when no clients" timer never runs. `kickDisconnectedClientsInterval`
 only removes sockets from the list; the `docker compose exec` process and
 its pty stay alive until the shell itself exits.
@@ -56,6 +56,8 @@ its pty stay alive until the shell itself exits.
 interactive terminals, and start a fresh shell per user session.
 
 ### 7.3 "Another operation is already running" never reaches the browser — Medium (bug)
+
+**Status: ✅ Fixed.** `Terminal.exec` rejects with an `Error` (`terminal.ts:249`), and `callbackError` answers every kind of error, so the browser gets the message.
 
 `Terminal.exec` rejects with a *string* (`terminal.ts:249`), not an
 `Error`. `callbackError` (`util-server.ts:62`) only answers for `Error`
@@ -88,11 +90,9 @@ server log buffer (5000 lines) and pushing out useful entries. Use
 ### 7.6 `shell` is any command, and interactive terminals accept any stack name — Low
 
 `interactiveTerminal` accepts any string as `shell` and passes it as the
-command of `docker compose exec`, and it uses `Stack.getStack` without
-name validation (see 5.1), so `docker compose exec` can be run in any
-directory with a compose file above it. Editors can run arbitrary commands
+command of `docker compose exec`. The stack name is validated since 5.1. Editors can run arbitrary commands
 in containers by design, but validating `shell` against a small list
-(`sh`, `bash`, `ash`, `zsh`) and the stack name avoids surprises.
+(`sh`, `bash`, `ash`, `zsh`) avoids surprises.
 
 ### 7.7 Console comment promises "limited commands" — Low (documentation)
 
@@ -100,3 +100,5 @@ in containers by design, but validating `shell` against a small list
 such as docker, ls, cd, dir", but it is a full root shell in the Kontama
 container, which has the Docker socket — root on the host. The README
 should say so next to `KONTAMA_ENABLE_CONSOLE`.
+
+Update: `docs/user/configuration.md` and `stacks.md` now say what the console can do. The comment in `terminal.ts` is still wrong.
