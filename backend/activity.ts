@@ -123,6 +123,15 @@ export async function recordUserActivity(socket: KontamaSocket, stack: string, a
 }
 
 /**
+ * When stacks were last deleted in Kontama, as far back as the log goes
+ * @returns Time in milliseconds by stack name
+ */
+export async function stackDeletions(): Promise<Map<string, number>> {
+    const rows = await R.knex("activity").where("action", "delete").orderBy("id").select("stack_name", "created_date");
+    return new Map(rows.map((row: { stack_name: string; created_date: string }) => [ row.stack_name, new Date(row.created_date).getTime() ]));
+}
+
+/**
  * The newest entries
  * @param limit How many
  * @returns Entries, newest first

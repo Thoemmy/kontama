@@ -410,7 +410,7 @@ const table = useDataTable<VolumeInfo>({
     selectable: vol => vol.status === "unused",
     exportName: "volumes",
 });
-// "Remove unused" spares named volumes of stacks that are down (backend/volumes.ts)
+// "Remove unused" spares named volumes unless their stack was deleted in Kontama (backend/volumes.ts)
 const prunable = computed(() => volumes.value.filter(volume => volume.prunable));
 const unusedCount = computed(() => prunable.value.length);
 const keptNamed = computed(() => byStatus("unused").length - prunable.value.length);
@@ -444,8 +444,8 @@ function removeBulk(reason?: string) {
         return;
     }
     working.value = "bulk";
-    const names = target.kind === "unused" ? "unused" : target.names;
-    root.emitAgent(endpoint.value, "removeVolumes", names, ...reasonArgs(reason), (res: { ok: boolean; msg?: string; removed?: string[]; freedBytes?: number; failed?: { name: string; msg: string }[] }) => {
+    // Always the names the dialog listed: what counts as unused may have changed since
+    root.emitAgent(endpoint.value, "removeVolumes", target.names, ...reasonArgs(reason), (res: { ok: boolean; msg?: string; removed?: string[]; freedBytes?: number; failed?: { name: string; msg: string }[] }) => {
         working.value = "";
         if (!res.ok) {
             root.toastRes(res);

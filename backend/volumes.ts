@@ -5,12 +5,16 @@
  * removing volumes.
  */
 import fs from "fs";
+import path from "path";
 import childProcessAsync from "promisify-child-process";
 import { log } from "./log";
 import { parseBytes } from "./stack-details";
 import { ValidationError } from "./util-server";
 import { KontamaServer } from "./kontama-server";
 import { checkVolumeName, listBackups, VolumeBackup } from "./volume-backups";
+import { stackDeletions } from "./activity";
+import { Stack } from "./stack";
+import { stackVolumeNames } from "./stack-files";
 
 export interface MountUser {
     container: string;
@@ -46,8 +50,8 @@ export interface VolumeInfo {
     anonymous: boolean;
     /**
      * Removed by "Remove unused": unused, and either anonymous or left from a
-     * stack whose folder is gone. Named volumes of stacks that are down keep
-     * their data (as `docker volume prune` does since Docker 23).
+     * stack that was deleted in Kontama (see leftoverVolumes). Named volumes of
+     * stacks that are down, and of projects Kontama doesn't know, keep their data.
      */
     prunable: boolean;
     backups: number;
@@ -166,6 +170,41 @@ async function volumeSizes(fresh = false): Promise<Map<string, number>> {
 export const RESTORE_TEST_PREFIX = "kontama-restore-test-";
 
 /**
+ * Named volumes left from stacks that were deleted in Kontama. A project that
+ * is only down looks the same to Docker, so each of these has to hold: Kontama
+ * itself deleted the stack after the volume was made, no folder or project has
+ * its name now, and no stack names the volume. Projects elsewhere on the host
+ * were never deleted here, so they never count.
+ * @param server Server
+ * @param volumes Volumes of this host
+ * @returns Names; empty when it can't be told
+ */
+async function leftoverVolumes(server: KontamaServer, volumes: VolumeInfo[]): Promise<Set<string>> {
+    let candidates = volumes.filter(volume => volume.status === "unused" && volume.project !== "" && volume.createdAt !== "" &&
+        !fs.existsSync(path.join(server.stacksDir, volume.project)));
+    if (candidates.length === 0) {
+        return new Set();
+    }
+    try {
+        const deletedAt = await stackDeletions();
+        candidates = candidates.filter(volume => Date.parse(volume.createdAt) < (deletedAt.get(volume.project) ?? 0));
+        if (candidates.length === 0) {
+            return new Set();
+        }
+        const [ projects, named ] = await Promise.all([ Stack.getStatusList(), stackVolumeNames(server) ]);
+        if (!named) {
+            return new Set();
+        }
+        return new Set(candidates
+            .filter(volume => !projects.has(volume.project) && !named.projects.has(volume.project) && !named.volumes.has(volume.name))
+            .map(volume => volume.name));
+    } catch (e) {
+        log.warn("volumes", `Can't tell which volumes are left over: ${e instanceof Error ? e.message : e}`);
+        return new Set();
+    }
+}
+
+/**
  * All volumes and bind mounts of this host
  * @param server Server
  * @param fresh Measure sizes now
@@ -195,10 +234,6 @@ export async function listVolumes(server: KontamaServer, fresh = false): Promise
         backupsOf.set(backup.volume, list);
     }
 
-    // Stacks in the stacks folder: their named volumes stay while they are down
-    const stackFolders = new Set(fs.existsSync(server.stacksDir)
-        ? fs.readdirSync(server.stacksDir, { withFileTypes: true }).filter(entry => entry.isDirectory()).map(entry => entry.name)
-        : []);
     const volumes: VolumeInfo[] = (Array.isArray(inspected) ? inspected : []).map((obj: Record<string, unknown>) => {
         const name = String(obj.Name ?? "");
         const labels = (obj.Labels ?? {}) as Record<string, string>;
@@ -220,11 +255,15 @@ export async function listVolumes(server: KontamaServer, fresh = false): Promise
             users,
             status,
             anonymous,
-            prunable: status === "unused" && (anonymous || (project !== "" && !stackFolders.has(project))),
+            prunable: status === "unused" && anonymous,
             backups: own.length,
             lastBackup: own[0]?.createdAt ?? null,
         };
     }).sort((a, b) => a.name.localeCompare(b.name));
+    const leftovers = await leftoverVolumes(server, volumes);
+    for (const volume of volumes) {
+        volume.prunable ||= leftovers.has(volume.name);
+    }
 
     const binds: BindMount[] = [ ...mounts.binds.entries() ]
         // The Docker socket is how Kontama itself works, not storage
@@ -322,8 +361,8 @@ export async function volumeDetail(server: KontamaServer, name: unknown): Promis
 }
 
 /**
- * Remove several volumes; with none named, every volume no container uses
- * (stopped ones included). Volumes Docker refuses are reported, the others
+ * Remove several volumes. "unused", the ones marked prunable now, is only for
+ * older Kontama versions: the page sends the names its dialog showed. Volumes Docker refuses are reported, the others
  * still go.
  * @param server Server
  * @param names Volumes, or "unused"

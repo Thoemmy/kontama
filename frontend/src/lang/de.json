@@ -712,7 +712,7 @@
     "removeVolumesMsg": "Das löscht {0} Volume mit allen Daten und gibt {1} frei. Das lässt sich nicht rückgängig machen. | Das löscht {0} Volumes mit allen Daten und gibt {1} frei. Das lässt sich nicht rückgängig machen.",
     "removedVolumes": "{0} Volume entfernt, {1} frei geworden | {0} Volumes entfernt, {1} frei geworden",
     "removeUnusedTitle": "Unbenutzte Volumes entfernen?",
-    "removeUnusedKeepsNamed": "{0} benanntes Volume eines gestoppten Stacks bleibt. Entferne es einzeln, wenn du seine Daten nicht mehr brauchst. | {0} benannte Volumes gestoppter Stacks bleiben. Entferne sie einzeln, wenn du ihre Daten nicht mehr brauchst.",
+    "removeUnusedKeepsNamed": "{0} benanntes Volume bleibt: Sein Stack ist vielleicht nur gestoppt. Entferne es einzeln, wenn du seine Daten nicht mehr brauchst. | {0} benannte Volumes bleiben: Ihre Stacks sind vielleicht nur gestoppt. Entferne sie einzeln, wenn du ihre Daten nicht mehr brauchst.",
     "removeSelectedTitle": "Ausgewählte Volumes entfernen?",
     "removeVolumesOk": "{0} entfernen",
     "rename": "Umbenennen",

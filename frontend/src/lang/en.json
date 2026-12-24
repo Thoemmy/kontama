@@ -712,7 +712,7 @@
     "removeVolumesMsg": "This deletes {0} volume and all its data, freeing {1}. It can't be undone. | This deletes {0} volumes and all their data, freeing {1}. It can't be undone.",
     "removedVolumes": "Removed {0} volume, freed {1} | Removed {0} volumes, freed {1}",
     "removeUnusedTitle": "Remove unused volumes?",
-    "removeUnusedKeepsNamed": "{0} named volume of a stack that is down is kept. Remove it on its own if you no longer need its data. | {0} named volumes of stacks that are down are kept. Remove them one by one if you no longer need their data.",
+    "removeUnusedKeepsNamed": "{0} named volume is kept: its stack may only be down. Remove it on its own if you no longer need its data. | {0} named volumes are kept: their stacks may only be down. Remove them one by one if you no longer need their data.",
     "removeSelectedTitle": "Remove selected volumes?",
     "removeVolumesOk": "Remove {0}",
     "rename": "Rename",
