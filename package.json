@@ -35,7 +35,7 @@
         "express": "~4.22.3",
         "express-rate-limit": "~8.7.6",
         "express-static-gzip": "~2.1.8",
-        "http-graceful-shutdown": "~3.1.14",
+        "http-graceful-shutdown": "~4.0.1",
         "isomorphic-git": "^1.45.12",
         "jsonwebtoken": "~9.0.3",
         "knex": "~2.5.1",
