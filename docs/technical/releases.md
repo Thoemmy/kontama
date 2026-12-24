@@ -7,7 +7,7 @@ Kontama is released as two container images on GitHub's registry:
 | `ghcr.io/thoemmy/kontama` | `release` | The app |
 | `ghcr.io/thoemmy/kontama-agent` | `agent` | The headless agent: the server without the frontend, no open port, no healthcheck |
 
-Both are built for `linux/amd64`, `linux/arm64` and `linux/arm/v7`.
+Both are built for `linux/amd64` and `linux/arm64`.
 
 ## Versions and tags
 
@@ -104,7 +104,7 @@ The user guide shows the commands: [Verify the Kontama image](../user/updating.m
 
 ## Release check
 
-The release workflows only run after a merge or a release, so a broken one would only show then. **Release check** (`.github/workflows/release-check.yml`) runs on pull requests that change the release workflows, the Dockerfile, `package.json` or `package-lock.json`. It builds the release images without pushing them, for all three platforms, scans the amd64 images with the same Trivy gate as the release, and verifies the published image with the cosign it installs. Signing itself can't be tried in a pull request.
+The release workflows only run after a merge or a release, so a broken one would only show then. **Release check** (`.github/workflows/release-check.yml`) runs on pull requests that change the release workflows, the Dockerfile, `package.json` or `package-lock.json`. It builds the release images without pushing them, for both platforms, scans the amd64 images with the same Trivy gate as the release, and verifies the published image with the cosign it installs. Signing itself can't be tried in a pull request.
 
 ## Dependency updates and scans
 

@@ -30,6 +30,17 @@ The same tags exist for `ghcr.io/thoemmy/kontama` and `ghcr.io/thoemmy/kontama-a
 | `beta` | The newest pre-release |
 | `nightly` | Built from every change to `master`, for testing (main image only) |
 
+## Updating to 2.0
+
+Kontama 2.0 has no image for 32-bit ARM (`armv7`) any more, for the main Kontama and for agents, because the Node.js version it needs isn't available there. To check a host:
+
+```bash
+docker version --format '{{.Server.Arch}}'
+```
+
+- `amd64` or `arm64`: change the tag in your `compose.yaml` from `1` to `2`, for agents too, and update as above. The tag `1` stays on 1.x.
+- `arm`: the host runs a 32-bit system. Pulling 2.0 fails there and the running container stays as it is. Keep the tag `1`, or install a 64-bit system on the host; a Raspberry Pi 3 or newer can run one. Kontama 1.x gets security fixes for 30 days after 2.0 (see the [support policy](../technical/releases.md#support-policy)).
+
 ## Verify the Kontama image
 
 Every release image is signed with cosign (keyless, from GitHub Actions) and carries SLSA build provenance:
@@ -46,7 +57,7 @@ In Kontama, a [trust rule](security.md#trust-rules) for `ghcr.io/thoemmy/*` with
 
 ### SBOM
 
-Every release image comes with a CycloneDX SBOM (the list of all packages in it) for each platform. It is attached to the GitHub release as a file (for example `kontama-1.6.0-linux-amd64.cdx.json`) and to the platform's image as a signed attestation. To check and read the attestation, look up the digest of your platform first (`amd64`, `arm64` or `arm`):
+Every release image comes with a CycloneDX SBOM (the list of all packages in it) for each platform. It is attached to the GitHub release as a file (for example `kontama-1.6.0-linux-amd64.cdx.json`) and to the platform's image as a signed attestation. To check and read the attestation, look up the digest of your platform first (`amd64` or `arm64`):
 
 ```bash
 DIGEST=$(docker buildx imagetools inspect ghcr.io/thoemmy/kontama:1 --raw \
