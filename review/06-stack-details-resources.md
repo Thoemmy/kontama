@@ -16,14 +16,14 @@ log is rendered as text (no `v-html`), so injected text can't become HTML.
 
 ### 6.1 One vanished container empties the whole health report — Low/Medium (bug)
 
-`container-health.ts:86` runs `docker inspect <name1> <name2> …` for all
+`container-health.ts:92` runs `docker inspect <name1> <name2> …` for all
 running containers. If any one of them is removed between `listContainers`
 and `inspect` (normal during a deploy or with short-lived containers),
 `docker inspect` exits non-zero, `promisify-child-process` rejects, and
 the `catch` returns an empty map. For that check, every container loses
 its health state, memory limit and restart count, so "unhealthy" and
 "near memory limit" warnings disappear from the dashboard for up to
-15 s (the cache time). `inspectProject` in `stack-details.ts:362` has the
+15 s (the cache time). `inspectProject` in `stack-details.ts:371` has the
 same problem for the stack page.
 
 **Fix:** on failure, parse `stdout` anyway (Docker prints the objects it
@@ -53,14 +53,14 @@ project + service) alongside the name.
 `docker stats --no-stream` is expensive (it waits for a CPU sample from
 every container, ~1–2 s, longer with many containers). It runs every
 30 s for the history, plus on every `dockerStats` request (each open
-stack page, `kontama-server.ts:753`), and `dockerStats` also triggers a
+stack page, `kontama-server.ts:829`), and `dockerStats` also triggers a
 full `sendStackList()` broadcast. Many open tabs multiply this load on
 the Docker daemon. Re-use `StatsHistory`'s latest sample for
 `dockerStats` instead of a new `docker stats` run.
 
 ### 6.5 Logger: the "skip debug in production" check never matches — Low (bug)
 
-`Logger.log` (`log.ts:223`) compares `level === "DEBUG"` before the level
+`Logger.log` (`log.ts:224`) compares `level === "DEBUG"` before the level
 is upper-cased, but callers pass `"debug"`. The early return never
 happens; debug messages are still dropped later, but only after the
 `hideLog` lookup and a `dayjs` format for each call. In hot paths

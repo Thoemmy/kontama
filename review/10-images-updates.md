@@ -78,6 +78,8 @@ the update job then check the wrong image or report "not found".
 **Fix:** resolve images with `docker compose config --images` (or `config --format json`) with
 the same options the deploy uses. That way the update check sees exactly what compose deploys.
 
+The same function also misses YAML merge keys: the `yaml` package doesn't resolve `<<: *anchor` unless `merge: true` is set, while compose does. A service that gets its `image` from an anchor is skipped without a message.
+
 ## 10.4 Viewers can make the host send many registry requests — Low/Medium
 
 These handlers are open to **viewers** (`permissions.ts`):

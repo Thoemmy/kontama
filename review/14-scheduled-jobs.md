@@ -125,5 +125,22 @@ previous image IDs (`before` is already computed in `update()`).
 
 Job times are in "server time". The official image doesn't set a time zone, so the server runs
 in UTC, and a "02:00" backup runs at 03:00 or 04:00 local time in Europe. Daylight saving changes
-the local time twice a year. `list()` returns `timeZone`, and if the UI shows it, that helps.
-Mention `TZ=` in the compose example.
+the local time twice a year. `TZ` is documented and `list()` gives the Jobs page the server's time zone. A `TZ=` line in the example `compose.yaml` would help.
+
+## 14.10 A stack that doesn't start again after a backup is not reported — Low/Medium (bug)
+
+A stack backup stops the stack and starts it again in a `finally`. The result of that start is ignored
+(`jobs.ts:624`: no check of the exit code, and `.catch(() => 0)`). If a container fails to start, the job is
+still recorded as successful, and the stack stays down until someone notices. `Stack.update` ignores the
+same result when a backup fails (`stack.ts`, in the `catch` around `backupVolume`).
+
+**Fix:** check the exit code, and end the job as failed with "the stack didn't start again".
+
+## 14.11 Backups of a deleted job are never removed — Low
+
+Since 14.1 a job's retention counts only its own backups (`isJobsBackup`, `jobs.ts:47`). When a job is deleted, or deleted and
+created again, its old backups belong to no job. No retention touches them any more, and they stay until
+someone deletes them by hand.
+
+**Fix:** ask what should happen to the backups when a job is deleted, or list backups without a job separately in the
+backup overview.

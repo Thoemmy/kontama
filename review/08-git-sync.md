@@ -77,6 +77,8 @@ allowed keys) before auto-deploying.
 clear text on every fetch (every 1–60 minutes). Refuse `http://` when a
 token is set (or warn), and consider encrypting tokens at rest.
 
+Update: the storage is documented in the security model; tokens are still in plain text, and `http://` is still accepted.
+
 ### 8.6 Sync is not atomic and enforcement runs after files are written — Low
 
 `autoDeploy` calls `syncStack` and then `deployUnattended`, which runs

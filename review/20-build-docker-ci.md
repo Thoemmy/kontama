@@ -1,9 +1,12 @@
 # 20 — Build, Docker image and CI
 
-**Files reviewed:** `docker/Dockerfile`, `docker/Base.Dockerfile`, `.dockerignore`, `compose.yaml`,
-`package.json`, `extra/healthcheck.go`, `extra/close-incorrect-issue.js`, and all workflows in
+**Files reviewed:** `docker/Dockerfile`, `docker/Base.Dockerfile` (removed since), `.dockerignore`, `compose.yaml`,
+`package.json`, `extra/healthcheck.go`, `extra/close-incorrect-issue.js` (removed since), and all workflows in
 `.github/workflows/` (`ci.yml`, `docker-release.yml`, `nightly-release.yml`,
 `close-incorrect-issue.yml`, `json-yaml-validate.yml`).
+
+Added in the check of 2026-12-22: `pages.yml`, `release-check.yml`, `dependabot.yml`, `trivy-gate.sh`,
+`extra/reset-password.ts`, `extra/mark-as-nightly.ts`. `extra/templates/` was not checked.
 
 Done well: the release and nightly workflows start from `permissions: {}` and grant only what
 each job needs. Checkouts use `persist-credentials: false`. The release tag is validated before
@@ -112,15 +115,14 @@ add `permissions: { issues: write }`, an install step, and pass the token via `e
   vs non-root changes little on the host side, but it widens what an RCE in Node can do inside
   the container (write to the `/app` code, install tools).
 - `COPY . .` copies everything not in `.dockerignore`: `.github/`, `extra/` (release scripts),
-  `knip`/lint configs, docs folders (this `review/` folder too, unless it's excluded).
+  `knip`/lint configs, `docs/`, `site/` and this `review/` folder (`.dockerignore` names none of them).
 - Production runs `tsx ./backend/index.ts`, which transpiles TypeScript at every start. That is
   slower to start, `tsx` is a runtime dependency, and esbuild is in the production image.
-- `golang:1.21.4` (end of life) builds the healthcheck binary. Image scanners will report the
-  old Go standard library in `/app/extra/healthcheck`.
+- Fixed since: the healthcheck binary is built with a supported Go version.
 
 **Fix:** precompile the backend (`tsc`/esbuild) in the build stage, copy only `dist/`,
 `frontend-dist/`, `node_modules` and needed assets, and add the docs folders to
-`.dockerignore`. Bump Go to a supported version. Consider `USER node`, with group access to the
+`.dockerignore`. Consider `USER node`, with group access to the
 socket via `group_add`, as an option for users who want it.
 
 ## 20.7 Legacy release scripts contradict the release workflow — Low
@@ -141,7 +143,22 @@ locally, unsigned and without provenance. That would undo the careful logic in
   after 72 bytes produce the same hash. Reject or pre-hash passwords longer than 72 bytes.
 - `@louislam/sqlite3` and `@homebridge/node-pty-prebuilt-multiarch` are forks that download
   **prebuilt native binaries** during install. They are part of the supply chain for both CI and
-  the image. Keep them pinned exactly (the `~` ranges allow patch updates without review), and
-  watch their maintenance status.
-- `jwt-decode ~3.1.2` and other frontend libraries are a major version behind, which is fine,
-  but worth a scheduled `npm audit` / Dependabot run in CI.
+  the image. `node-pty` is pinned exactly now; `sqlite3` still has a `~` range, which allows patch updates without review. Watch their maintenance status.
+- Done since: `jwt-decode` is gone, Dependabot proposes npm updates, and CI scans the dependencies with Trivy (as a warning only).
+
+## 20.9 Dependencies run in the job that signs the images — Low/Medium (supply chain)
+
+`docker-release.yml` and `nightly-release.yml` run `npm ci` and the frontend build in the same job that has
+`packages: write` and `id-token: write`. The install scripts of every npm dependency run there. A compromised
+package could replace the image before it is signed, or ask for the job's identity token and sign something else
+as Kontama's release workflow.
+
+**Fix:** build the frontend in a job without permissions, hand it over as an artifact, and keep only the
+image build, scan and signing in the privileged job.
+
+## 20.10 `json-yaml-validate.yml` has more rights than it uses — Low
+
+The workflow asks for `pull-requests: write` for comments, but comments are switched off (`comment: "false"`). Its checkout also
+keeps the token in the Git config, unlike the other workflows.
+
+**Fix:** remove the permission and set `persist-credentials: false`.

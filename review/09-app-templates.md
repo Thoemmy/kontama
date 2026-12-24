@@ -16,7 +16,7 @@ values containing `$`, and the general supply-chain trust in catalogs.
 ### 9.1 Catalog-controlled URLs are fetched by the server and returned (SSRF) — Medium
 
 For Arcane-format catalogs, `compose_url` and `env_url` can be *any*
-`http(s)://` URL (`arcaneTemplate`, `templates.ts:446`). `templateDetail`
+`http(s)://` URL (`arcaneTemplate`, `templates.ts:453`). `templateDetail`
 and `templateBuild` — both **viewer** events — fetch them from the Kontama
 server (`cachedText` → `fetchText`) and return the body to the browser
 (as the compose file, or as field defaults parsed from the "env" file).
@@ -55,16 +55,18 @@ templates are turned into compose files with whatever they ask for:
 `privileged: true`, `network_mode: host`, host bind mounts (any path that
 is not a Portainer path is copied as-is, e.g. `/var/run/docker.sock` or
 `/`), arbitrary images and commands (`containerCompose`,
-`templates.ts:742`). Users see the compose file before deploying, but a
+`templates.ts:749`). Users see the compose file before deploying, but a
 long file with one dangerous line is easy to miss.
 
 **Fix:** highlight risky options in the template dialog (privileged, host
 network, Docker socket, host paths outside the stack folder), and/or pin
 the default catalog to a reviewed commit instead of `main`.
 
+Update: once a template is opened in the editor, the compose hints flag privileged containers, the Docker socket and host networking. The template dialog itself shows no warning, and the default catalog still follows `main`.
+
 ### 9.4 Size limit checked only after the whole body is read — Low
 
-`fetchText` (`templates.ts:258`) checks `content-length` (if present) and
+`fetchText` (`templates.ts:265`) checks `content-length` (if present) and
 then reads the entire body with `res.text()` before comparing its length.
 A server that streams a large chunked response without `content-length`
 can make Kontama buffer it all in memory. Read the stream with a running
@@ -80,7 +82,7 @@ or rate-limit it.
 
 ### 9.6 Templates are addressed by their position in the catalog — Low
 
-`rawTemplate` uses the array index as ID (`templates.ts:588`). If the
+`rawTemplate` uses the array index as ID (`templates.ts:595`). If the
 catalog is refreshed between opening a template and building it (6 h TTL,
 or another user pressing refresh), the same index can be a different
 template, and the user gets a compose file for an app they didn't choose.
@@ -95,3 +97,10 @@ Use a stable key (name + title, or a hash of the template).
 chosen by the catalog author, revealing users' IP addresses and when they
 open the templates page. Consider proxying/caching logos on the server or
 limiting them to known hosts.
+
+### 9.8 Two volumes of a template can end up as one — Low (bug)
+
+`containerCompose` (`templates.ts:778`) names a volume after the last part of its container path. A template with
+`/app/data` and `/db/data` gets the volume `data` twice, so both paths show the same files.
+
+**Fix:** when a name is already taken, use more of the path or add a number.

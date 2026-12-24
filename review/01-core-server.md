@@ -7,6 +7,9 @@ Files reviewed: `backend/index.ts`, `backend/kontama-server.ts`, `backend/router
 `backend/password-hash.ts`, `backend/env.ts`, `backend/models/user.ts`,
 `backend/migrations/*` (user/setting tables).
 
+Added in the check of 2026-12-22: `backend/client-ip.ts`, `backend/http-rate-limit.ts`,
+`backend/security-headers.ts`, `backend/session-cookie.ts`, `backend/sessions.ts`.
+
 ## Summary
 
 The server is a socket.io app with a role gate in front of every event.
@@ -86,7 +89,7 @@ when there is no `userID`. Keep `checkLogin` in handlers as a second line.
 
 ### 1.5 First-run setup has a race and no input validation — Low/Medium
 
-`setup` (`main-socket-handler.ts:35`):
+`setup` (`main-socket-handler.ts:43`):
 
 - Checks `count === 0` and then inserts. Two concurrent `setup` calls can
   both pass the check and create two admin accounts (the attacker's and
@@ -104,7 +107,7 @@ unique "setup done" row), and reuse `USERNAME` / `checkPassword` from
 
 ### 1.6 `ValidationError` branch in `callbackError` is dead code — Low (bug)
 
-`ValidationError extends Error` (`backend/util-server.ts:50`), so in
+`ValidationError extends Error` (`backend/util-server.ts:48`), so in
 `callbackError` the `error instanceof Error` branch always matches first
 and the `ValidationError` branch never runs. Clients never receive
 `type: ERROR_TYPE_VALIDATION`, so any frontend logic that relies on it is
@@ -114,7 +117,7 @@ never triggered.
 
 ### 1.7 `setSettings` accepts arbitrary keys (mass assignment) — Low
 
-`setSettings` (`main-socket-handler.ts:292`) passes the whole client
+`setSettings` (`main-socket-handler.ts:374`) passes the whole client
 object to `Settings.setSettings("general", data)`. New keys are created
 with type `general`. It is admin-only and keys of other types are
 skipped, but any key can be written, including ones that change security
@@ -125,7 +128,7 @@ server trust `X-Forwarded-For`, see 1.3). Values are not type-checked.
 
 ### 1.8 Disabling auth turns every visitor into the first admin — Low (by design, but risky)
 
-With `disableAuth` (`kontama-server.ts:381`), every socket is logged in
+With `disableAuth` (`kontama-server.ts:437`), every socket is logged in
 as the first active admin. Combined with the console, the Docker socket
 and remote hosts, this is full root on every connected host for anyone
 who reaches the port. The setting only asks for the password when it is
@@ -146,7 +149,7 @@ buttons like "deploy anyway", "delete stack").
 
 ### 1.10 Debug log prints the TLS key passphrase (development mode) — Low
 
-`log.debug("server", this.config)` (`kontama-server.ts:207`) logs the
+`log.debug("server", this.config)` (`kontama-server.ts:223`) logs the
 whole config including `sslKeyPassphrase`. Debug lines are only printed
 and kept for the logs page when `NODE_ENV=development`, so this only
 matters for dev or test instances that use a real key — but nothing stops
@@ -194,3 +197,36 @@ SQLite. Login (`username = ?`) and the `UNIQUE` index are case-sensitive,
 while `addUser` checks `lower(username)`. `setup` and the database
 constraint don't, so "Admin" and "admin" can coexist through setup or
 direct inserts. Pick one rule (e.g. `COLLATE NOCASE`).
+
+Update: accounts are now only added through `addUser` and `oidcUser`, which both compare `lower(username)`, so a second spelling needs a race or a direct insert. Signing in is still case-sensitive.
+
+### 1.16 Failed sign-ins can lock out someone else — Low/Medium
+
+`LoginGuard` (`rate-limiter.ts`) counts failures per username and makes the account wait after more
+than five, for up to 15 minutes per further failure. The count is kept for 24 hours, and
+the wait also applies to the right password. Anyone who can reach the sign-in page and knows a
+username can therefore keep that account out with one wrong password every few minutes.
+
+The limit per address has the same effect behind a reverse proxy when `KONTAMA_TRUST_PROXY` is not
+set: every visitor then has the proxy's address, and 30 failures from anyone block all sign-ins
+for the rest of the window.
+
+**Fix:** count per username *and* address for the long waits, and keep only a short wait per username
+alone. Warn in the log when `X-Forwarded-For` arrives while no proxy is trusted.
+
+### 1.17 "Disconnect other clients" doesn't end their sessions — Low
+
+`disconnectOtherSocketClients` (`main-socket-handler.ts:477`) closes the user's other sockets and writes
+`sessions_signed_out` to the audit log, but revokes no session. The other browsers are
+signed in again with their cookie as soon as the page is reloaded. The frontend doesn't use the event any more, so the audit entry would be the only effect.
+
+**Fix:** remove the event, or revoke the user's other sessions as `logout` does.
+
+### 1.18 Made-up CSP reports can hide real ones — Low
+
+`/api/csp-report` (`security-headers.ts`) needs no sign-in and has no rate limit. It logs each distinct
+report once and stops after 200 (`MAX_REPORTED`). Anyone who can reach the port can send 200 invented
+reports; until the next restart, real blocks are then no longer logged.
+
+**Fix:** use the HTTP rate limiter that the other public routes have, and forget old entries instead
+of stopping at the limit.
