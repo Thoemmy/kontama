@@ -17,6 +17,8 @@ The hosts list marks agents that are older than the main Kontama. *Update agent*
 docker compose pull && docker compose up -d
 ```
 
+*Update agent* pulls the tag that is in the agent's `compose.yaml` again. It updates within that tag (`1` to the newest 1.x), never to a new major version: for that, change the tag on the agent's host first.
+
 ## Image tags
 
 The same tags exist for `ghcr.io/thoemmy/kontama` and `ghcr.io/thoemmy/kontama-agent`:
@@ -38,7 +40,7 @@ Kontama 2.0 has no image for 32-bit ARM (`armv7`) any more, for the main Kontama
 docker version --format '{{.Server.Arch}}'
 ```
 
-- `amd64` or `arm64`: change the tag in your `compose.yaml` from `1` to `2`, for agents too, and update as above. The tag `1` stays on 1.x.
+- `amd64` or `arm64`: change the tag in your `compose.yaml` from `1` to `2` and update as above. Update the main Kontama first, then each agent: on the agent's host, change its image to `ghcr.io/thoemmy/kontama-agent:2` and run `docker compose pull && docker compose up -d`. *Update agent* on the Hosts page doesn't do this, because it pulls the agent's current tag, and `1` stays on 1.x. A 1.x agent keeps working with a 2.0 main Kontama until then.
 - `arm`: the host runs a 32-bit system. Pulling 2.0 fails there and the running container stays as it is. Keep the tag `1`, or install a 64-bit system on the host; a Raspberry Pi 3 or newer can run one. Kontama 1.x gets security fixes for 30 days after 2.0 (see the [support policy](../technical/releases.md#support-policy)).
 
 ## Verify the Kontama image

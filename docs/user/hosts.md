@@ -48,7 +48,7 @@ People use an agent's stacks with their own account and role from the main Konta
 ## Keep agents up to date
 
 - **Older version:** an agent older than the main Kontama is marked *Older version* in the list. Hover it to see both versions.
-- **Update agent** (the cloud button) makes the agent pull its image again. If there is a newer one, a short-lived helper container restarts it with the new image after a few seconds; its stacks keep running. This works when the agent was started with Docker Compose, as in the file Kontama shows. Otherwise, update it on the host with `docker compose pull && docker compose up -d`.
+- **Update agent** (the cloud button) makes the agent pull its image again. If there is a newer one, a short-lived helper container restarts it with the new image after a few seconds; its stacks keep running. This works when the agent was started with Docker Compose, as in the file Kontama shows. Otherwise, update it on the host with `docker compose pull && docker compose up -d`. It pulls the tag in the agent's `compose.yaml`, so it never moves an agent to a new major version (`1` to `2`); change the tag on the host for that, see [Updating to 2.0](updating.md#updating-to-20).
 - **New key** (the key button): if an agent's `data` folder may have been copied, this gives it a new key and the old one stops working.
 
 Both need the agent to be online and are only for admins. If the agent finds its own container under another name than its host name, set `KONTAMA_AGENT_CONTAINER` to the container's name.
