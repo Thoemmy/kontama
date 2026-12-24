@@ -68,9 +68,9 @@ Fix these first (details and suggested fixes are in the linked files):
    deletes named data volumes of stacks that are down**. [14](14-scheduled-jobs.md), [12](12-volumes-backups.md)
 9. ✅ **20.1 / 20.2 Supply chain.** The image is built on Dockge's mutable base image, and the jobs
    that sign releases use actions pinned by tag. [20](20-build-docker-ci.md)
-10. **5.11 A stack with one finished container counts as not running.** Updates are pulled but never
+10. ✅ **5.11 A stack with one finished container counts as not running.** Updates are pulled but never
     started, and backups copy the volumes of running containers. [05](05-stacks-editor-files.md)
-11. **12.13 "Remove unused volumes" can delete data of projects outside the stacks folder** while they
+11. ✅ **12.13 "Remove unused volumes" can delete data of projects outside the stacks folder** while they
     are down. [12](12-volumes-backups.md)
 
 A recurring bug pattern is worth one shared fix: "`docker inspect` of all containers fails if one
@@ -128,3 +128,8 @@ Findings fixed after the review, one commit each. The finding itself is marked *
 | [7.3](07-terminal-console.md) "Another operation is already running" never reaches the browser | `Terminal.exec` rejects with an `Error` (`terminal.ts:249`), and `callbackError` answers every kind of error, so the browser gets the message. |
 | [20.5](20-build-docker-ci.md) The "close incorrect issue" workflow can't work, and uses default permissions | The workflow and its script are deleted; blank issues are off in the issue settings. |
 | [20.7](20-build-docker-ci.md) Legacy release scripts contradict the release workflow | The scripts are removed from `package.json`, along with `release-nightly` and the helpers in `extra/`. Images are only pushed by the GitHub workflows. |
+| [12.13](12-volumes-backups.md) "Remove unused volumes" can delete data of projects outside the stacks folder | Only volumes of stacks deleted in Kontama after the volume was made count as leftovers, and only when no project or compose file names them. |
+| [3.11](03-oidc-sso.md) The allowed-domains check also trusts the username claim | Only addresses the provider marks as verified count; a setting, off by default, accepts those of providers that never say so (Entra ID). |
+| [5.11](05-stacks-editor-files.md) A stack with one finished container counts as not running | Updates, backups and auto-deploys ask whether any container runs, and start only the services that ran. |
+| [10.3](10-images-updates.md) Update check ignores `global.env`, override files and include | Images come from `docker compose config` with the options of the deploy (`backend/stack-images.ts`). |
+| [17.3](17-enforcement.md) The images checked are not always the images compose starts | Pull and build first, check, then `up --pull never --no-build` through one function, `Stack.up`, which checks again what changed. |

@@ -177,6 +177,60 @@ const ups = stack => read("docker-calls.log").split("\n").filter(l => l.startsWi
   const activity = await p.locator(".activity").innerText().catch(() => "");
   check("activity: blocked, override, job", activity.includes("blocked by enforcement") && activity.includes("went ahead despite enforcement") && activity.includes("scheduled update blocked by enforcement"), activity.slice(0, 900));
 
+  // 17.3 What is checked is what compose starts. Only KEV from here: nginx:alpine is blocked, pg passes
+  await agent("setEnforcementSetting", "signatures", false);
+  const PG = "localhost:5055/enfpg:1", NGINX = "localhost:5055/nginx:alpine";
+  const lastUp = stack => read("docker-calls.log").split("\n").filter(l => l.startsWith(stack + " compose") && / up /.test(l + " ")).pop() ?? "";
+  const calls = text => read("docker-calls.log").split("\n").filter(l => l.includes(text)).length;
+  const deploy = (name, text, isAdd = true) => agent("deployStack", name, text, "", isAdd);
+  const blockedBy = (res, image) => !res.ok && res.blocked?.length === 1 && res.blocked[0].image === image;
+  const overrideFile = path.join(S, "dk-stacks", "enfover", "compose.override.yaml");
+  r = await deploy("enfover", `services:\n  app:\n    image: ${PG}\n`);
+  check("17.3 deploy: compose may neither pull nor build", r.ok && / up -d --remove-orphans --pull never --no-build$/.test(lastUp("enfover")), [ r, lastUp("enfover") ]);
+  fs.writeFileSync(overrideFile, `services:\n  app:\n    image: ${NGINX}\n`);
+  r = await agent("startStack", "enfover");
+  check("17.3 image from the override file is checked", blockedBy(r, NGINX) && ups("enfover") === 1, r);
+  r = await deploy("enfanchor", `x-app: &app\n  image: ${NGINX}\nservices:\n  app:\n    <<: *app\n`);
+  check("17.3 image from a YAML anchor is checked", blockedBy(r, NGINX) && ups("enfanchor") === 0, r);
+  // A digest names the blocked image; the harmless one with the same name and tag latest must not stand in for it
+  const digest = "ab".repeat(32);
+  const imageRow = (ID, Repository, Tag) => JSON.stringify({ ID, Repository, Tag, Size: "1MB", CreatedAt: "2026-12-01 09:00:00 +0100 CET" }) + "\n";
+  fs.appendFileSync(path.join(S, "images.jsonl"), imageRow("sha256:ddd4", "localhost:5055/enfdig@sha256", digest) + imageRow(idOf("localhost:5055/enfpg", "1"), "localhost:5055/enfdig", "latest"));
+  r = await deploy("enfdig", `services:\n  app:\n    image: localhost:5055/enfdig@sha256:${digest}\n`);
+  check("17.3 a digest is checked, not the tag latest", blockedBy(r, "localhost:5055/enfdig@sha256:" + digest) && r.blocked[0].reasons[0].kind === "kev" && ups("enfdig") === 0, r);
+  r = await deploy("enfbad", `services:\n  app:\n    image: ${PG}\n    env_file: ./nothere.env\n`);
+  check("17.3 a file compose can't read: nothing starts", blockedBy(r, "compose.yaml") && /can't read/.test(r.blocked[0].reasons[0].message) && ups("enfbad") === 0, r);
+
+  const inline = name => `services:\n  ${name}:\n    build:\n      dockerfile_inline: "FROM alpine"\n`;
+  const scansOf = id => read("scan-calls.log").split("\n").filter(l => id && l.endsWith(id)).length;
+  r = await deploy("enfbuild", inline("app"));
+  check("17.3 built image: built, scanned, then started without building", r.ok && calls("enfbuild compose build app") === 1 && scansOf(idOf("enfbuild-app", "latest")) >= 1 && ups("enfbuild") === 1 && lastUp("enfbuild").includes("--no-build"), r);
+  r = await agent("startStack", "enfbuild");
+  check("17.3 built image that is here isn't built again", r.ok && calls("enfbuild compose build app") === 1, r);
+  r = await deploy("enfkev", inline("kevapp"));
+  check("17.3 built image that fails: blocked", blockedBy(r, "enfkev-kevapp") && ups("enfkev") === 0, r);
+
+  const pullsBefore = calls("pull " + PG);
+  r = await deploy("enfalways", `services:\n  app:\n    image: ${PG}\n    pull_policy: always\n`);
+  check("17.3 pull_policy always: pulled before the check, not after", r.ok && calls("pull " + PG) === pullsBefore + 1 && lastUp("enfalways").includes("--pull never"), r);
+
+  await agent("saveStack", "enfdeps", `services:\n  front:\n    image: ${PG}\n    depends_on:\n      - back\n  back:\n    image: ${NGINX}\n  side:\n    image: ${PG}\n`, "", true);
+  r = await agent("startService", "enfdeps", "front");
+  check("17.3 one service: what it depends on is checked too", blockedBy(r, NGINX) && ups("enfdeps") === 0, r);
+  r = await agent("startService", "enfdeps", "side");
+  check("17.3 one service: others aren't", r.ok && / up -d --pull never --no-build side$/.test(lastUp("enfdeps")), [ r, lastUp("enfdeps") ]);
+
+  // The tag moves to a blocked image while the stack is stopped for its backup
+  const jellyTag = [ "localhost:5055/jellyfin", "latest" ];
+  const jellyBefore = idOf(...jellyTag);
+  const jellyUps = ups("jellyfin");
+  fs.writeFileSync(path.join(S, "swap-on-stop"), "sha256:ddd4 " + jellyTag.join(":"));
+  r = await agent("updateStack", "jellyfin", { backup: true });
+  check("17.3 tag changed after the check: blocked, tag back", blockedBy(r, jellyTag.join(":")) && !fs.existsSync(path.join(S, "swap-on-stop")) && idOf(...jellyTag) === jellyBefore && ups("jellyfin") === jellyUps, [ r, idOf(...jellyTag) ]);
+  check("17.3 and the stack runs again as it was", / start jellyfin worker$/.test(read("docker-calls.log").trim().split("\n").pop()), read("docker-calls.log").trim().split("\n").slice(-3));
+  for (const name of [ "enfover", "enfanchor", "enfdig", "enfbad", "enfbuild", "enfkev", "enfalways", "enfdeps" ]) { await agent("deleteStack", name); }
+  await agent("setEnforcementSetting", "signatures", true);
+
   // German dialog
   await p.evaluate(() => localStorage.setItem("locale", "de"));
   await p.goto(BASE + "/compose/demo");

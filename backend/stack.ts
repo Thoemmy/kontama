@@ -21,9 +21,9 @@ import { volumesOfStack } from "./volumes";
 import { backupVolume } from "./volume-backups";
 import childProcessAsync from "promisify-child-process";
 import { Settings } from "./settings";
-import { EnforcedAction, enforcePulled, enforceStack, imageIdsOf } from "./enforcement";
+import { buildImages, EnforcedAction, enforcementActive, enforcePulled, enforceStack, enforceUnchanged, imageIdsOf, StartGate } from "./enforcement";
 import { listContainers } from "./host-overview";
-import { stackImages } from "./stack-images";
+import { startImages } from "./stack-images";
 
 export class Stack {
 
@@ -34,6 +34,8 @@ export class Stack {
     protected _configFilePath?: string;
     protected _composeFileName: string = "compose.yaml";
     protected server: KontamaServer;
+    /** What enforcement let this stack start with, set by enforcement.ts; null when it wasn't asked */
+    gate: StartGate | null = null;
 
     protected combinedTerminal? : Terminal;
 
@@ -248,9 +250,31 @@ export class Stack {
         await GitSync.instance?.stackChanged(this.name);
     }
 
+    /**
+     * Start the stack with `docker compose up`: the only way to do that, so
+     * that enforcement can't be passed by. With enforcement on, compose starts
+     * the images that were checked and neither pulls nor builds others.
+     * @param socket Socket whose terminal shows the output
+     * @param services Only these services, and what they depend on
+     * @returns Exit code
+     */
+    private async up(socket: KontamaSocket | undefined, services: string[] = []): Promise<number> {
+        const args = services.length > 0 ? [ "-d" ] : [ "-d", "--remove-orphans" ];
+        if (await enforcementActive()) {
+            const only = services.length > 0 ? services : undefined;
+            if (this.gate) {
+                await enforceUnchanged(this.server, this, only);
+            } else {
+                // Turned on since the action began
+                await enforceStack(this.server, this, "start", { socket }, only);
+            }
+            args.push("--pull", "never", "--no-build");
+        }
+        return Terminal.exec(this.server, socket, getComposeTerminalName(socket?.endpoint ?? "", this.name), "docker", this.getComposeOptions("up", ...args, ...services), this.path);
+    }
+
     async deploy(socket : KontamaSocket) : Promise<number> {
-        const terminalName = getComposeTerminalName(socket.endpoint, this.name);
-        let exitCode = await Terminal.exec(this.server, socket, terminalName, "docker", this.getComposeOptions("up", "-d", "--remove-orphans"), this.path);
+        let exitCode = await this.up(socket);
         if (exitCode !== 0) {
             throw new Error("Failed to deploy, please check the terminal output for more information.");
         }
@@ -281,13 +305,15 @@ export class Stack {
                     for (const volume of volumes) {
                         await backupVolume(this.server, socket, terminalName, volume.name, "before-deploy", this.name);
                     }
+                    // The backup may take long: a block now must not leave the stack stopped
+                    await enforceUnchanged(this.server, this);
                 } catch (e) {
                     await Terminal.exec(this.server, socket, terminalName, "docker", startAgain, this.path);
                     throw e;
                 }
             }
         }
-        const exitCode = await Terminal.exec(this.server, socket, terminalName, "docker", this.getComposeOptions("up", "-d", "--remove-orphans"), this.path);
+        const exitCode = await this.up(socket);
         if (exitCode !== 0) {
             throw new Error("Failed to deploy");
         }
@@ -535,8 +561,7 @@ export class Stack {
     }
 
     async start(socket: KontamaSocket) {
-        const terminalName = getComposeTerminalName(socket.endpoint, this.name);
-        let exitCode = await Terminal.exec(this.server, socket, terminalName, "docker", this.getComposeOptions("up", "-d", "--remove-orphans"), this.path);
+        let exitCode = await this.up(socket);
         if (exitCode !== 0) {
             throw new Error("Failed to start, please check the terminal output for more information.");
         }
@@ -582,7 +607,8 @@ export class Stack {
      */
     async update(socket: KontamaSocket | undefined, backup = false, gate: { force?: boolean; reason?: string; quiet?: boolean; action?: EnforcedAction } = {}) {
         const terminalName = getComposeTerminalName(socket?.endpoint ?? "", this.name);
-        const refs = (await stackImages(this, false)).map(item => item.image);
+        const images = await startImages(this) ?? [];
+        const refs = images.map(item => item.image);
         const before = await imageIdsOf(refs).catch(() => new Map<string, string>());
         let exitCode = await Terminal.exec(this.server, socket, terminalName, "docker", this.getComposeOptions("pull"), this.path);
         if (exitCode !== 0) {
@@ -590,12 +616,22 @@ export class Stack {
         }
 
         // New images that fail enforcement are not used: their tags go back
-        await enforcePulled(this.name, gate.action ?? "update", before, refs, {
+        const action = gate.action ?? "update";
+        const actor = {
             socket,
             force: gate.force,
             reason: gate.reason,
             quiet: gate.quiet,
-        });
+        };
+        if (await enforcementActive()) {
+            await buildImages(this.server, this, terminalName, actor, images);
+        }
+        await enforcePulled(this.name, action, before, refs, actor);
+        this.gate = {
+            action,
+            actor,
+            ids: await imageIdsOf(refs),
+        };
 
         const running = await this.anyRunning();
         log.debug("update", "Running: " + running);
@@ -614,6 +650,8 @@ export class Stack {
                     for (const volume of volumes) {
                         await backupVolume(this.server, socket, terminalName, volume.name, "before-update", this.name);
                     }
+                    // The backup may take long: a block now must not leave the stack stopped
+                    await enforceUnchanged(this.server, this);
                 } catch (e) {
                     // Don't leave the stack stopped: start it as it was, without the update
                     if (running) {
@@ -629,7 +667,7 @@ export class Stack {
             return exitCode;
         }
 
-        exitCode = await Terminal.exec(this.server, socket, terminalName, "docker", this.getComposeOptions("up", "-d", "--remove-orphans"), this.path);
+        exitCode = await this.up(socket);
         if (exitCode !== 0) {
             throw new Error("Failed to restart, please check the terminal output for more information.");
         }
@@ -757,8 +795,7 @@ export class Stack {
     }
 
     async startService(socket: KontamaSocket, serviceName: string) {
-        const terminalName = getComposeTerminalName(socket.endpoint, this.name);
-        const exitCode = await Terminal.exec(this.server, socket, terminalName, "docker", [ "compose", "up", "-d", serviceName ], this.path);
+        const exitCode = await this.up(socket, [ serviceName ]);
         if (exitCode !== 0) {
             throw new Error(`Failed to start service ${serviceName}, please check logs for more information.`);
         }
@@ -768,7 +805,7 @@ export class Stack {
 
     async stopService(socket: KontamaSocket, serviceName: string): Promise<number> {
         const terminalName = getComposeTerminalName(socket.endpoint, this.name);
-        const exitCode = await Terminal.exec(this.server, socket, terminalName, "docker", [ "compose", "stop", serviceName ], this.path);
+        const exitCode = await Terminal.exec(this.server, socket, terminalName, "docker", this.getComposeOptions("stop", serviceName), this.path);
         if (exitCode !== 0) {
             throw new Error(`Failed to stop service ${serviceName}, please check logs for more information.`);
         }
@@ -778,7 +815,7 @@ export class Stack {
 
     async restartService(socket: KontamaSocket, serviceName: string): Promise<number> {
         const terminalName = getComposeTerminalName(socket.endpoint, this.name);
-        const exitCode = await Terminal.exec(this.server, socket, terminalName, "docker", [ "compose", "restart", serviceName ], this.path);
+        const exitCode = await Terminal.exec(this.server, socket, terminalName, "docker", this.getComposeOptions("restart", serviceName), this.path);
         if (exitCode !== 0) {
             throw new Error(`Failed to restart service ${serviceName}, please check logs for more information.`);
         }

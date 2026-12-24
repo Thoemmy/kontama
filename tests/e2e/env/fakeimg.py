@@ -18,6 +18,11 @@ if cmd == "rm":
     if iid in USED:
         sys.stderr.write(f'Error response from daemon: conflict: unable to remove repository reference "{ref}" (must force) - container is using its referenced image {iid[7:19]}\n'); sys.exit(1)
     save([r for r in rows if r["ID"] != iid]); print(f"Deleted: {iid}")
+elif cmd == "id":
+    match = [r["ID"] for r in rows if f'{r["Repository"]}:{r["Tag"]}' == sys.argv[2]]
+    if not match:
+        sys.stderr.write(f"Error: No such image: {sys.argv[2]}\n"); sys.exit(1)
+    print(match[0])
 elif cmd == "prune":
     if "-a" in sys.argv:
         save([r for r in rows if r["ID"] in USED]); print("Total reclaimed space: 2.124GB")

@@ -55,6 +55,7 @@ The socket.io handshake and `/api/session` accept browsers only when their `Orig
 - An event that isn't listed needs admin, so a new event is never open to more users than intended. The server logs such events when the first browser connects, and the UI tests fail on that log line.
 - For `agent(endpoint, event, ...)`, the real event name is checked, also when the event goes on to another host. The check is made here, for the real user.
 - The host console needs admin, even to watch it.
+- `Stack.up` is the only place that runs `docker compose up` for a stack. With enforcement on it needs the result of the check (`Stack.gate`), checks again what changed since, and adds `--pull never --no-build`.
 - Deploying past enforcement (`force: true`) needs admin and a reason, and goes into the audit log.
 - A denied event is answered with `permissionDenied` and written to the audit log.
 

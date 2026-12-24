@@ -45,6 +45,8 @@ particular, the override should be admin-only.
 
 ## 17.3 The images checked are not always the images compose starts — Medium
 
+**Status: ✅ Fixed.** The images come from `docker compose config` (10.3), and a file compose can't read blocks. Missing images and those with a pulling `pull_policy` are pulled, `build:` services are built, then everything is checked, digests by the image they name. All starts go through `Stack.up`, which checks again what changed since and runs `up --pull never --no-build`. A tag that moves in the moment between that last check and compose reading it can still slip through. Starting one service now also checks the services it depends on (second part of 17.4); `restart` (first part) is still open. *Update* checks the images it changed, not ones that were already on the host.
+
 `enforceStack()` builds its list with `stackImages(composeYAML, composeENV)` and checks those
 references *before* compose runs. Several gaps follow:
 

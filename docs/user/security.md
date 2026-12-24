@@ -80,7 +80,11 @@ Settings → Enforcement stops containers from starting with images that fail th
 How it works:
 
 - It applies to deploy, start, restart and update (stack page and stack list), to starting one service, to pulling on the images page, to scheduled stack updates and to Git auto-deploys.
-- Images not yet on the host are pulled first. Images without a scan or signature check are checked then, and the deploy waits for that.
+- The images are read from the compose file as `docker compose` reads it, with `global.env`, override files, `include` and YAML anchors. When it can't read the file, nothing starts.
+- Images not yet on the host are pulled first, and so are those with a `pull_policy` like `always` or `daily`. Services with `build:` are built first if their image isn't there yet. After the check, Compose neither pulls nor builds. An image that changed in the meantime is checked again.
+- Building runs the Dockerfile before its result can be checked; only the finished image is.
+- When you start one service, the images of the services it depends on are checked too.
+- Images without a scan or signature check are checked then, and the deploy waits for that.
 - A pulled or updated image that fails isn't used: its tag goes back to the image it had before.
 - When you are blocked, Kontama shows why. An admin can go ahead anyway with a reason; blocks and overrides go to the activity and audit logs.
 - Scheduled updates and Git auto-deploys can't ask: they stop and report the block.
