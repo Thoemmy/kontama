@@ -7,7 +7,7 @@ Kontama is released as two container images on GitHub's registry:
 | `ghcr.io/thoemmy/kontama` | `release` | The app |
 | `ghcr.io/thoemmy/kontama-agent` | `agent` | The headless agent: the server without the frontend, no open port, no healthcheck |
 
-Both are built for `linux/amd64`, `linux/arm64` and `linux/arm/v7`.
+Both are built for `linux/amd64` and `linux/arm64`.
 
 ## Versions and tags
 
@@ -58,7 +58,7 @@ A fix comes as a patch release of the supported minor versions, and the images o
 
 ## Making a release
 
-Each minor release gets a **Release** issue (the issue form of the same name), which holds the checklist. In short:
+Each major and minor release gets a **Release** issue (the issue form of the same name), which holds the checklist and collects what must be done before the stable release. In short:
 
 1. Make sure `master` is green: CI, the UI tests and the release check. No open critical or high Dependabot or code scanning alert.
 2. Write the release notes (format below).
@@ -67,7 +67,7 @@ Each minor release gets a **Release** issue (the issue form of the same name), w
 5. Run the beta for about a week, on a test host updated from the last stable release.
 6. Publish `vX.Y.0` on `master` as a normal release, marked as the latest release. Agents can then be updated from the Hosts page.
 
-A patch release is steps 1 to 4 with a normal release and the tag `vX.Y.Z`. To build an existing release again, for example after a base image fix, run the same workflow by hand with the tag as input.
+A patch release is steps 1 to 4 with a normal release and the tag `vX.Y.Z`. It gets no Release issue: the pull requests and the release notes are enough. To build an existing release again, for example after a base image fix, run the same workflow by hand with the tag as input.
 
 ## What the release workflow does
 
@@ -104,7 +104,7 @@ The user guide shows the commands: [Verify the Kontama image](../user/updating.m
 
 ## Release check
 
-The release workflows only run after a merge or a release, so a broken one would only show then. **Release check** (`.github/workflows/release-check.yml`) runs on pull requests that change the release workflows, the Dockerfile, `package.json` or `package-lock.json`. It builds the release images without pushing them, for all three platforms, scans the amd64 images with the same Trivy gate as the release, and verifies the published image with the cosign it installs. Signing itself can't be tried in a pull request.
+The release workflows only run after a merge or a release, so a broken one would only show then. **Release check** (`.github/workflows/release-check.yml`) runs on pull requests that change the release workflows, the Dockerfile, `package.json` or `package-lock.json`. It builds the release images without pushing them, for both platforms, scans the amd64 images with the same Trivy gate as the release, and verifies the published image with the cosign it installs. Signing itself can't be tried in a pull request.
 
 ## Dependency updates and scans
 

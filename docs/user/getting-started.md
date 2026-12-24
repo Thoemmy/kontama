@@ -3,7 +3,7 @@
 ## Requirements
 
 - Docker 20 or newer, or Podman with `podman-docker` (Debian: `apt install podman-docker`)
-- A Linux system that runs Docker, on amd64, arm64 or armv7
+- A Linux system that runs Docker, on amd64 or arm64 (64-bit)
 
 ## Install
 

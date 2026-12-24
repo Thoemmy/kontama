@@ -25,7 +25,7 @@ jobs:
       matrix:
         # macos-latest is off for now: its jobs often wait for a runner and get cancelled
         os: [ubuntu-latest, windows-latest]
-        node: [22] # Can be changed
+        node: [26] # Can be changed
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     permissions:
@@ -55,6 +55,13 @@ jobs:
       - name: Check Typescript
         run: npm run check-ts
 
+      # Languages, texts, event roles, colours and more (extra/check-rules.ts)
+      - name: Check the project rules
+        run: npm run check:rules
+
+      - name: Look for unused code
+        run: npm run knip
+
       - name: Build
         run: npm run build:frontend
 
@@ -78,7 +85,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 22
+          node-version: 26
           cache: npm
 
       - name: Install dependencies

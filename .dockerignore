@@ -6,6 +6,7 @@ data
 stacks
 tmp
 /private
+test-data
 
 # Docker extra
 tests
@@ -16,3 +17,6 @@ frontend
 .git
 .gitignore
 README.md
+AGENTS.md
+CLAUDE.md
+GEMINI.md

@@ -22,12 +22,15 @@ Please delete any options that are not relevant.
 ## Checklist
 
 - [ ] My code follows the style guidelines of this project
-- [ ] I ran ESLint and other linters for modified files
+- [ ] `npm run lint`, `npm run check-ts`, `npm run check:rules` and `npm run knip` pass
 - [ ] I have performed a self-review of my own code and tested it
 - [ ] I have commented my code, particularly in hard-to-understand areas
   (including JSDoc for methods)
 - [ ] My changes generate no new warnings
-- [ ] My code needed automated testing. I have added them (this is optional task)
+- [ ] A bug fix or new feature has a check in the UI tests, and I ran the suites it touches: <!-- which ones -->
+- [ ] New texts are in `en.json` and `de.json`, and the docs match the change
+- [ ] For a change to the interface: checked in light and dark, and on phone width
+- [ ] If an AI tool wrote part of this: it followed [AGENTS.md](https://github.com/Thoemmy/kontama/blob/master/AGENTS.md), and I have read and understood every line
 
 ## Screenshots (if any)
 
