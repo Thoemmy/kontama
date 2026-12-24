@@ -57,7 +57,7 @@
 
 <script>
 import KontamaLogo from "./ui/KontamaLogo.vue";
-const SSO_ERRORS = [ "ssoNotConfigured", "ssoProviderError", "ssoDenied", "ssoExpired", "ssoFailed", "ssoAccountOff", "ssoDomainNotAllowed" ];
+const SSO_ERRORS = [ "ssoNotConfigured", "ssoProviderError", "ssoDenied", "ssoExpired", "ssoFailed", "ssoAccountOff", "ssoDomainNotAllowed", "ssoEmailNotVerified" ];
 
 export default {
     components: {

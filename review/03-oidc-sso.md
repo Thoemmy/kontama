@@ -130,6 +130,8 @@ Kontama host. Admins already have much more power, so this is low.
 
 ### 3.11 The allowed-domains check also trusts the username claim — Medium (depends on the provider)
 
+**Status: ✅ Fixed.** Only an e-mail address with `email_verified: true` counts. For providers that never send the claim (Entra ID), the new setting *Accept unverified addresses* (`oidcTrustUnverified`, off by default) lets the address, or the username when there is none, count; one marked `email_verified: false` never does.
+
 `domainAllowed` (`oidc.ts:206`) accepts a new account when the domain of the e-mail *or* of the username is
 listed. The e-mail is dropped when the provider sends `email_verified: false`, but the username
 (`oidc.ts:645`) is not: it may be `preferred_username`, which users can choose themselves at some providers,

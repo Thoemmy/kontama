@@ -43,6 +43,8 @@ docker version --format '{{.Server.Arch}}'
 - `amd64` or `arm64`: change the tag in your `compose.yaml` from `1` to `2` and update as above. Update the main Kontama first, then each agent: on the agent's host, change its image to `ghcr.io/thoemmy/kontama-agent:2` and run `docker compose pull && docker compose up -d`. *Update agent* on the Hosts page doesn't do this, because it pulls the agent's current tag, and `1` stays on 1.x. A 1.x agent keeps working with a 2.0 main Kontama until then.
 - `arm`: the host runs a 32-bit system. Pulling 2.0 fails there and the running container stays as it is. Keep the tag `1`, or install a 64-bit system on the host; a Raspberry Pi 3 or newer can run one. Kontama 1.x gets security fixes for 30 days after 2.0 (see the [support policy](../technical/releases.md#support-policy)).
 
+**Single sign-on with allowed domains:** new accounts now need an e-mail address that the provider marks as verified (`email_verified`); the username alone doesn't count any more. Entra ID doesn't send this mark, so turn on *Accept unverified addresses* under Settings → Sign-in & SSO there. Existing accounts are not affected.
+
 ## Verify the Kontama image
 
 Every release image is signed with cosign (keyless, from GitHub Actions) and carries SLSA build provenance:

@@ -57,8 +57,10 @@ export interface OidcSettings {
     usernameClaim: typeof USERNAME_CLAIMS[number];
     /** The callback address, as registered at the provider */
     redirectUri: string;
-    /** New accounts only for these e-mail/username domains; empty: everyone */
+    /** New accounts only for verified e-mail addresses at these domains; empty: everyone */
     allowedDomains: string[];
+    /** For providers that never say whether an address is verified (Entra ID): count it for allowedDomains anyway */
+    trustUnverified: boolean;
 }
 
 interface Discovery {
@@ -165,9 +167,10 @@ function validRedirectUri(value: string): boolean {
  */
 export async function oidcSettings(): Promise<OidcSettings> {
     const get = (key: string) => Settings.get(key);
-    const [ enabled, issuer, clientId, secret, scopes, label, defaultRole, usernameClaim, redirectUri, allowedDomains ] = await Promise.all([
+    const [ enabled, issuer, clientId, secret, scopes, label, defaultRole, usernameClaim, redirectUri, allowedDomains, trustUnverified ] = await Promise.all([
         get("oidcEnabled"), get("oidcIssuer"), get("oidcClientId"), get("oidcClientSecret"), get("oidcScopes"),
         get("oidcLabel"), get("oidcDefaultRole"), get("oidcUsernameClaim"), get("oidcRedirectUri"), get("oidcAllowedDomains"),
+        get("oidcTrustUnverified"),
     ]);
     return {
         enabled: enabled === true,
@@ -180,6 +183,7 @@ export async function oidcSettings(): Promise<OidcSettings> {
         usernameClaim: (USERNAME_CLAIMS as readonly string[]).includes(usernameClaim) ? usernameClaim : "preferred_username",
         redirectUri: typeof redirectUri === "string" ? redirectUri : "",
         allowedDomains: typeof allowedDomains === "string" ? parseDomains(allowedDomains) ?? [] : [],
+        trustUnverified: trustUnverified === true,
     };
 }
 
@@ -197,18 +201,29 @@ export function parseDomains(text: string): string[] | null {
 }
 
 /**
- * Whether a new account may be made for someone (allowed domains)
+ * Whether a new account may be made for someone (allowed domains). Only an
+ * e-mail address the provider vouches for counts: people can choose their own
+ * username, or an address that isn't theirs, at some providers.
  * @param s Settings
- * @param email Their e-mail, if the provider vouches for it
- * @param name Their username claim
- * @returns Whether the domain of the e-mail or username is listed, or no list is set
+ * @param claims What the provider says about them
+ * @returns "ok", or why not
  */
-export function domainAllowed(s: OidcSettings, email: string, name: string): boolean {
+export function domainCheck(s: OidcSettings, claims: Record<string, unknown>): "ok" | "domain" | "unverified" {
     if (s.allowedDomains.length === 0) {
-        return true;
+        return "ok";
     }
-    const domains = [ email, name ].filter(v => v.includes("@")).map(v => v.slice(v.lastIndexOf("@") + 1).toLowerCase());
-    return domains.some(d => s.allowedDomains.includes(d));
+    const listed = (value: unknown) => typeof value === "string" && value.includes("@") &&
+        s.allowedDomains.includes(value.slice(value.lastIndexOf("@") + 1).toLowerCase());
+    // Some providers send the claim as text
+    if (claims.email_verified === true || claims.email_verified === "true") {
+        return listed(claims.email) ? "ok" : "domain";
+    }
+    const address = claims.email ?? claims.preferred_username;
+    if (!listed(address)) {
+        return "domain";
+    }
+    // The setting is for providers that say nothing, never for one that says no
+    return s.trustUnverified && claims.email_verified === undefined ? "ok" : "unverified";
 }
 
 /**
@@ -275,6 +290,9 @@ export async function setOidcSettings(data: unknown): Promise<OidcSettings> {
         }
         allowedDomains = parsed;
     }
+    if (d.trustUnverified !== undefined && typeof d.trustUnverified !== "boolean") {
+        throw new ValidationError("Invalid settings");
+    }
     await Settings.setSettings("oidc", {
         oidcEnabled: d.enabled,
         oidcIssuer: issuer,
@@ -286,6 +304,7 @@ export async function setOidcSettings(data: unknown): Promise<OidcSettings> {
         oidcRedirectUri: redirectUri,
         ...(typeof d.clientSecret === "string" ? { oidcClientSecret: d.clientSecret.trim() } : {}),
         ...(allowedDomains ? { oidcAllowedDomains: allowedDomains.join(", ") } : {}),
+        ...(typeof d.trustUnverified === "boolean" ? { oidcTrustUnverified: d.trustUnverified } : {}),
     });
     discoveries.clear();
     return oidcSettings();
@@ -637,25 +656,26 @@ export class OidcRouter extends Router {
                 const tokens = await exchangeCode(doc, s, secret, query.code, flow.verifier);
                 let claims = await verifyIdToken(String(tokens.id_token), doc, s.clientId, flow.nonce);
                 const sub = String(claims.sub);
-                if (claims[s.usernameClaim] === undefined || claims.email === undefined) {
+                if (claims[s.usernameClaim] === undefined || claims.email === undefined || (s.allowedDomains.length > 0 && claims.email_verified === undefined)) {
                     claims = { ...await userinfo(doc, tokens.access_token, sub),
                         ...claims };
                 }
                 const pick = (key: string) => typeof claims[key] === "string" && claims[key] !== "" ? String(claims[key]) : "";
                 const name = pick(s.usernameClaim) || pick("preferred_username") || pick("email") || sub;
-                // An address the provider says is not verified doesn't count for the allowed domains
-                const email = claims.email_verified === false ? "" : pick("email");
+                const email = pick("email");
                 const subject = `${doc.issuer}|${sub}`;
-                if (!domainAllowed(s, email, name) && !await R.findOne("user", " oidc_subject = ? ", [ subject ])) {
-                    log.warn("oidc", `No account made for ${name}: not in the allowed domains. IP=${info.ip}`);
+                const domain = domainCheck(s, claims);
+                if (domain !== "ok" && !await R.findOne("user", " oidc_subject = ? ", [ subject ])) {
+                    const why = domain === "unverified" ? "address not verified by the provider" : "not in the allowed domains";
+                    log.warn("oidc", `No account made for ${name}: ${why}. IP=${info.ip}`);
                     recordAudit({ action: "sso_login_failed",
                         ok: false,
                         username: name.slice(0, 255),
-                        detail: `not in the allowed domains (${email || name})`,
+                        detail: `${why} (${email || name})`,
                         ...info });
-                    return fail(res, "ssoDomainNotAllowed");
+                    return fail(res, domain === "unverified" ? "ssoEmailNotVerified" : "ssoDomainNotAllowed");
                 }
-                const { user, created } = await oidcUser(subject, name, email || pick("email"), s.defaultRole);
+                const { user, created } = await oidcUser(subject, name, email, s.defaultRole);
                 if (created) {
                     log.info("oidc", `Made the account ${user.username} (${user.role}) for ${name} on first sign-in`);
                     recordAudit({ action: "sso_user_created",

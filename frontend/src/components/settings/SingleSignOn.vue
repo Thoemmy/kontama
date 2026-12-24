@@ -57,6 +57,10 @@
                 <p v-if="!form.allowedDomains.trim()" id="sso-open-warning" class="sso__warn">{{ $t("ssoOpenWarning", [ $t(`role_${form.defaultRole}`) ]) }}</p>
             </SettingsRow>
 
+            <SettingsRow v-if="form.allowedDomains.trim()" v-slot="{ labelId, hintId }" :label="$t('ssoTrustUnverified')" :hint="$t('ssoTrustUnverifiedHint')">
+                <DkSwitch id="sso-trust-unverified" v-model="form.trustUnverified" :labelledby="labelId" :describedby="hintId" />
+            </SettingsRow>
+
             <SettingsRow :label="$t('ssoLabel')" :hint="$t('ssoLabelHint')" html-for="sso-label">
                 <input id="sso-label" v-model="form.label" type="text" class="form-control sso__select" maxlength="60" :placeholder="$t('ssoSignIn')">
             </SettingsRow>
@@ -97,6 +101,7 @@ interface OidcSettings {
     usernameClaim: string;
     redirectUri: string;
     allowedDomains: string[];
+    trustUnverified: boolean;
 }
 
 const ROLES: Role[] = [ "viewer", "editor", "admin" ];
@@ -124,6 +129,7 @@ const form = reactive({
     usernameClaim: "preferred_username",
     redirectUri: "",
     allowedDomains: "",
+    trustUnverified: false,
 });
 
 /**
@@ -140,6 +146,7 @@ function apply(s: OidcSettings) {
         defaultRole: s.defaultRole,
         usernameClaim: s.usernameClaim,
         allowedDomains: s.allowedDomains.join(", "),
+        trustUnverified: s.trustUnverified,
         // The address this page is open at, as a start: right behind a reverse proxy too
         redirectUri: s.redirectUri || `${window.location.origin}${CALLBACK_PATH}`,
     });
