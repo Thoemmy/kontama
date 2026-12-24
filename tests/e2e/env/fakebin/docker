@@ -1,6 +1,6 @@
 #!/bin/bash
 # Fake docker CLI for UI testing: compose ls, compose ps and stats return data.
-[[ "$1" == "compose" && ( " $* " == *" up "* || " $* " == *" stop "* ) ]] && echo "$(basename "$PWD") $*" >> $E2E_WORK/docker-calls.log
+[[ "$1" == "compose" && ( " $* " == *" up "* || " $* " == *" stop "* || " $* " == *" start "* ) ]] && echo "$(basename "$PWD") $*" >> $E2E_WORK/docker-calls.log
 # The headless agent's own container (agent-update.ts): inspect, pull, helper run
 if [[ " $* " == *" kontama-agent-e2e "* || " $* " == *"localhost:5055/kontama-agent"* ]]; then
   echo "$*" >> $E2E_WORK/agent-update.log

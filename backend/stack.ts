@@ -22,6 +22,7 @@ import { backupVolume } from "./volume-backups";
 import childProcessAsync from "promisify-child-process";
 import { Settings } from "./settings";
 import { EnforcedAction, enforcePulled, enforceStack, imageIdsOf } from "./enforcement";
+import { listContainers } from "./host-overview";
 import { stackImages } from "./image-updates";
 
 export class Stack {
@@ -271,6 +272,7 @@ export class Stack {
         if (backup) {
             const volumes = await volumesOfStack(this.server, this.name);
             if (volumes.length > 0) {
+                const startAgain = await this.startAgainOptions();
                 const exitCode = await Terminal.exec(this.server, socket, terminalName, "docker", this.getComposeOptions("stop"), this.path);
                 if (exitCode !== 0) {
                     throw new Error("Failed to stop for the backup");
@@ -280,7 +282,7 @@ export class Stack {
                         await backupVolume(this.server, socket, terminalName, volume.name, "before-deploy", this.name);
                     }
                 } catch (e) {
-                    await Terminal.exec(this.server, socket, terminalName, "docker", this.getComposeOptions("start"), this.path);
+                    await Terminal.exec(this.server, socket, terminalName, "docker", startAgain, this.path);
                     throw e;
                 }
             }
@@ -310,6 +312,31 @@ export class Stack {
         await GitSync.instance?.forgetStack(this.name);
 
         return exitCode;
+    }
+
+    /**
+     * Whether any container of the stack runs, as Docker says now. Not the
+     * same as the status: that is "exited" as soon as one container has
+     * finished, a migration or an init job for example.
+     * @returns True when at least one container runs
+     */
+    async anyRunning(): Promise<boolean> {
+        const res = await childProcessAsync.spawn("docker", [ "compose", "ls", "--all", "--format", "json" ], {
+            encoding: "utf-8",
+        });
+        const list = JSON.parse(res.stdout?.toString() || "[]") as { Name: string; Status: string }[];
+        return list.some(item => item.Name === this.name && /\b(running|restarting)\(/.test(item.Status));
+    }
+
+    /**
+     * The arguments to start the stack again after it was stopped for a
+     * backup: only the services that ran, so finished one-off containers
+     * don't run a second time. Ask before stopping.
+     * @returns Arguments for docker
+     */
+    async startAgainOptions(): Promise<string[]> {
+        const running = (await listContainers()).filter(c => c.project === this.name && [ "running", "restarting" ].includes(c.state) && c.service);
+        return this.getComposeOptions("start", ...new Set(running.map(c => c.service)));
     }
 
     async updateStatus() {
@@ -570,13 +597,13 @@ export class Stack {
             quiet: gate.quiet,
         });
 
-        await this.updateStatus();
-        log.debug("update", "Status: " + this.status);
-        const running = this.status === RUNNING;
+        const running = await this.anyRunning();
+        log.debug("update", "Running: " + running);
 
         if (backup) {
             const volumes = await volumesOfStack(this.server, this.name);
             if (volumes.length > 0) {
+                const startAgain = await this.startAgainOptions();
                 if (running) {
                     exitCode = await Terminal.exec(this.server, socket, terminalName, "docker", this.getComposeOptions("stop"), this.path);
                     if (exitCode !== 0) {
@@ -590,7 +617,7 @@ export class Stack {
                 } catch (e) {
                     // Don't leave the stack stopped: start it as it was, without the update
                     if (running) {
-                        await Terminal.exec(this.server, socket, terminalName, "docker", this.getComposeOptions("start"), this.path);
+                        await Terminal.exec(this.server, socket, terminalName, "docker", startAgain, this.path);
                     }
                     throw e;
                 }

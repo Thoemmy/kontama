@@ -29,7 +29,7 @@ import { R } from "redbean-node";
 import { log } from "./log";
 import { KontamaServer } from "./kontama-server";
 import { ValidationError } from "./util-server";
-import { acceptedComposeFileNames, RUNNING } from "../common/util-common";
+import { acceptedComposeFileNames } from "../common/util-common";
 import { Stack } from "./stack";
 import { markUserAction, recordActivity } from "./activity";
 
@@ -1023,8 +1023,7 @@ export class GitSync {
             }
 
             const stack = await Stack.getStack(this.server, stackName);
-            await stack.updateStatus();
-            const running = stack.status === RUNNING;
+            const running = await stack.anyRunning();
             await this.syncStack(stackName);
             try {
                 if (running) {
