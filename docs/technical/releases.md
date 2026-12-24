@@ -58,7 +58,7 @@ A fix comes as a patch release of the supported minor versions, and the images o
 
 ## Making a release
 
-Each minor release gets a **Release** issue (the issue form of the same name), which holds the checklist. In short:
+Each major and minor release gets a **Release** issue (the issue form of the same name), which holds the checklist and collects what must be done before the stable release. In short:
 
 1. Make sure `master` is green: CI, the UI tests and the release check. No open critical or high Dependabot or code scanning alert.
 2. Write the release notes (format below).
@@ -67,7 +67,7 @@ Each minor release gets a **Release** issue (the issue form of the same name), w
 5. Run the beta for about a week, on a test host updated from the last stable release.
 6. Publish `vX.Y.0` on `master` as a normal release, marked as the latest release. Agents can then be updated from the Hosts page.
 
-A patch release is steps 1 to 4 with a normal release and the tag `vX.Y.Z`. To build an existing release again, for example after a base image fix, run the same workflow by hand with the tag as input.
+A patch release is steps 1 to 4 with a normal release and the tag `vX.Y.Z`. It gets no Release issue: the pull requests and the release notes are enough. To build an existing release again, for example after a base image fix, run the same workflow by hand with the tag as input.
 
 ## What the release workflow does
 

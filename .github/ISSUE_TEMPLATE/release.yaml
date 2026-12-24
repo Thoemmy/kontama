@@ -1,12 +1,12 @@
 name: "🚀 Release"
-description: "Track one release, from the beta to the stable release. For maintainers."
+description: "Track a major or minor release, from the beta to the stable release. For maintainers."
 title: "Release vX.Y.Z"
 labels: [release]
 body:
   - type: markdown
     attributes:
       value: |
-        One issue per minor release, from the first beta to the stable release. The steps are explained in [docs/technical/releases.md](https://github.com/Thoemmy/kontama/blob/master/docs/technical/releases.md). Leave the boxes empty when you create the issue and tick them in the issue as you go.
+        One issue per major or minor release, from the first beta to the stable release. Patch releases need none. The steps are explained in [docs/technical/releases.md](https://github.com/Thoemmy/kontama/blob/master/docs/technical/releases.md). Leave the boxes empty when you create the issue and tick them in the issue as you go.
   - type: input
     id: version
     attributes:
