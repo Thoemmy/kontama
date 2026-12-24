@@ -7,7 +7,7 @@
 # pull requests run the release check too.
 # The npm packages: minor and patch versions in one PR a week, majors as PRs
 # of their own. package.json and package-lock.json changes run the release
-# check, which builds the image with them for all three platforms.
+# check, which builds the image with them for both platforms.
 version: 2
 updates:
   - package-ecosystem: github-actions
@@ -30,7 +30,7 @@ updates:
     cooldown:
       default-days: 7
     ignore:
-      # Node.js majors (22 -> 24) and Go majors are a decision of their own
+      # Node.js majors (26 -> 28) and Go majors are a decision of their own
       - dependency-name: "*"
         update-types: ["version-update:semver-major"]
     groups:

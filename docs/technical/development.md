@@ -4,7 +4,7 @@ How to run Kontama from source, and what a change usually touches. The ground ru
 
 ## Requirements
 
-- Node.js 22.14 or newer, and npm
+- Node.js 26 or newer, and npm
 - Git
 - Docker with the compose plugin, to work with real stacks. The UI tests don't need it (see [Testing](testing.md))
 - Python 3, for the UI tests' fake `docker`

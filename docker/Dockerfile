@@ -1,7 +1,7 @@
 ############################################
 # Healthcheck Binary
 ############################################
-FROM golang:1.27-bookworm@sha256:d4287285014a0f2664e06158c254c19ac707abbdc2120e66cf6a5b6b6d29ed8f AS build_healthcheck
+FROM golang:1.27-bookworm@sha256:d545147393d9f53226bb60624f0f53a6173493c9d3eb456ec800e15b9152036e AS build_healthcheck
 WORKDIR /app
 COPY ./extra/healthcheck.go ./extra/healthcheck.go
 RUN go build -o ./extra/healthcheck ./extra/healthcheck.go
@@ -13,7 +13,7 @@ RUN go build -o ./extra/healthcheck ./extra/healthcheck.go
 # nightly and release. node is pinned by digest;
 # Dependabot proposes new ones.
 ############################################
-FROM node:22-bookworm-slim@sha256:bb1bfa8eeb0ecbb463fc52f1b689d147b73f53cc57ab6cf0d22eb27504e27070 AS base
+FROM node:26-bookworm-slim@sha256:91800df00693b328158b9ed5ed77eb28d63afdba500fed37789eed57dc17e214 AS base
 RUN apt-get update \
     && apt-get upgrade --yes \
     && apt-get install --yes --no-install-recommends ca-certificates curl gnupg dumb-init \

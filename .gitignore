@@ -6,6 +6,7 @@ data
 stacks
 tmp
 /private
+test-data
 
 # Git only
 frontend-dist

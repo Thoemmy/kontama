@@ -69,7 +69,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 22
+          node-version: 26
           cache: npm
 
       - name: Build the frontend
@@ -134,7 +134,7 @@ jobs:
           context: .
           file: docker/Dockerfile
           target: release
-          platforms: linux/amd64,linux/arm64,linux/arm/v7
+          platforms: linux/amd64,linux/arm64
           # By digest only: the tags follow once the image passed the checks
           outputs: type=image,name=${{ steps.tags.outputs.image }},push-by-digest=true,name-canonical=true,push=true
           cache-from: type=gha,scope=release
@@ -150,7 +150,7 @@ jobs:
           context: .
           file: docker/Dockerfile
           target: agent
-          platforms: linux/amd64,linux/arm64,linux/arm/v7
+          platforms: linux/amd64,linux/arm64
           outputs: type=image,name=${{ steps.tags.outputs.image }}-agent,push-by-digest=true,name-canonical=true,push=true
           cache-from: type=gha,scope=release
           no-cache-filters: base
@@ -166,7 +166,7 @@ jobs:
         run: |
           failed=0
           for ref in "$IMAGE@$DIGEST" "$IMAGE-agent@$AGENT_DIGEST"; do
-            for platform in linux/amd64 linux/arm64 linux/arm/v7; do
+            for platform in linux/amd64 linux/arm64; do
               .github/scripts/trivy-gate.sh "$ref" "$platform" || failed=1
             done
           done

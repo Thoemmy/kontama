@@ -42,7 +42,7 @@ Kontama started as a fork of [Dockge](https://github.com/louislam/dockge) by Lou
 
 ## 🔧 How to Install
 
-Requirements: Docker 20+ (or Podman with `podman-docker`) on Linux, amd64, arm64 or armv7.
+Requirements: Docker 20+ (or Podman with `podman-docker`) on Linux, amd64 or arm64.
 
 ```bash
 mkdir -p /opt/stacks /opt/kontama
