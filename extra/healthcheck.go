@@ -36,7 +36,7 @@ func main() {
 	sslKey := setting("SSL_KEY")
 	sslCert := setting("SSL_CERT")
 
-	hostname := setting("HOST")
+	hostname := setting("HOSTNAME")
 	if len(hostname) == 0 {
 		hostname = "127.0.0.1"
 	}
