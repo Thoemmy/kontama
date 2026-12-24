@@ -18,7 +18,7 @@ import { log } from "./log";
 import { Settings } from "./settings";
 import { Stack } from "./stack";
 import { KontamaServer } from "./kontama-server";
-import { stackImages } from "./image-updates";
+import { cachedStackImages, stackImages } from "./stack-images";
 import { ValidationError } from "./util-server";
 import { feedStatus, threatInfo, updateThreatData } from "./threat-intel";
 import type { FeedStatus, ThreatInfo } from "./threat-intel";
@@ -578,7 +578,7 @@ export class VulnScanner {
         }
         const stack = await Stack.getStack(this.server, name);
         const { byRef } = await localImages();
-        const ids = stackImages(stack.composeYAML, stack.composeENV)
+        const ids = (await stackImages(stack))
             .map(item => byRef.get(normalizeRef(item.image)))
             .filter((id): id is string => !!id);
         await this.scanImages([ ...new Set(ids) ]);
@@ -879,12 +879,14 @@ export class VulnScanner {
             localImages(),
             this.summaries(),
         ]);
+        const images = new Map(await Promise.all([ ...stackList ].filter(([ , stack ]) => stack.isManagedByKontama)
+            .map(async ([ name, stack ]) => [ name, await cachedStackImages(stack) ] as const)));
         const report: Record<string, { counts: ScanCounts; images: number; scanned: number }> = {};
         for (const [ name, stack ] of stackList) {
             if (!stack.isManagedByKontama) {
                 continue;
             }
-            const ids = new Set(stackImages(stack.composeYAML, stack.composeENV)
+            const ids = new Set((images.get(name) ?? [])
                 .map(item => byRef.get(normalizeRef(item.image)))
                 .filter((id): id is string => !!id));
             const counts = Object.fromEntries(SEVERITIES.map(s => [ s, 0 ])) as ScanCounts;

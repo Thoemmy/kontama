@@ -26,7 +26,7 @@ import { localImages, scanError, scanSettings, Severity, VulnScanner } from "./s
 import { signatureSettings, SignatureChecker, SignatureStatus } from "./signatures";
 import { threatInfo, updateThreatData } from "./threat-intel";
 import { normalizeRef } from "./images";
-import { stackImages } from "./image-updates";
+import { stackImages } from "./stack-images";
 import { recordActivity, recordUserActivity } from "./activity";
 import type { Stack } from "./stack";
 import { Terminal } from "./terminal";
@@ -295,7 +295,7 @@ export async function enforceStack(server: KontamaServer, stack: Stack, action: 
     if (!(await enforcementActive())) {
         return;
     }
-    const refs = [ ...new Set(stackImages(stack.composeYAML, stack.composeENV)
+    const refs = [ ...new Set((await stackImages(stack))
         .filter(item => !services || services.includes(item.service))
         .map(item => item.image)) ];
     if (refs.length === 0) {

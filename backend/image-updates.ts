@@ -14,12 +14,10 @@
  * on or off, 1, 6, 12 or 24 hours; default every 6), and on request.
  */
 import childProcessAsync from "promisify-child-process";
-import { parse as parseYAML } from "yaml";
-import dotenv from "dotenv";
 import { log } from "./log";
 import { Stack } from "./stack";
 import { KontamaServer } from "./kontama-server";
-import { envsubstYAML } from "../common/compose-yaml";
+import { cachedStackImages, stackImages } from "./stack-images";
 import { Settings } from "./settings";
 import { authorize, registryBase, registryCredentials, RegistryCredentials, RegistryLoginError } from "./registries";
 
@@ -475,28 +473,6 @@ export async function checkImage(image: string, tagLists = new Map<string, Promi
 }
 
 /**
- * The images of a stack's services, with .env variables substituted
- * @param composeYAML compose.yaml
- * @param composeENV .env
- * @returns Service and image, for services that name an image
- */
-export function stackImages(composeYAML: string, composeENV: string): { service: string; image: string }[] {
-    try {
-        const env = dotenv.parse(composeENV ?? "");
-        const config = parseYAML(envsubstYAML(composeYAML, env)) ?? {};
-        const services = config.services && typeof config.services === "object" ? config.services : {};
-        return Object.entries(services as Record<string, { image?: unknown }>)
-            .filter(([ , service ]) => typeof service?.image === "string" && service.image !== "")
-            .map(([ service, value ]) => ({
-                service,
-                image: String(value.image),
-            }));
-    } catch (e) {
-        return [];
-    }
-}
-
-/**
  * The tagged images on this host
  * @returns repository:tag of each
  */
@@ -586,11 +562,9 @@ export class ImageUpdateChecker {
     protected async runCheck() {
         const stackList = await Stack.getStackList(this.server, true);
         const stacks: Record<string, { service: string; image: string }[]> = {};
-        for (const [ name, stack ] of stackList) {
-            if (stack.isManagedByKontama) {
-                stacks[name] = stackImages(stack.composeYAML, stack.composeENV);
-            }
-        }
+        await Promise.all([ ...stackList ].filter(([ , stack ]) => stack.isManagedByKontama).map(async ([ name, stack ]) => {
+            stacks[name] = await cachedStackImages(stack);
+        }));
 
         // The stacks' images, then every other tagged image on the host
         const byKey = new Map<string, string>();
@@ -622,7 +596,7 @@ export class ImageUpdateChecker {
      */
     async recheckStack(name: string) {
         const stack = await Stack.getStack(this.server, name);
-        const images = stackImages(stack.composeYAML, stack.composeENV);
+        const images = await stackImages(stack);
         this.stacks[name] = images;
         for (const image of new Set(images.map(item => item.image))) {
             this.results.set(refKey(image), await checkImage(image));

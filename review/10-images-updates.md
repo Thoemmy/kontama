@@ -62,6 +62,8 @@ likely.
 
 ## 10.3 Update check ignores `global.env`, override files and include — Medium (bug)
 
+**Status: ✅ Fixed.** `backend/stack-images.ts` reads the images from `docker compose config` with the options of the deploy, for the update check, the update job, scans, signature checks and enforcement. Kontama's own reading (now with YAML anchors) is only used when compose can't read the file.
+
 `stackImages(composeYAML, composeENV)` substitutes variables only from the stack's own `.env`:
 
 ```ts

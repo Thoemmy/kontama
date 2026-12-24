@@ -20,7 +20,8 @@ import { Stack } from "./stack";
 import { volumesOfStack } from "./volumes";
 import { backupVolume, checkVolumeName, deleteBackup, HELPER_IMAGE, listBackups, VolumeBackup } from "./volume-backups";
 import { ImageInfo, listImages, normalizeRef, removeImage } from "./images";
-import { checkImage, ImageUpdateChecker, stackImages } from "./image-updates";
+import { checkImage, ImageUpdateChecker } from "./image-updates";
+import { stackImages } from "./stack-images";
 import { scanSettings, VulnScanner } from "./scans";
 import { signatureSettings, SignatureChecker } from "./signatures";
 import { GitSync } from "./git-sync";
@@ -672,7 +673,7 @@ export class JobScheduler {
                 summary: { key: "gitLinked" } };
         }
         const stack = await Stack.getStack(this.server, row.target);
-        const refs = [ ...new Set(stackImages(stack.composeYAML, stack.composeENV).map(item => item.image)) ];
+        const refs = [ ...new Set((await stackImages(stack, false)).map(item => item.image)) ];
         const updates: string[] = [];
         for (const ref of refs) {
             const result = await checkImage(ref);

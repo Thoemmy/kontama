@@ -27,6 +27,14 @@ const STACK = path.join(S, "dk-stacks", "updtest");
 fs.mkdirSync(STACK, { recursive: true });
 fs.writeFileSync(path.join(STACK, "compose.yaml"), "services:\n  app:\n    image: localhost:5055/kontama:1.5.0  # the app\n  other:\n    image: ${REG}/kontama:1.5.0\n");
 fs.writeFileSync(path.join(STACK, ".env"), "REG=localhost:5055\n");
+// 10.3 Images only compose finds: a variable from global.env, an override file, a YAML anchor
+const EXACT = path.join(S, "dk-stacks", "exacttest");
+const GLOBAL = path.join(S, "dk-stacks", "global.env");
+const globalBefore = fs.existsSync(GLOBAL) ? fs.readFileSync(GLOBAL) : null;
+fs.mkdirSync(EXACT, { recursive: true });
+fs.appendFileSync(GLOBAL, "\nEXACT_REG=localhost:5055\n");
+fs.writeFileSync(path.join(EXACT, "compose.yaml"), "x-app: &app\n  image: localhost:5055/jellyfin:latest\nservices:\n  global:\n    image: ${EXACT_REG}/pg:17-alpine\n  anchor:\n    <<: *app\n  over:\n    image: localhost:5055/nothere:1\n");
+fs.writeFileSync(path.join(EXACT, "compose.override.yaml"), "services:\n  over:\n    image: localhost:5055/kontama:1.5.0\n");
 fs.rmSync(REG_CALLS, { force: true });
 
 (async () => {
@@ -66,6 +74,14 @@ fs.rmSync(REG_CALLS, { force: true });
   const tagCalls = read(REG_CALLS).split("\n").filter(l => l.startsWith("tags kontama"));
   check("tag list read page by page (3 pages)", tagCalls.length === 3, tagCalls);
   check("update flag: kontama, pg, jellyfin", list.filter(i => i.update).length === 3, list.filter(i => i.update).map(i => i.tags));
+
+  const exact = (await agent(p, "imageUpdates")).report?.stacks.exacttest ?? [];
+  const imageOf = service => exact.find(i => i.service === service)?.image;
+  check("10.3 image with a variable from global.env", imageOf("global") === "localhost:5055/pg:17-alpine", exact);
+  check("10.3 image from the override file", imageOf("over") === "localhost:5055/kontama:1.5.0", exact);
+  check("10.3 image from a YAML anchor", imageOf("anchor") === "localhost:5055/jellyfin:latest", exact);
+  fs.rmSync(EXACT, { recursive: true, force: true });
+  if (globalBefore) { fs.writeFileSync(GLOBAL, globalBefore); } else { fs.rmSync(GLOBAL, { force: true }); }
 
   // Images page
   await p.reload(); await p.waitForSelector(".images-table");

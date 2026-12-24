@@ -23,7 +23,7 @@ import childProcessAsync from "promisify-child-process";
 import { Settings } from "./settings";
 import { EnforcedAction, enforcePulled, enforceStack, imageIdsOf } from "./enforcement";
 import { listContainers } from "./host-overview";
-import { stackImages } from "./image-updates";
+import { stackImages } from "./stack-images";
 
 export class Stack {
 
@@ -582,7 +582,7 @@ export class Stack {
      */
     async update(socket: KontamaSocket | undefined, backup = false, gate: { force?: boolean; reason?: string; quiet?: boolean; action?: EnforcedAction } = {}) {
         const terminalName = getComposeTerminalName(socket?.endpoint ?? "", this.name);
-        const refs = stackImages(this.composeYAML, this.composeENV).map(item => item.image);
+        const refs = (await stackImages(this, false)).map(item => item.image);
         const before = await imageIdsOf(refs).catch(() => new Map<string, string>());
         let exitCode = await Terminal.exec(this.server, socket, terminalName, "docker", this.getComposeOptions("pull"), this.path);
         if (exitCode !== 0) {
