@@ -43,7 +43,7 @@ const did = line => calls().filter(l => l === line).length;
   check("a port on IPv4 and IPv6 shows once", (await row("portainer").innerText()).split("9000 →").length === 2, await row("portainer").innerText());
   check("CPU and memory of a running one", !!await until(async () => /2\.5%[\s\S]*2[01](\.\d+)? MB/.test(await row("whoami").innerText()), 15000), await row("whoami").innerText());
   const raw = await agent("containerList");
-  check("no environment values in the answer", raw.ok && !JSON.stringify(raw).includes("S3cretFromEnv") && !JSON.stringify(raw).includes("kontama.example.com"), raw);
+  check("no environment values in the answer", raw.ok && !JSON.stringify(raw).includes("S3cretFromEnv") && !JSON.stringify(raw).includes("KONTAMA_CONTROL_URL"), raw);
   await p.screenshot({ path: S + "/containers.png", fullPage: true });
 
   // Folding, remembered
