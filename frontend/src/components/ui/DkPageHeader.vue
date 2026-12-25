@@ -3,7 +3,7 @@
         <div class="dk-page-header__text">
             <div class="dk-page-header__title-row">
                 <h1 class="dk-page-title">{{ title }}</h1>
-                <!-- Next to the title: host picker, a status, ... -->
+                <!-- Next to the title: a status, ... -->
                 <slot name="meta" />
             </div>
             <p v-if="lead" class="dk-page-header__lead">{{ lead }}</p>
@@ -18,7 +18,7 @@
 
 <script setup lang="ts">
 /**
- * The head of a page, the same everywhere: title (with a picker or status
+ * The head of a page, the same everywhere: title (with a status
  * next to it), an optional one-line description, and the page's actions on
  * the right (secondary ones first, the primary action last).
  */

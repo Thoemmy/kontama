@@ -7,7 +7,7 @@
  * - known exploited: the image has a critical vulnerability on the KEV list
  *
  * Images are checked before they are used: an image missing on the host is
- * pulled first, an image without a scan is scanned, and an image without a
+ * pulled or built first, an image without a scan is scanned, and an image without a
  * check under the current trust rules is checked, and the deploy waits for
  * that. A check that can't be made (the scan or the registry fails) blocks
  * too. Each part only applies while its check is on for the host (scans for
@@ -18,7 +18,6 @@
  * is written to the activity log.
  */
 import childProcessAsync from "promisify-child-process";
-import yaml from "yaml";
 import { Settings } from "./settings";
 import { KontamaServer } from "./kontama-server";
 import { ValidationError, KontamaSocket } from "./util-server";
@@ -26,7 +25,7 @@ import { localImages, scanError, scanSettings, Severity, VulnScanner } from "./s
 import { signatureSettings, SignatureChecker, SignatureStatus } from "./signatures";
 import { threatInfo, updateThreatData } from "./threat-intel";
 import { normalizeRef } from "./images";
-import { stackImages } from "./image-updates";
+import { StartImage, startImages } from "./stack-images";
 import { recordActivity, recordUserActivity } from "./activity";
 import type { Stack } from "./stack";
 import { Terminal } from "./terminal";
@@ -159,14 +158,14 @@ export async function checkImages(refs: string[]): Promise<BlockedImage[]> {
     if (!checks || refs.length === 0) {
         return [];
     }
-    const { images, byRef } = await localImages();
+    const [{ images }, ids ] = await Promise.all([ localImages(), imageIdsOf(refs) ]);
     if (checks.kev) {
         // The KEV list, if it's a day old; never throws
         await updateThreatData([]);
     }
     const blocked: BlockedImage[] = [];
     for (const ref of [ ...new Set(refs) ]) {
-        const id = images.has(ref) ? ref : byRef.get(normalizeRef(ref));
+        const id = images.has(ref) ? ref : ids.get(imageKey(ref));
         const reasons: BlockReason[] = [];
         if (!id) {
             reasons.push({
@@ -239,7 +238,7 @@ export function blockedSummary(blocked: BlockedImage[]): string {
 }
 
 /** Who asked for the action: a user's socket, or nobody (a job, Git) */
-interface Actor {
+export interface Actor {
     socket?: KontamaSocket;
     /** Deploy anyway */
     force?: boolean;
@@ -260,7 +259,7 @@ async function decide(stack: string, action: EnforcedAction, blocked: BlockedIma
     if (blocked.length === 0) {
         return;
     }
-    const verdict = actor.force && actor.socket ? "enforce_override" : "enforce_blocked";
+    const verdict = goesAhead(actor) ? "enforce_override" : "enforce_blocked";
     const why = verdict === "enforce_override" && actor.reason ? ` · Reason: ${actor.reason.slice(0, 300)}` : "";
     const detail = (blockedSummary(blocked) + why).slice(0, 900);
     if (actor.quiet) {
@@ -281,8 +280,66 @@ async function decide(stack: string, action: EnforcedAction, blocked: BlockedIma
 }
 
 /**
- * Before containers of a stack start: pull its missing images (the output
- * goes to the stack's terminal), check the images and block or allow
+ * What enforcement let a stack start with. Stack.up needs it: without one,
+ * nothing starts while enforcement is on.
+ */
+export interface StartGate {
+    action: EnforcedAction;
+    actor: Actor;
+    /** Image IDs that were checked, by imageKey */
+    ids: Map<string, string>;
+}
+
+/** Actions that start the containers that exist, so nothing is pulled anew or built */
+const RESTARTS: EnforcedAction[] = [ "restart", "restart_service" ];
+
+/** Policies that make compose pull a tag again although it is here */
+const PULLS_AGAIN = /^(always|daily|weekly|every_.*)$/;
+
+/**
+ * The services compose starts for some services: those and what they depend on
+ * @param images Images of all services
+ * @param services Services asked for, undefined for all
+ * @param alone Without what they depend on
+ * @returns The images used
+ */
+function imagesFor(images: StartImage[], services: string[] | undefined, alone: boolean): StartImage[] {
+    if (!services) {
+        return images;
+    }
+    const wanted = new Set(services);
+    if (!alone) {
+        // A set also visits what is added on the way
+        for (const service of wanted) {
+            images.find(item => item.service === service)?.dependsOn.forEach(name => wanted.add(name));
+        }
+    }
+    return images.filter(item => wanted.has(item.service));
+}
+
+/**
+ * The images a start uses, as compose reads them
+ * @param server Server
+ * @param stack Stack
+ * @param terminalName Terminal that shows why compose can't read the file
+ * @param actor Who asked
+ * @param services Only these services
+ * @returns The images, or null when compose can't read the file
+ */
+async function readImages(server: KontamaServer, stack: Stack, terminalName: string, actor: Actor, services?: string[]): Promise<StartImage[] | null> {
+    // Starting one service by name also starts one whose profile is off
+    const images = await startImages(stack, !!services);
+    if (!images) {
+        await Terminal.exec(server, actor.socket, terminalName, "docker", stack.getComposeOptions("config", "--quiet"), stack.path).catch(() => 1);
+    }
+    return images;
+}
+
+/**
+ * Before containers of a stack start: pull and build its images as compose
+ * would (the output goes to the stack's terminal), check them and block or
+ * allow. Compose then starts exactly these: Stack.up neither pulls nor
+ * builds, and checks again what changed in between.
  * @param server Server
  * @param stack Stack
  * @param action What was asked
@@ -292,61 +349,195 @@ async function decide(stack: string, action: EnforcedAction, blocked: BlockedIma
  * to deploy anyway
  */
 export async function enforceStack(server: KontamaServer, stack: Stack, action: EnforcedAction, actor: Actor, services?: string[]) {
+    stack.gate = null;
     if (!(await enforcementActive())) {
         return;
     }
-    const refs = [ ...new Set(stackImages(stack.composeYAML, stack.composeENV)
-        .filter(item => !services || services.includes(item.service))
-        .map(item => item.image)) ];
-    if (refs.length === 0) {
-        return;
-    }
-    // Images compose would pull: pull them first, so they can be checked
-    const { byRef } = await localImages();
-    const missing = refs.filter(ref => !byRef.has(normalizeRef(ref)));
+    const restart = RESTARTS.includes(action);
     const terminalName = getComposeTerminalName(actor.socket?.endpoint ?? "", stack.name);
-    for (const ref of missing) {
-        await Terminal.exec(server, actor.socket, terminalName, "docker", [ "pull", ref ], stack.path).catch(() => 1);
+    const all = await readImages(server, stack, terminalName, actor, services);
+    if (!all) {
+        await decide(stack.name, action, [ unreadable(stack) ], actor);
     }
-    // A service built here has no image to pull: it is checked if it exists
-    const { byRef: after } = await localImages();
-    const built = new Set(stackBuiltImages(stack));
-    const toCheck = refs.filter(ref => after.has(normalizeRef(ref)) || !built.has(ref));
-    await decide(stack.name, action, await checkImages(toCheck), actor);
+    const images = imagesFor(all ?? [], services, restart);
+    const refs = [ ...new Set(images.map(item => item.image)) ];
+    const before = await imageIdsOf(refs);
+
+    // Images compose would pull: pull them first, so they can be checked
+    const pulled = new Set<string>();
+    for (const item of images) {
+        const here = before.has(imageKey(item.image));
+        const wanted = here ? !restart && PULLS_AGAIN.test(item.pullPolicy) : ![ "never", "build" ].includes(item.pullPolicy);
+        if (item.named && wanted && !pulled.has(item.image)) {
+            pulled.add(item.image);
+            const platform = item.platform ? [ "--platform", item.platform ] : [];
+            await Terminal.exec(server, actor.socket, terminalName, "docker", [ "pull", ...platform, item.image ], stack.path).catch(() => 1);
+        }
+    }
+    if (!restart) {
+        await buildImages(server, stack, terminalName, actor, images);
+    }
+
+    const ids = await imageIdsOf(refs);
+    // A restart leaves out what was never built here: it has no container either
+    const built = new Set(images.filter(item => item.build).map(item => item.image));
+    const toCheck = refs.filter(ref => ids.has(imageKey(ref)) || !restart || !built.has(ref));
+    const blocked = await checkImages(toCheck);
+    if (blocked.length > 0 && !goesAhead(actor)) {
+        await restoreTags(blocked, before, false);
+    }
+    await decide(stack.name, action, blocked, actor);
+    stack.gate = {
+        action,
+        actor,
+        ids,
+    };
 }
 
 /**
- * Images of services that are built here (build: with an image name)
- * @param stack Stack
- * @returns Image references
+ * Right before compose starts the stack: check what isn't what was checked
+ * before, e.g. a tag that a job or somebody else pulled in the meantime, or
+ * an image that was added to the compose file
+ * @param server Server
+ * @param stack Stack, with the gate enforceStack or an update left
+ * @param services Only these services
+ * @throws EnforcementBlocked when an image fails
  */
-function stackBuiltImages(stack: Stack): string[] {
-    try {
-        const config = stack.composeYAML ? (yaml.parse(stack.composeYAML) ?? {}) : {};
-        const services = config.services && typeof config.services === "object" ? config.services : {};
-        return Object.values(services as Record<string, { image?: unknown; build?: unknown }>)
-            .filter(s => s?.build && typeof s.image === "string")
-            .map(s => String(s.image));
-    } catch (e) {
-        return [];
+export async function enforceUnchanged(server: KontamaServer, stack: Stack, services?: string[]) {
+    const gate = stack.gate;
+    if (!gate || goesAhead(gate.actor) || !(await enforcementActive())) {
+        return;
     }
+    const terminalName = getComposeTerminalName(gate.actor.socket?.endpoint ?? "", stack.name);
+    const all = await readImages(server, stack, terminalName, gate.actor, services);
+    const refs = [ ...new Set(imagesFor(all ?? [], services, false).map(item => item.image)) ];
+    const now = await imageIdsOf(refs);
+    // One that is missing can't start: up doesn't pull
+    const changed = refs.filter(ref => now.has(imageKey(ref)) && now.get(imageKey(ref)) !== gate.ids.get(imageKey(ref)));
+    const blocked = all ? await checkImages(changed) : [ unreadable(stack) ];
+    if (blocked.length > 0) {
+        await restoreTags(blocked, gate.ids, false);
+    }
+    await decide(stack.name, gate.action, blocked, gate.actor);
+    for (const ref of changed) {
+        gate.ids.set(imageKey(ref), now.get(imageKey(ref)) ?? "");
+    }
+}
+
+/**
+ * Build the images of services with a build section that aren't here yet, or
+ * that ask to be built every time
+ * @param server Server
+ * @param stack Stack
+ * @param terminalName Terminal for the output
+ * @param actor Who asked
+ * @param images Images of the services
+ * @throws When the build fails
+ */
+export async function buildImages(server: KontamaServer, stack: Stack, terminalName: string, actor: Actor, images: StartImage[]) {
+    const here = await imageIdsOf(images.map(item => item.image));
+    const services = images.filter(item => item.build && (item.pullPolicy === "build" || !here.has(imageKey(item.image)))).map(item => item.service);
+    if (services.length === 0) {
+        return;
+    }
+    const exitCode = await Terminal.exec(server, actor.socket, terminalName, "docker", stack.getComposeOptions("build", ...services), stack.path);
+    if (exitCode !== 0) {
+        throw new Error("Failed to build, please check the terminal output for more information.");
+    }
+}
+
+/**
+ * The block for a stack whose images aren't known
+ * @param stack Stack
+ * @returns Block
+ */
+function unreadable(stack: Stack): BlockedImage {
+    return {
+        image: stack.composeFileName,
+        reasons: [{
+            kind: "unchecked",
+            message: "docker compose can't read this file",
+        }],
+    };
+}
+
+/**
+ * Whether an admin chose to go ahead anyway
+ * @param actor Who asked
+ * @returns Whether they did
+ */
+function goesAhead(actor: Actor): boolean {
+    return actor.force === true && !!actor.socket;
+}
+
+/**
+ * Put the tags of blocked images back to the images they had before
+ * @param blocked Blocked images
+ * @param before Image IDs before
+ * @param removeNew Remove the ones that had none
+ */
+async function restoreTags(blocked: BlockedImage[], before: Map<string, string>, removeNew: boolean) {
+    const now = await imageIdsOf(blocked.map(item => item.image));
+    for (const { image } of blocked) {
+        const old = before.get(imageKey(image));
+        if (old === now.get(imageKey(image))) {
+            continue;
+        }
+        try {
+            if (old) {
+                await childProcessAsync.spawn("docker", [ "image", "tag", old, image ]);
+            } else if (removeNew) {
+                await childProcessAsync.spawn("docker", [ "image", "rm", image ]);
+            }
+        } catch (e) {
+            log.warn("enforcement", `Couldn't restore ${image}: ${e instanceof Error ? e.message : e}`);
+        }
+    }
+}
+
+/**
+ * The key of a reference in the maps of image IDs. A digest names one image,
+ * whatever the tag next to it says, so it stays part of the key.
+ * @param ref Image reference
+ * @returns Key
+ */
+function imageKey(ref: string): string {
+    return ref.includes("@") ? ref : normalizeRef(ref);
 }
 
 /**
  * The image IDs of references, as they are now
  * @param refs Image references
- * @returns By normalized reference; missing ones have no entry
+ * @returns By imageKey; missing ones have no entry
  */
 export async function imageIdsOf(refs: string[]): Promise<Map<string, string>> {
     const { byRef } = await localImages();
     const ids = new Map<string, string>();
-    for (const ref of refs) {
-        const id = byRef.get(normalizeRef(ref));
+    for (const ref of new Set(refs)) {
+        const id = ref.includes("@") ? await idOfDigest(ref) : byRef.get(normalizeRef(ref));
         if (id) {
-            ids.set(normalizeRef(ref), id);
+            ids.set(imageKey(ref), id);
         }
     }
     return ids;
+}
+
+/**
+ * The image a reference with a digest names. The list of images has only
+ * tags, so docker is asked.
+ * @param ref Image reference with a digest
+ * @returns Image ID, undefined when it isn't on this host
+ */
+async function idOfDigest(ref: string): Promise<string | undefined> {
+    try {
+        const res = await childProcessAsync.spawn("docker", [ "image", "inspect", "--format", "{{.Id}}", ref ], {
+            encoding: "utf-8",
+            timeout: 15_000,
+        });
+        return res.stdout?.toString().trim() || undefined;
+    } catch (e) {
+        return undefined;
+    }
 }
 
 /**
@@ -368,23 +559,12 @@ export async function enforcePulled(stack: string, action: EnforcedAction, befor
     }
     const now = await imageIdsOf(refs);
     const changed = [ ...new Set(refs) ].filter(ref => {
-        const id = now.get(normalizeRef(ref));
-        return id && id !== before.get(normalizeRef(ref));
+        const id = now.get(imageKey(ref));
+        return id && id !== before.get(imageKey(ref));
     });
     const blocked = await checkImages(changed);
-    if (blocked.length > 0 && !(actor.force && actor.socket)) {
-        for (const item of blocked) {
-            const old = before.get(normalizeRef(item.image));
-            try {
-                if (old) {
-                    await childProcessAsync.spawn("docker", [ "image", "tag", old, item.image ]);
-                } else {
-                    await childProcessAsync.spawn("docker", [ "image", "rm", item.image ]);
-                }
-            } catch (e) {
-                log.warn("enforcement", `Couldn't restore ${item.image}: ${e instanceof Error ? e.message : e}`);
-            }
-        }
+    if (blocked.length > 0 && !goesAhead(actor)) {
+        await restoreTags(blocked, before, true);
     }
     await decide(stack, action, blocked, actor);
 }

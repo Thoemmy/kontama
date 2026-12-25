@@ -59,4 +59,20 @@ withDefaults(defineProps<{
     flex: none;
     gap: var(--dk-space-2);
 }
+
+// Phones: the actions under the text, which keeps the full width
+@media (max-width: 575.98px) {
+    .dk-banner {
+        flex-wrap: wrap;
+        padding-inline: var(--dk-space-3);
+    }
+
+    .dk-banner__text {
+        flex-basis: 70%;
+    }
+
+    .dk-banner__actions {
+        flex: 1 1 100%;
+    }
+}
 </style>

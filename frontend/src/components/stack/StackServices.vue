@@ -56,7 +56,7 @@
                                 {{ $t("logs") }}
                             </DkButton>
                             <!-- The rest in a menu, with words instead of icons to guess -->
-                            <DkMenu v-if="$root.can('editor')" align="end" size="sm" variant="outline-neutral" icon="ellipsis" floating :aria-label="$t('serviceActions', [ item.name ])" class="services__menu">
+                            <DkMenu v-if="$root.can('editor')" align="end" size="sm" variant="outline-neutral" icon="ellipsis" :aria-label="$t('serviceActions', [ item.name ])" class="services__menu">
                                 <template v-if="isRunning(item)">
                                     <DkMenuItem icon="terminal" @click="ctx.showTab('terminal', { service: item.name })">{{ $t("shell") }}</DkMenuItem>
                                     <DkMenuItem icon="rotate" :disabled="ctx.processing" @click="ctx.restartService(item.name)">{{ $t("restartStack") }}</DkMenuItem>

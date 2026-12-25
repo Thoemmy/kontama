@@ -79,6 +79,8 @@ uses `npm ci`. And `actions/setup-node@v3` still runs on the deprecated Node 16 
 
 ## 20.4 The healthcheck reads `KONTAMA_HOST`, the server reads `KONTAMA_HOSTNAME` — Low (bug)
 
+**Status: ✅ Fixed.** The healthcheck reads `KONTAMA_HOSTNAME`, checks loopback when the server binds to all interfaces (`0.0.0.0`, `::`) or none is set, puts IPv6 addresses in brackets, and fails on a 4xx or 5xx answer.
+
 `extra/healthcheck.go` builds its URL from `KONTAMA_HOST` (default `127.0.0.1`), but the server
 binds to `KONTAMA_HOSTNAME`. A user who binds Kontama to one interface
 (`KONTAMA_HOSTNAME=192.168.1.5`) gets a container that Docker reports as **unhealthy

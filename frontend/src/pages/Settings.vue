@@ -17,7 +17,7 @@
                 <nav class="settings__nav" :aria-label="$t('Settings')">
                     <div v-for="group in visibleGroups" :key="group.group" class="settings__group">
                         <h2 v-if="group.group" class="settings__group-title">{{ $t(group.group) }}</h2>
-                        <router-link v-for="item in group.pages" :key="item.key" :to="`/settings/${item.key}`" class="settings__link">
+                        <router-link v-for="item in group.pages" :key="item.key" :to="hostLink(`/settings/${item.key}`)" class="settings__link">
                             <font-awesome-icon :icon="item.icon" fixed-width aria-hidden="true" class="settings__icon" />
                             <span>{{ $t(item.title) }}</span>
                             <font-awesome-icon v-if="$root.isMobile" icon="chevron-right" aria-hidden="true" class="settings__chevron" />
@@ -43,6 +43,7 @@
 
 <script>
 import { computed, reactive } from "vue";
+import { hostLink } from "../hosts";
 import { pageRole, SETTINGS_CONTEXT, SETTINGS_PAGES } from "../components/settings/context";
 
 export default {
@@ -102,6 +103,7 @@ export default {
 
     methods: {
         pageRole,
+        hostLink,
 
         /** On a computer /settings opens the first page; on a phone it shows the list */
         openFirstPage() {

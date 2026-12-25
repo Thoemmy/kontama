@@ -52,7 +52,7 @@ const BASE = "http://localhost:5001";
   check("in the rail", await p.locator("a[href='/logs']").count() >= 1);
   check("grouped by day: today, with a count", /^Today/.test(await p.locator(".logs-day__title").first().innerText()) && /\d+ entries/.test(await p.locator(".logs-day__count").first().innerText()));
   check("a page of 50 shown", await p.locator(".logs-row").count() === 50);
-  check("one host: no host filter or column", await p.locator("#activity-host").count() === 0 && await p.locator(".logs-row__host").count() === 0);
+  check("one host: no host filter or column", await p.locator(".host-switcher").count() === 0 && await p.locator(".logs-row__host").count() === 0);
   const first = p.locator(".logs-row").first();
   const utc = await first.locator(".logs-row__utc").innerText();
   const iso = await first.locator(".logs-row__utc").getAttribute("datetime");

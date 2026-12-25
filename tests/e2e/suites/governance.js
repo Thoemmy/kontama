@@ -29,6 +29,17 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   await p.click("button[aria-label='Show stack list']"); await sleep(300);
   check("unfolded", await p.locator(".sidebar--folded").count() === 0 && await p.locator("button[aria-label='Hide stack list']").count() === 1);
 
+  // A stack list longer than the window scrolls inside itself: its visually hidden status
+  // texts must not make the page taller, which scrolled the stack list's head out of view
+  await p.setViewportSize({ width: 1440, height: 320 }); await sleep(300);
+  const fit = await p.evaluate(() => {
+    const list = document.querySelector("#stack-sidebar .stack-list");
+    const hidden = [...list.querySelectorAll(".visually-hidden")];
+    return { scrolls: list.scrollHeight > list.clientHeight, hidden: hidden.length, outside: hidden.filter(e => !list.contains(e.offsetParent) && e.offsetParent !== list).length };
+  });
+  check("short window: the stack list scrolls and keeps its hidden texts inside", fit.scrolls && fit.hidden > 0 && fit.outside === 0, fit);
+  await p.setViewportSize({ width: 1440, height: 1000 }); await sleep(200);
+
   // Deleting a stack: the impact, the name to type, and the reason
   let r = await agent("saveStack", "govstk", "services:\n  web:\n    image: nginx:latest\n", "", true);
   check("stack saved", r.ok, r);

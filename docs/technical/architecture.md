@@ -116,6 +116,7 @@ The app is Vue 3 with TypeScript, built by Vite. Bootstrap 5 provides the grid a
 | `frontend/src/router.ts`, `pages/` | One page per route |
 | `frontend/src/layouts/Layout.vue` | Sidebar, top bar, banners |
 | `frontend/src/components/palette/commands.ts` | The command palette's commands |
+| `frontend/src/hosts.ts`, `components/HostSwitcher.vue` | Which pages belong to a host, and the switcher in the top bar. The address (`?host=`) decides; link to pages with `hostLink()` so the chosen host stays. A new page that shows one host goes into `hosts.ts` |
 | `frontend/src/tasks.ts` | The notification centre: long tasks started from this browser |
 | `frontend/src/lang/` | `en.json` and `de.json`. Every text in the interface is a key here |
 

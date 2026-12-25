@@ -8,12 +8,6 @@
                     <input id="server-search" v-model="search" type="search" class="form-control form-control-sm" :placeholder="$t('serverLogSearch')" autocomplete="off">
                 </div>
                 <div class="logs-toolbar__selects">
-                    <template v-if="endpoints.length > 1">
-                        <label class="visually-hidden" for="server-host">{{ $t("activityFilterHost") }}</label>
-                        <select id="server-host" v-model="host" class="form-select form-select-sm">
-                            <option v-for="endpoint in endpoints" :key="endpoint" :value="endpoint">{{ hostName(endpoint) }}</option>
-                        </select>
-                    </template>
                     <label class="visually-hidden" for="server-module">{{ $t("serverLogModule") }}</label>
                     <select id="server-module" v-model="module" class="form-select form-select-sm">
                         <option value="">{{ $t("serverLogAllModules") }}</option>
@@ -75,6 +69,7 @@ import { computed, getCurrentInstance, onBeforeUnmount, onMounted, ref, watch } 
 import { useRoute, useRouter } from "vue-router";
 import { useI18n } from "vue-i18n";
 import DkButton from "../ui/DkButton.vue";
+import { hostFromRoute } from "../../hosts";
 import { localZone, pad, utcText } from "./logTime";
 
 interface ServerLogLine {
@@ -91,14 +86,15 @@ const PAGE = 200;
 const MAX_SHOWN = 2000;
 const POLL_MS = 2000;
 
-const { t, locale } = useI18n();
+const { locale } = useI18n();
 const route = useRoute();
 const router = useRouter();
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const root = getCurrentInstance()?.proxy?.$root as any;
 
 const text = (v: unknown) => typeof v === "string" ? v : "";
-const host = ref(text(route.query.host));
+// Set by the host switcher in the top bar
+const host = computed(() => hostFromRoute(route.query.host));
 const level = ref(LEVELS.includes(text(route.query.level)) ? text(route.query.level) : "");
 const module = ref(text(route.query.module));
 const search = ref(text(route.query.q));
@@ -117,15 +113,6 @@ let timer: ReturnType<typeof setInterval> | undefined;
 const zone = localZone();
 const endpoints = computed<string[]>(() => root?.loggedIn ? Object.keys(root.agentList ?? {}).filter(e => root.agentStatusList[e] === "online") : []);
 const filtered = computed(() => !!level.value || !!module.value || !!search.value.trim());
-
-/**
- * Display name of a host
- * @param endpoint Endpoint, "" for this host
- * @returns Name
- */
-function hostName(endpoint: string): string {
-    return endpoint ? root.endpointDisplayFunction(endpoint) : t("thisHost");
-}
 
 /**
  * Ask the host for lines
@@ -235,7 +222,11 @@ function syncQuery() {
     router.replace({ query });
 }
 
-watch([ host, level, module ], () => {
+watch(host, () => {
+    lines.value = [];
+    reload();
+});
+watch([ level, module ], () => {
     syncQuery();
     reload();
 });
@@ -250,12 +241,8 @@ watch(search, () => {
     }, 300);
 });
 
-// The host chosen goes away, or hosts come online after a reload
+// Hosts come online after a reload
 watch(() => JSON.stringify(endpoints.value), () => {
-    if (endpoints.value.length > 0 && !endpoints.value.includes(host.value)) {
-        host.value = endpoints.value.includes("") ? "" : endpoints.value[0];
-        return;
-    }
     if (lines.value.length === 0) {
         reload();
     }

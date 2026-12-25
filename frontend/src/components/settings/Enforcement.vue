@@ -1,7 +1,5 @@
 <template>
     <div class="enf-page">
-        <HostPicker />
-
         <p v-if="!status && error" class="enf-page__error" role="alert">{{ error }}</p>
 
         <SettingsCard :title="$t('enforcement')" :description="$t('enforcementDesc')">
@@ -48,7 +46,7 @@
 import { computed, getCurrentInstance, ref, watch } from "vue";
 import { useRoute } from "vue-router";
 import { useI18n } from "vue-i18n";
-import HostPicker, { hostFromRoute } from "../HostPicker.vue";
+import { hostFromRoute } from "../../hosts";
 import DkSwitch from "../ui/DkSwitch.vue";
 import SettingsCard from "./SettingsCard.vue";
 import SettingsRow from "./SettingsRow.vue";

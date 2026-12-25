@@ -14,6 +14,17 @@ One Kontama can manage the stacks of other Docker hosts. Their stacks, images, v
 
 Agents are the simpler choice for hosts you only manage from the main Kontama. Connect a full instance when that host should also be usable on its own.
 
+## Switch between hosts
+
+With more than one host, the host switcher sits in the top bar, on phones under the header. It shows which host the page is about and whether it is online. Pick another one there; with seven or more hosts the list has a search.
+
+- **The choice stays** when you go to another page, in this browser tab. A second tab can show a second host.
+- **One host at a time:** Images, Volumes, Networks, Security, App templates, Console, the server log, and the settings that belong to a host (Git repositories, scheduled jobs, registries, vulnerability scans, image signatures, enforcement).
+- **All hosts, or one of them:** Backups and the activity log start with *All hosts*.
+- **No switcher:** the overview and the stack list always show every host, and a stack belongs to its own.
+- **Offline hosts** are in the list, but can't be picked. When the host you are on goes offline, the page says so and stays there, so nothing you do next hits another host by mistake.
+- The host is part of the address (`?host=…`), so a bookmark or a shared link opens the same host.
+
 ## Install an agent
 
 1. Click *Install agent*, give the host a name (such as `NAS` or `Edge Box`) and click *Create join token*.

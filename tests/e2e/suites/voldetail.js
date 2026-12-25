@@ -46,7 +46,7 @@ const NC = VOLS + "/nextcloud_nextcloud-data";
   await p.click("button:has-text('Remove unused (1)')");
   await p.waitForSelector(".modal-content:visible");
   const pruneDlg = await p.innerText(".modal-content:visible");
-  check("12.3 dialog: anonymous volume only, says the named one stays", pruneDlg.includes("3f1c2a9b8e7d") && !pruneDlg.includes("old-wiki_data") && pruneDlg.includes("1 named volume of a stack that is down is kept"), pruneDlg);
+  check("12.3 dialog: anonymous volume only, says the named one stays", pruneDlg.includes("3f1c2a9b8e7d") && !pruneDlg.includes("old-wiki_data") && pruneDlg.includes("1 named volume is kept"), pruneDlg);
   await p.click(".modal-content:visible .modal-footer button:has-text('Cancel')");
   await p.waitForTimeout(300);
   await p.screenshot({ path: S + "/vd-list.png" });
@@ -209,13 +209,44 @@ const NC = VOLS + "/nextcloud_nextcloud-data";
   check("unknown volume: error state with title, retry and details", (await err.innerText()).includes("Couldn't load this volume") && await err.locator("button:has-text('Try again')").count() === 1 && /Page: \/volumes\/nope-not-here/.test(await err.locator("pre").textContent()));
 
   fs.rmSync(up, { force: true });
-  // 12.3 Remove unused over the socket: anonymous and leftovers of stacks whose folder is gone
-  fs.appendFileSync(path.join(S, "volumes.jsonl"), JSON.stringify({ Name: "gone-app_data", Labels: { "com.docker.compose.project": "gone-app" }, CreatedAt: "2026-01-01T00:00:00Z", Size: "1MB" }) + "\n");
+  // 12.3, 12.13 Remove unused: anonymous volumes and leftovers of stacks deleted in Kontama. Volumes of a
+  // project it never had, ones another stack names (external, or by name: in the compose file) and ones
+  // made after the deletion stay
+  await p.goto("http://localhost:5001/volumes"); await p.waitForSelector(".volumes-table tbody tr");
+  const agent = (...x) => p.evaluate(x => new Promise(r => document.querySelector("#app")._vnode.component.proxy.emitAgent("", ...x, r)), x);
+  const goneYaml = "services:\n  app:\n    image: nginx:alpine\n    volumes:\n      - data:/data\nvolumes:\n  data: {}\n";
+  const saved = [ await agent("saveStack", "gone-app", goneYaml, "", true), await agent("deleteStack", "gone-app") ];
+  const heirYaml = "name: other-name\nservices:\n  app:\n    image: nginx:alpine\n    volumes:\n      - shared:/data\nvolumes:\n  shared:\n    external: true\n    name: ${WHICH}\n";
+  saved.push(await agent("saveStack", "heir", heirYaml, "WHICH=gone-app_shared", true));
+  check("12.13 stacks saved and deleted", saved.every(r => r.ok), saved);
+  const add = (name, project, created) => fs.appendFileSync(path.join(S, "volumes.jsonl"), JSON.stringify({ Name: name, Labels: { "com.docker.compose.project": project }, CreatedAt: created, Size: "1MB" }) + "\n");
+  add("gone-app_data", "gone-app", "2026-01-01T00:00:00Z");
+  add("gone-app_shared", "gone-app", "2026-01-01T00:00:00Z");
+  add("gone-app_later", "gone-app", "2099-01-01T00:00:00Z");
+  add("elsewhere_db", "elsewhere", "2026-01-01T00:00:00Z");
+  await p.reload(); await p.waitForSelector(".volumes-table tbody tr"); await p.waitForTimeout(500);
+  await p.click("button:has-text('Remove unused')"); await p.waitForSelector("#volumes-kept-named");
+  const dialog = await p.innerText(".dk-modal");
+  check("12.13 the dialog lists the leftover only", dialog.includes("gone-app_data") && ![ "gone-app_shared", "gone-app_later", "elsewhere_db", "old-wiki_data" ].some(n => dialog.includes(n)), dialog);
+  // Catch the request instead of sending it: the socket check below removes the volumes
+  await p.evaluate(() => {
+    const sock = document.querySelector("#app")._vnode.component.proxy.getSocket(); const emit = sock.emit;
+    sock.emit = function (...args) {
+      if (!args.includes("removeVolumes")) { return emit.apply(this, args); }
+      window.sentRemove = args.filter(a => typeof a !== "function"); return this;
+    };
+  });
+  await p.fill(".dk-danger__confirm", await p.innerText(".dk-danger__code"));
+  await p.locator(".dk-modal .modal-footer button").last().click(); await p.waitForTimeout(500);
+  const sent = await p.evaluate(() => window.sentRemove);
+  check("12.13 the page sends the names it showed", !!sent && JSON.stringify(sent).includes("gone-app_data") && !JSON.stringify(sent).includes('"unused"'), sent);
+  await p.reload(); await p.waitForSelector(".volumes-table tbody tr");
   const pruned = await p.evaluate(() => new Promise(r => document.querySelector("#app")._vnode.component.proxy.emitAgent("", "removeVolumes", "unused", r)));
   check("12.3 removes the anonymous volume and the gone stack's, keeps old-wiki_data", JSON.stringify((pruned.removed ?? []).sort()) === JSON.stringify([ "3f1c2a9b8e7d6c5b4a3f2e1d0c9b8a7f6e5d4c3b2a1f0e9d8c7b6a5f4e3d2c1b", "gone-app_data" ])
-    && fs.readFileSync(path.join(S, "volumes.jsonl"), "utf-8").includes("old-wiki_data"), pruned);
-  // Put the anonymous volume back for the suites after this one
-  fs.appendFileSync(path.join(S, "volumes.jsonl"), JSON.stringify({ Name: "3f1c2a9b8e7d6c5b4a3f2e1d0c9b8a7f6e5d4c3b2a1f0e9d8c7b6a5f4e3d2c1b", Labels: {}, CreatedAt: "2026-03-01T10:00:00Z", Size: "12kB" }) + "\n");
+    && [ "old-wiki_data", "gone-app_shared", "gone-app_later", "elsewhere_db" ].every(n => fs.readFileSync(path.join(S, "volumes.jsonl"), "utf-8").includes(n)), pruned);
+  await agent("deleteStack", "heir");
+  // The volumes as they were, for the suites after this one
+  fs.copyFileSync(S + "/volumes.seed", S + "/volumes.jsonl");
 
   check("no page errors", errors.length === 0, errors);
   await b.close(); console.log(`voldetail: fails=${fails}`); process.exit(fails ? 1 : 0);

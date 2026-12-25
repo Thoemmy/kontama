@@ -23,7 +23,7 @@ The Docker socket gives root on the host, so the Kontama container is as powerfu
 
 - Local passwords are hashed with bcrypt.
 - Failed sign-ins are limited per address and per account (`backend/rate-limiter.ts`). An address may fail 30 times in 15 minutes. An account waits 30 seconds after its fifth failure in a row, and twice as long after each further one, up to 15 minutes. A successful sign-in resets the account's count. Only failures count, so normal use never locks anyone out.
-- With single sign-on (`backend/oidc.ts`), Kontama runs the OpenID Connect authorization code flow with PKCE, a state and a nonce. It checks the ID token itself: signature against the provider's keys, issuer, audience, expiry and nonce. It can be limited to e-mail domains. Second factors are left to the provider.
+- With single sign-on (`backend/oidc.ts`), Kontama runs the OpenID Connect authorization code flow with PKCE, a state and a nonce. It checks the ID token itself: signature against the provider's keys, issuer, audience, expiry and nonce. New accounts can be limited to e-mail domains; only an address the provider marks as verified counts, unless a setting accepts addresses the provider says nothing about. Second factors are left to the provider.
 
 ### The session token
 
@@ -55,6 +55,7 @@ The socket.io handshake and `/api/session` accept browsers only when their `Orig
 - An event that isn't listed needs admin, so a new event is never open to more users than intended. The server logs such events when the first browser connects, and the UI tests fail on that log line.
 - For `agent(endpoint, event, ...)`, the real event name is checked, also when the event goes on to another host. The check is made here, for the real user.
 - The host console needs admin, even to watch it.
+- `Stack.up` is the only place that runs `docker compose up` for a stack. With enforcement on it needs the result of the check (`Stack.gate`), checks again what changed since, and adds `--pull never --no-build`.
 - Deploying past enforcement (`force: true`) needs admin and a reason, and goes into the audit log.
 - A denied event is answered with `permissionDenied` and written to the audit log.
 

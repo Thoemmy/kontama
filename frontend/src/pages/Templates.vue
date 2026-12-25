@@ -1,7 +1,6 @@
 <template>
     <div class="templates-page">
         <DkPageHeader :title="$t('appTemplates')">
-            <template #meta><HostPicker /></template>
             <div v-if="catalogs.length > 0" class="templates-page__source">
                 <label for="templates-catalog">{{ $t("templateCatalogLabel") }}</label>
                 <select id="templates-catalog" v-model="active" class="form-select form-select-sm templates-catalog" :disabled="switching" @change="switchCatalog">
@@ -76,7 +75,7 @@ import { computed, getCurrentInstance, ref, watch } from "vue";
 import { useRoute } from "vue-router";
 import { useI18n } from "vue-i18n";
 import DkButton from "../components/ui/DkButton.vue";
-import HostPicker, { hostFromRoute } from "../components/HostPicker.vue";
+import { hostFromRoute } from "../hosts";
 import FilterTiles from "../components/FilterTiles.vue";
 import TemplateLogo from "../components/templates/TemplateLogo.vue";
 import TemplateDialog from "../components/templates/TemplateDialog.vue";

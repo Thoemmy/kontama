@@ -13,13 +13,6 @@
                         <option value="">{{ $t("activityAllStacks") }}</option>
                         <option v-for="name in stacks" :key="name" :value="name">{{ name }}</option>
                     </select>
-                    <template v-if="endpoints.length > 1">
-                        <label class="visually-hidden" for="activity-host">{{ $t("activityFilterHost") }}</label>
-                        <select id="activity-host" v-model="host" class="form-select form-select-sm">
-                            <option value="*">{{ $t("activityAllHosts") }}</option>
-                            <option v-for="endpoint in endpoints" :key="endpoint" :value="endpoint">{{ hostName(endpoint) }}</option>
-                        </select>
-                    </template>
                     <DkButton id="activity-export" size="sm" variant="outline-neutral" icon="download" :disabled="entries.length === 0" @click="exportCsv">{{ $t("activityExport") }}</DkButton>
                     <DkButton size="sm" variant="outline-neutral" icon="rotate" :title="$t('activityRefresh')" :aria-label="$t('activityRefresh')" :loading="loading" @click="reload" />
                 </div>
@@ -96,9 +89,10 @@
 /**
  * The activity log of all hosts: what users did, stacks that stopped by
  * themselves, Git syncs, scheduled jobs and enforcement, newest first,
- * grouped by day, in local time and UTC, with search, filters (kind, stack,
- * host) and "load more". The filters are kept in the address, so other pages
- * can link to a stack's log.
+ * grouped by day, in local time and UTC, with search, filters (kind, stack)
+ * and "load more"; the host switcher in the top bar narrows it to one host.
+ * The filters are kept in the address, so other pages can link to a stack's
+ * log.
  */
 import DkSkeleton from "../ui/DkSkeleton.vue";
 import DkEmptyState from "../ui/DkEmptyState.vue";
@@ -110,6 +104,7 @@ import { density } from "../ui/dataTable";
 import type { ActivityEntry } from "../dashboard/ActivityList.vue";
 import { actionWords, iconOf, kindOf, showsDetail, toneOf } from "../dashboard/activityText";
 import type { ActivityKind } from "../dashboard/activityText";
+import { ALL_HOSTS, hostFilterFromRoute } from "../../hosts";
 import { dayGroups, localZone, pad, utcText } from "./logTime";
 
 const CATEGORIES: ActivityKind[] = [ "stack", "exited", "git", "jobs", "enforcement" ];
@@ -130,7 +125,8 @@ const router = useRouter();
 const root = getCurrentInstance()?.proxy?.$root as any;
 
 const text = (v: unknown) => typeof v === "string" ? v : "";
-const host = ref(text(route.query.host) || "*");
+// Set by the host switcher in the top bar
+const host = computed(() => hostFilterFromRoute(route.query.host));
 const category = ref<ActivityKind | "">(CATEGORIES.includes(text(route.query.kind) as ActivityKind) ? text(route.query.kind) as ActivityKind : "");
 const stack = ref(text(route.query.stack));
 const search = ref(text(route.query.q));
@@ -147,9 +143,9 @@ const zone = localZone();
 // From this page's own root, so it follows hosts that connect after a
 // reload; none until logged in, as nothing would answer before
 const endpoints = computed<string[]>(() => root?.loggedIn ? Object.keys(root.agentList ?? {}).filter(e => root.agentStatusList[e] === "online") : []);
-const shownEndpoints = computed(() => host.value === "*" ? endpoints.value : endpoints.value.filter(e => e === host.value));
+const shownEndpoints = computed(() => host.value === ALL_HOSTS ? endpoints.value : endpoints.value.filter(e => e === host.value));
 const showHost = computed(() => endpoints.value.length > 1);
-const filtered = computed(() => !!category.value || !!stack.value || !!search.value.trim() || host.value !== "*");
+const filtered = computed(() => !!category.value || !!stack.value || !!search.value.trim());
 const hasMore = computed(() => shownEndpoints.value.some(e => cursors.value[e]?.hasMore));
 const stacks = computed(() => {
     const names = new Set(shownEndpoints.value.flatMap(e => stacksByHost.value[e] ?? []));
@@ -240,7 +236,7 @@ function loadMore() {
 /** Filters into the address */
 function syncQuery() {
     const query: Record<string, string> = {};
-    if (host.value !== "*") {
+    if (host.value !== ALL_HOSTS) {
         query.host = host.value;
     }
     if (category.value) {
@@ -255,7 +251,8 @@ function syncQuery() {
     router.replace({ query });
 }
 
-watch([ host, category, stack ], () => {
+watch(host, reload);
+watch([ category, stack ], () => {
     syncQuery();
     reload();
 });
@@ -334,6 +331,5 @@ function clearFilters() {
     category.value = "";
     stack.value = "";
     search.value = "";
-    host.value = "*";
 }
 </script>

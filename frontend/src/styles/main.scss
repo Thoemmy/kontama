@@ -52,7 +52,9 @@ textarea.form-control {
     border-radius: 20px;
 }
 
-::placeholder {
+// Bootstrap sets its own colour on .form-control
+::placeholder,
+.form-control::placeholder {
     color: var(--dk-color-placeholder);
     opacity: 1;
 }

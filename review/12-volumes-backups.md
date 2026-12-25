@@ -194,6 +194,8 @@ it in the docs and show backup disk usage prominently (the overview already comp
 
 ## 12.13 "Remove unused volumes" can delete data of projects outside the stacks folder — Medium (data loss)
 
+**Status: ✅ Fixed.** A named volume counts as a leftover only when its stack was deleted in Kontama after the volume was made, `docker compose ls -a` doesn't know the project, and no compose file in the stacks folder names the project or the volume (read with `docker compose config`). When one can't be read, no named volume is offered. The page sends the names its dialog listed.
+
 Since 12.3, a named volume counts as a leftover when its compose project has no folder of the same name in the stacks folder
 (`prunable`, `volumes.ts:223`). That doesn't hold for:
 

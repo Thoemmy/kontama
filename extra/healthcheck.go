@@ -8,6 +8,7 @@ import (
 	"crypto/tls"
 	"io/ioutil"
 	"log"
+	"net"
 	"net/http"
 	"os"
 	"strings"
@@ -17,6 +18,19 @@ import (
 // setting reads KONTAMA_<name>
 func setting(name string) string {
 	return os.Getenv("KONTAMA_" + name)
+}
+
+// checkHost returns the address to check for the address the server binds to
+// (KONTAMA_HOSTNAME): loopback when it binds to all interfaces or to none named
+func checkHost(hostname string) string {
+	hostname = strings.TrimSuffix(strings.TrimPrefix(hostname, "["), "]")
+	switch hostname {
+	case "", "0.0.0.0":
+		return "127.0.0.1"
+	case "::":
+		return "::1"
+	}
+	return hostname
 }
 
 func main() {
@@ -36,10 +50,7 @@ func main() {
 	sslKey := setting("SSL_KEY")
 	sslCert := setting("SSL_CERT")
 
-	hostname := setting("HOST")
-	if len(hostname) == 0 {
-		hostname = "127.0.0.1"
-	}
+	hostname := checkHost(setting("HOSTNAME"))
 
 	port := ""
 	// KONTAMA_PORT is override by K8S unexpectedly,
@@ -57,7 +68,8 @@ func main() {
 		protocol = "http"
 	}
 
-	url := protocol + "://" + hostname + ":" + port
+	// JoinHostPort puts an IPv6 address in brackets
+	url := protocol + "://" + net.JoinHostPort(hostname, port)
 
 	log.Println("Checking " + url)
 	resp, err := client.Get(url)
@@ -72,6 +84,11 @@ func main() {
 
 	if err != nil {
 		log.Fatalln(err)
+	}
+
+	// An error page (such as a 500 or a proxy's 502) means the server isn't healthy either
+	if resp.StatusCode >= 400 {
+		log.Fatalf("Health Check failed [Res Code: %d]\n", resp.StatusCode)
 	}
 
 	log.Printf("Health Check OK [Res Code: %d]\n", resp.StatusCode)

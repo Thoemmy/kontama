@@ -4,7 +4,8 @@ import { callbackError, callbackResult, checkLogin, KontamaSocket, ValidationErr
 import { AgentSocket } from "../../common/agent-socket";
 import { imageDetails, listImages, normalizeRef, pruneDanglingImages, pullImage, removeImage } from "../images";
 import { log } from "../log";
-import { findVersionTags, stackImages } from "../image-updates";
+import { findVersionTags } from "../image-updates";
+import { cachedStackImages } from "../stack-images";
 import { Stack } from "../stack";
 import { VulnScanner } from "../scans";
 import { SignatureChecker } from "../signatures";
@@ -126,11 +127,11 @@ export class ImageSocketHandler extends AgentSocketHandler {
                 const search = await findVersionTags(ref, digests, image.labels["org.opencontainers.image.version"] ?? "");
                 const wanted = normalizeRef(ref);
                 const stacks: string[] = [];
-                for (const [ name, stack ] of await Stack.getStackList(server, true)) {
-                    if (stack.isManagedByKontama && stackImages(stack.composeYAML, stack.composeENV).some(item => normalizeRef(item.image) === wanted)) {
+                await Promise.all([ ...await Stack.getStackList(server, true) ].map(async ([ name, stack ]) => {
+                    if (stack.isManagedByKontama && (await cachedStackImages(stack)).some(item => normalizeRef(item.image) === wanted)) {
                         stacks.push(name);
                     }
-                }
+                }));
                 callbackResult({
                     ok: true,
                     ...search,

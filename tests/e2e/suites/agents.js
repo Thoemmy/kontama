@@ -55,6 +55,11 @@ const stopAgent = async () => {
   const agent = (...x) => p.evaluate(([r, x]) => new Promise(res => eval(r).emitAgent(...x, res)), [ root, x ]);
   const row = () => p.$$eval(".hosts__row", els => els.map(e => e.textContent.replace(/\s+/g, " ").trim()).find(t => t.includes("Edge Box")) ?? "");
 
+  // One host: nothing to switch
+  await p.goto(BASE + "/images"); await p.waitForSelector(".topbar__search");
+  check("one host: no host switcher", await p.waitForFunction(r => eval(r).agentCount === 1, root).then(() => p.locator(".host-switcher").count()) === 0);
+  await p.goto(BASE + "/settings/hosts"); await p.waitForSelector(".hosts__row", { timeout: 15000 });
+
   // Install dialog: a name, then the compose file with a join token
   await p.click(".hosts__install");
   check("install dialog opens", await p.isVisible("#agent-install-name"));
@@ -133,9 +138,108 @@ const stopAgent = async () => {
   await v.context().close();
   await main("deleteUser", vera.user?.id);
 
+  // Host switcher: in the top bar, on pages that belong to a host
+  const sw = ".topbar .host-switcher";
+  const at = () => p.evaluate(() => location.pathname + location.search);
+  const goes = url => p.waitForURL(BASE + url, { timeout: 5000 }).then(() => true, () => false);
+  const nav = to => p.click(`.rail__item[href^='${to}']`);
+  const shows = () => p.locator(`${sw} .host-switcher__btn`).innerText();
+  const pick = async (page, scope, host) => { await page.click(`${scope} .host-switcher__btn`); await page.click(`${scope} [data-host='${host}']`); };
+  await nav("/images"); await p.waitForSelector(sw);
+  check("switcher starts on this host", await shows() === "This host" && await at() === "/images", [ await shows(), await at() ]);
+  await pick(p, sw, "edge-box");
+  check("switcher: another host goes into the address", await goes("/images?host=edge-box") && await shows() === "Edge Box", [ await at(), await shows() ]);
+  await nav("/volumes");
+  check("the host stays on the next page", await goes("/volumes?host=edge-box") && await shows() === "Edge Box", await at());
+  await p.click(".vol-table a[href^='/volumes/'], a[href^='/volumes/old-wiki_data']");
+  check("a volume's page is on the host", await p.waitForURL(u => u.pathname.startsWith("/volumes/") && u.searchParams.get("host") === "edge-box", { timeout: 5000 }).then(() => true, () => false), await at());
+  await pick(p, sw, "local");
+  check("on a volume's page another host opens its list", await goes("/volumes"), await at());
+  await pick(p, sw, "edge-box"); await goes("/volumes?host=edge-box");
+  await nav("/stacks"); await p.waitForURL(BASE + "/stacks");
+  check("no switcher on pages of all hosts without a filter", await p.locator(".host-switcher").count() === 0);
+  await p.reload(); await p.waitForSelector(".rail__item");
+  await nav("/console");
+  check("console opens on the chosen host, after a reload too", await goes("/console/edge-box") && await p.waitForSelector(sw).then(shows) === "Edge Box", await at());
+  await pick(p, sw, "local");
+  check("console on this host", await goes("/console"), await at());
+  await p.goto(BASE + "/settings/jobs?host=edge-box"); await p.waitForSelector(sw);
+  check("an address with a host still works", await shows() === "Edge Box", await shows());
+  await p.click(".settings__link[href^='/settings/registries']");
+  check("settings pages keep the host", await goes("/settings/registries?host=edge-box"), await at());
+  await p.click(".settings__link[href^='/settings/general']"); await p.waitForURL(BASE + "/settings/general");
+  check("no switcher on settings of the main instance", await p.locator(".host-switcher").count() === 0);
+
+  // Pages for all hosts: "All hosts" until one is picked
+  await nav("/backups"); await p.waitForSelector(sw);
+  check("backups start with all hosts", await shows() === "All hosts" && await at() === "/backups", [ await shows(), await at() ]);
+  const spaces = n => p.waitForFunction(n => document.querySelectorAll(".backups-space__host").length === n, n, { timeout: 8000 }).then(() => true, () => false);
+  check("backups of both hosts", await spaces(2));
+  await pick(p, sw, "local");
+  check("backups of this host only", await goes("/backups?host=") && await spaces(1) && await p.locator(".backups-space__host[data-host='local']").count() === 1, await at());
+  await p.fill("#backups-search", "wiki");
+  check("the search keeps the host", await goes("/backups?host=&q=wiki"), await at());
+  await p.reload(); await p.waitForSelector(sw);
+  check("this host is kept after a reload", await shows() === "This host", await shows());
+  await pick(p, sw, "*");
+  check("back to all hosts", await goes("/backups?q=wiki") && await spaces(2), await at());
+  await p.goto(BASE + "/logs/activity?host=edge-box"); await p.waitForSelector(".logs-row__host");
+  check("activity of one host", (await p.locator(".logs-row__host").allInnerTexts()).every(h => h === "Edge Box"));
+  await p.click("#logs-tab-server");
+  check("server log on the chosen host", await goes("/logs/server?host=edge-box") && await shows() === "Edge Box", await at());
+  await p.waitForFunction(() => document.querySelectorAll(".server-log [role=row], .server-line, .logs-row").length > 0, undefined, { timeout: 8000 }).catch(() => undefined);
+  await p.click("#logs-tab-audit"); await p.waitForURL(BASE + "/logs/audit");
+  check("no switcher on the audit log", await p.locator(".host-switcher").count() === 0);
+
+  // Keyboard, and the search with many hosts
+  await p.goto(BASE + "/networks"); await p.waitForSelector(sw);
+  await p.focus(`${sw} .host-switcher__btn`);
+  await p.keyboard.press("ArrowDown"); await p.waitForSelector(`${sw} [role=listbox]`);
+  check("few hosts: no search field", await p.locator(`${sw} .host-switcher__search`).count() === 0);
+  await p.keyboard.press("ArrowDown"); await p.keyboard.press("Enter");
+  check("keyboard: pick a host", await goes("/networks?host=edge-box"), await at());
+  check("keyboard: focus back on the button", await p.evaluate(() => document.activeElement?.className.includes("host-switcher__btn")));
+  await p.keyboard.press("Enter"); await p.waitForSelector(`${sw} [role=listbox]`); await p.keyboard.press("Escape");
+  check("keyboard: Escape closes", await p.locator(`${sw} [role=listbox]`).count() === 0 && await at() === "/networks?host=edge-box");
+  await p.evaluate(r => { const o = eval(r); for (let i = 1; i <= 6; i++) { o.agentList[`rack-${i}`] = { endpoint: `rack-${i}`, name: `Rack ${i}`, url: "" }; o.agentStatusList[`rack-${i}`] = i === 3 ? "offline" : "online"; } }, root);
+  await p.click(`${sw} .host-switcher__btn`);
+  await p.fill(`${sw} .host-switcher__search`, "rack");
+  check("search narrows the hosts", await p.locator(`${sw} [role=option]`).count() === 6);
+  const down = p.locator(`${sw} [data-host='rack-3']`);
+  check("offline host says so and can't be picked", await down.getAttribute("aria-disabled") === "true" && (await down.innerText()).includes("offline"));
+  await down.dispatchEvent("click");
+  check("clicking an offline host changes nothing", await at() === "/networks?host=edge-box", await at());
+  await p.fill(`${sw} .host-switcher__search`, "zzz");
+  check("search without a match", await p.isVisible(`${sw} .host-switcher__empty`));
+  await p.keyboard.press("Escape");
+
+  // A host that isn't connected here: said, never replaced silently
+  await p.goto(BASE + "/images?host=gone-box");
+  const gone = await p.waitForSelector(".host-gone", { timeout: 8000 }).then(e => e.innerText(), () => "");
+  check("unknown host: said so", gone.includes("gone-box"), gone);
+  await p.click(".host-gone button");
+  check("unknown host: back to this host", await goes("/images") && await p.locator(".host-gone").count() === 0, await at());
+
+  // Phone: the switcher under the header
+  const phone = await (await b.newContext({ viewport: { width: 390, height: 844 }, storageState: await p.context().storageState() })).newPage();
+  phone.on("pageerror", e => errors.push(e.message));
+  await phone.goto(BASE + "/images"); await phone.waitForSelector(".mobile-host");
+  await pick(phone, ".mobile-host", "edge-box");
+  check("phone: pick a host", await phone.waitForURL(BASE + "/images?host=edge-box", { timeout: 5000 }).then(() => true, () => false));
+  await phone.click(".bottom-nav a[href^='/volumes']");
+  check("phone: the tab bar keeps the host", await phone.waitForURL(BASE + "/volumes?host=edge-box", { timeout: 5000 }).then(() => true, () => false), phone.url());
+  check("phone: nothing sticks out", await phone.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
+  await phone.context().close();
+
   // Reconnect: the agent goes away and comes back with its saved key
-  await p.goto(BASE + "/settings/hosts"); await p.waitForSelector(".hosts__row");
+  await p.goto(BASE + "/volumes?host=edge-box"); await p.waitForSelector(sw);
+  await until(async () => await shows() === "Edge Box");
   await stopAgent();
+  const offBanner = await p.waitForSelector(".host-gone", { timeout: 20000 }).then(e => e.innerText(), () => "");
+  check("host goes offline: said on its page", offBanner.includes("Edge Box") && (await shows()).includes("offline"), [ offBanner, await shows() ]);
+  await nav("/images");
+  check("an offline host is not swapped for this one", await goes("/images?host=edge-box"), await at());
+  await p.goto(BASE + "/settings/hosts"); await p.waitForSelector(".hosts__row");
   const off = await until(async () => /Offline, seen/.test(await row()) ? await row() : null);
   check("offline with last seen", !!off, await row());
   startAgent({});
@@ -237,6 +341,9 @@ const stopAgent = async () => {
   if (confirm) await confirm.fill("Edge Box");
   await p.click(".dk-modal .modal-footer .btn-danger");
   check("row gone", !!await until(async () => (await row()) === ""));
+  await nav("/images");
+  check("removed host: back to this one", await goes("/images"), await at());
+  await p.goto(BASE + "/settings/hosts"); await p.waitForSelector(".hosts__row");
   const refused = await until(() => agentLog.includes("was removed on the main Kontama"), 20000);
   check("agent refused after removal", !!refused, agentLog.slice(-600));
   await stopAgent();

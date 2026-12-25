@@ -74,6 +74,7 @@ import { useI18n } from "vue-i18n";
 import { useRouter } from "vue-router";
 import DkModal from "../ui/DkModal.vue";
 import Uptime from "../Uptime.vue";
+import { hostLink } from "../../hosts";
 import { contributedCommands, matchScore, onOpenPalette } from "./commands";
 import type { CommandSection, PaletteCommand } from "./commands";
 
@@ -150,7 +151,7 @@ function gotoCommands(): PaletteCommand[] {
         icon,
         keywords,
         run: () => {
-            router.push(path);
+            router.push(hostLink(path));
         },
     }) : null;
 

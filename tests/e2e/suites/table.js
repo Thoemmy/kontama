@@ -83,6 +83,37 @@ const check = (n, ok, x) => { console.log((ok ? "ok   " : "FAIL ") + n + (ok ? "
   check("audit log rows compact too (two-line user cell)", logH < 40, logH);
 
   // Profile setting shares the same density
+  // Row menus: drawn above the page, not cut off by the table or its panel
+  const wholeMenu = page => page.evaluate(() => {
+    const menu = document.querySelector(".dk-menu .dropdown-menu.show"); const items = [ ...(menu?.querySelectorAll("li") ?? []) ];
+    return items.length > 0 && items.every(li => { const r = li.getBoundingClientRect(); return [ r.left + 6, r.right - 6 ].every(x => li.contains(document.elementFromPoint(x, r.top + r.height / 2)) || menu === document.elementFromPoint(x, r.top + r.height / 2)); });
+  });
+  await p.setViewportSize({ width: 1280, height: 700 });
+  await p.goto("http://localhost:5001/stacks"); await p.waitForSelector(".dk-table__actions .dk-menu");
+  await p.locator(".dk-table__actions .dk-menu [data-dk-menu-trigger]").last().click();
+  check("menu in the last row is whole", await wholeMenu(p));
+  await p.keyboard.press("Escape");
+  await p.locator(".dk-table__actions .dk-menu [data-dk-menu-trigger]").last().press("ArrowDown");
+  check("menu opened by keyboard has the focus on its first item", await p.evaluate(() => document.activeElement?.closest(".dropdown-menu.show") !== null));
+  await p.keyboard.press("Escape");
+  await p.click(".dk-table-tools__density button");
+  check("density menu is whole", await wholeMenu(p));
+  await p.keyboard.press("Escape");
+  await p.setViewportSize({ width: 390, height: 700 });
+  await p.goto("http://localhost:5001/volumes"); await p.waitForSelector(".bottom-nav");
+  const phoneMenus = p.locator(".page__body .dk-menu [data-dk-menu-trigger]:visible"); await phoneMenus.last().waitFor();
+  for (let i = 0, n = await phoneMenus.count(); i < n; i++) {
+    await phoneMenus.nth(i).evaluate(e => e.scrollIntoView({ block: "center" })); await phoneMenus.nth(i).click();
+    check(`phone: volume menu ${i + 1} is whole`, await wholeMenu(p)); await p.keyboard.press("Escape");
+  }
+  await p.setViewportSize({ width: 1440, height: 1000 });
+
+  // Hints in search fields: readable on dark too
+  await p.evaluate(() => { localStorage.theme = "dark"; });
+  await p.goto("http://localhost:5001/volumes"); await p.waitForSelector(".form-control[type=search]");
+  const hint = await p.evaluate(() => { const e = document.querySelector(".form-control[type=search]"); const lum = c => { const [ r, g, b ] = c.match(/[\d.]+/g).slice(0, 3).map(v => v / 255).map(v => v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4); return 0.2126 * r + 0.7152 * g + 0.0722 * b; }; const a = lum(getComputedStyle(e, "::placeholder").color); const b = lum(getComputedStyle(e).backgroundColor); return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05); });
+  check("dark: search hint has enough contrast", hint >= 4.5, hint);
+
   await p.goto("http://localhost:5001/settings/account");
   await p.waitForSelector(".settings-density");
   check("profile shows compact", await p.getAttribute(".settings-density [data-density=compact]", "aria-pressed") === "true"

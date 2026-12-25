@@ -7,7 +7,7 @@
 *Volumes* lists the volumes of every host with size, the stacks and containers that use them, mountpoint, creation date and backups. Sizes are measured every minute.
 
 - *Create volume* makes a named volume; pick it later in the editor's storage settings.
-- Tick volumes to remove them, or use *Remove unused*. Named volumes of stacks that are down are kept by *Remove unused*; remove them one by one if you no longer need their data.
+- Tick volumes to remove them, or use *Remove unused*. *Remove unused* takes anonymous volumes and the volumes left from stacks you deleted in Kontama. Other named volumes are kept, because their stack or compose project may only be down; remove them one by one if you no longer need their data.
 - Removing a volume deletes all its data and can't be undone; Kontama says how much will be lost and asks you to type the name. Its backups stay and can be restored into a new volume of the same name.
 - *Host folders* lists the folders of the host that containers mount (bind mounts).
 

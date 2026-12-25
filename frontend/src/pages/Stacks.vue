@@ -2,16 +2,16 @@
     <div :class="{ 'stacks-page': !$root.isMobile }">
         <DkPageHeader :title="$t('stacks')" class="stacks-head">
             <template v-if="$root.isMobile" #actions>
-                <DkButton to="/settings/git" variant="outline-neutral" icon="code-branch" class="stacks-head__git" :aria-label="$t('gitRepositories')" :title="$t('gitRepositories')" />
-                <DkButton to="/templates" variant="outline-neutral" icon="shapes" class="stacks-head__git stacks-head__templates" :aria-label="$t('appTemplates')" :title="$t('appTemplates')" />
+                <DkButton :to="hostLink('/settings/git')" variant="outline-neutral" icon="code-branch" class="stacks-head__git" :aria-label="$t('gitRepositories')" :title="$t('gitRepositories')" />
+                <DkButton :to="hostLink('/templates')" variant="outline-neutral" icon="shapes" class="stacks-head__git stacks-head__templates" :aria-label="$t('appTemplates')" :title="$t('appTemplates')" />
                 <DkMenu variant="outline-neutral" icon="ellipsis" align="end" :aria-label="$t('moreActions')" class="stacks-head__more stacks-head__more--phone">
                     <DkMenuItem icon="arrows-rotate" @click="scanFolder">{{ $t("scanFolder") }}</DkMenuItem>
                 </DkMenu>
                 <DkButton needs="editor" to="/compose" variant="primary" icon="plus" class="stacks-head__new" :aria-label="$t('newStack')" :title="$t('newStack')" />
             </template>
             <template v-else #actions>
-                <DkButton to="/settings/git" size="sm" variant="outline-neutral" icon="code-branch">{{ $t("gitRepositories") }}</DkButton>
-                <DkButton to="/templates" size="sm" variant="outline-neutral" icon="shapes">{{ $t("fromTemplate") }}</DkButton>
+                <DkButton :to="hostLink('/settings/git')" size="sm" variant="outline-neutral" icon="code-branch">{{ $t("gitRepositories") }}</DkButton>
+                <DkButton :to="hostLink('/templates')" size="sm" variant="outline-neutral" icon="shapes">{{ $t("fromTemplate") }}</DkButton>
                 <DkMenu size="sm" variant="outline-neutral" icon="ellipsis" align="end" :aria-label="$t('moreActions')" class="stacks-head__more">
                     <DkMenuItem icon="arrows-rotate" @click="scanFolder">{{ $t("scanFolder") }}</DkMenuItem>
                 </DkMenu>
@@ -35,6 +35,7 @@ import StacksTable from "../components/StacksTable.vue";
 import DkMenu from "../components/ui/DkMenu.vue";
 import DkMenuItem from "../components/ui/DkMenuItem.vue";
 import { getCurrentInstance } from "vue";
+import { hostLink } from "../hosts";
 import { ALL_ENDPOINTS } from "../../../common/util-common";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any

@@ -1,6 +1,6 @@
 #!/bin/bash
 # Fake docker CLI for UI testing: compose ls, compose ps and stats return data.
-[[ "$1" == "compose" && ( " $* " == *" up "* || " $* " == *" stop "* ) ]] && echo "$(basename "$PWD") $*" >> $E2E_WORK/docker-calls.log
+[[ "$1" == "compose" && ( " $* " == *" up "* || " $* " == *" stop "* || " $* " == *" start "* ) ]] && echo "$(basename "$PWD") $*" >> $E2E_WORK/docker-calls.log
 # The headless agent's own container (agent-update.ts): inspect, pull, helper run
 if [[ " $* " == *" kontama-agent-e2e "* || " $* " == *"localhost:5055/kontama-agent"* ]]; then
   echo "$*" >> $E2E_WORK/agent-update.log
@@ -12,6 +12,20 @@ if [[ " $* " == *" kontama-agent-e2e "* || " $* " == *"localhost:5055/kontama-ag
   elif [[ "$1" == "run" ]]; then
     echo 0123456789abcdef
   fi
+  exit 0
+fi
+# Somebody pulls while a stack is stopped for its backup (enforcement suite): "<image ID> <repo:tag>"
+if [[ "$1" == "compose" && " $* " == *" stop "* || "$1" == "compose" && "${@: -1}" == "stop" ]] && [ -f $E2E_WORK/swap-on-stop ]; then
+  python3 $E2E_WORK/fakeimg.py tag $(cat $E2E_WORK/swap-on-stop); rm -f $E2E_WORK/swap-on-stop
+fi
+# compose build: an image per service; one named "kev..." is built on the image with a KEV finding
+if [[ "$1" == "compose" && " $* " == *" build "* ]]; then
+  echo "$(basename "$PWD") $*" >> $E2E_WORK/docker-calls.log
+  args="$*"
+  for service in ${args##* build }; do
+    python3 $E2E_WORK/fakeimg.py pull "$(basename "$PWD")-$service"
+    [[ "$service" == kev* ]] && python3 $E2E_WORK/fakeimg.py tag sha256:ddd4 "$(basename "$PWD")-$service:latest"
+  done
   exit 0
 fi
 # compose config needs no daemon: let the real compose read the file
@@ -206,6 +220,8 @@ elif [[ "$1" == "image" && "$2" == "prune" ]]; then
   python3 $E2E_WORK/fakeimg.py prune "$@"
 elif [[ "$1" == "image" && "$2" == "history" ]]; then
   python3 $E2E_WORK/fakeimg.py history "${@: -1}"; exit $?
+elif [[ "$1" == "image" && "$2" == "inspect" && "$4" == "{{.Id}}" && "$5" == *@* ]]; then
+  python3 $E2E_WORK/fakeimg.py id "$5"; exit $?
 elif [[ "$1" == "image" && "$2" == "inspect" && "$3" != "--format" ]]; then
   python3 $E2E_WORK/fakeimg.py inspect "${@:3}"; exit $?
 elif [[ "$1" == "image" && "$2" == "inspect" ]]; then

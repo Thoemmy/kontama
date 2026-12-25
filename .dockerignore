@@ -12,6 +12,10 @@ test-data
 tests
 docker
 frontend
+site
+review
+docs
+.github
 .editorconfig
 .eslintrc.cjs
 .git
@@ -20,3 +24,7 @@ README.md
 AGENTS.md
 CLAUDE.md
 GEMINI.md
+SECURITY.md
+CONTRIBUTING.md
+knip.json
+compose.yaml

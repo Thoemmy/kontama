@@ -14,6 +14,7 @@ import yaml from "yaml";
 import dotenv from "dotenv";
 import childProcessAsync from "promisify-child-process";
 import { KontamaServer } from "./kontama-server";
+import { Stack } from "./stack";
 import { ValidationError } from "./util-server";
 import { listVolumes, mountsOfContainers, MountStatus, MountUser } from "./volumes";
 import { log } from "./log";
@@ -282,10 +283,14 @@ async function ownComposePaths(dir: string): Promise<{ mounts: ComposeMount[]; u
  * relative paths made absolute
  * @param dir Stack folder
  * @param stacksDir Stacks folder, where global.env is
+ * @param allProfiles Also the services of profiles that are off
  * @returns The merged config, null when compose can't read it
  */
-async function effectiveCompose(dir: string, stacksDir: string): Promise<Record<string, unknown> | null> {
+export async function effectiveCompose(dir: string, stacksDir: string, allProfiles = false): Promise<Record<string, unknown> | null> {
     const args = [ "compose" ];
+    if (allProfiles) {
+        args.push("--profile", "*");
+    }
     if (fs.existsSync(path.join(stacksDir, "global.env"))) {
         args.push("--env-file", "../global.env");
         if (fs.existsSync(path.join(dir, ".env"))) {
@@ -635,6 +640,45 @@ export async function externalNetworkNames(server: KontamaServer): Promise<Set<s
         }
     }
     return names;
+}
+
+/**
+ * The volumes the stacks in the stacks folder name, down or not, external
+ * ones included, and their project names, which can differ from the folder
+ * (name: in the compose file, COMPOSE_PROJECT_NAME)
+ * @param server Server
+ * @returns Volume names and project names, null when a compose file can't be
+ * read: then nobody knows what that stack needs
+ */
+export async function stackVolumeNames(server: KontamaServer): Promise<{ volumes: Set<string>; projects: Set<string> } | null> {
+    const volumes = new Set<string>();
+    const projects = new Set<string>();
+    const entries = await fsAsync.readdir(server.stacksDir, { withFileTypes: true });
+    for (const entry of entries) {
+        if (!entry.isDirectory() || !await Stack.composeFileExists(server.stacksDir, entry.name)) {
+            continue;
+        }
+        const dir = path.join(server.stacksDir, entry.name);
+        const config = await effectiveCompose(dir, server.stacksDir, true);
+        if (!config) {
+            return null;
+        }
+        const project = typeof config.name === "string" && config.name ? config.name : entry.name;
+        projects.add(project);
+        for (const def of Object.values((config.volumes ?? {}) as Record<string, { name?: unknown } | null>)) {
+            if (typeof def?.name === "string") {
+                volumes.add(def.name);
+            }
+        }
+        // Compose leaves out volumes that no service mounts
+        const { config: raw, env } = await readCompose(dir);
+        const declared = (raw.volumes && typeof raw.volumes === "object" ? raw.volumes : {}) as Record<string, { name?: unknown; external?: unknown } | null>;
+        for (const [ key, def ] of Object.entries(declared)) {
+            volumes.add(typeof def?.name === "string" ? interpolate(def.name, env) ?? def.name : def?.external ? key : `${project}_${key}`);
+        }
+    }
+    return { volumes,
+        projects };
 }
 
 /**

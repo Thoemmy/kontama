@@ -1,7 +1,6 @@
 <template>
     <div class="images-page">
         <DkPageHeader :title="$t('images')">
-            <template #meta><HostPicker /></template>
         </DkPageHeader>
 
         <!-- Figures that are also the filters -->
@@ -105,7 +104,7 @@
                     <ImageUsers v-else :image="row.image" :endpoint="endpoint" />
                 </template>
                 <template #actions="{ row }">
-                    <DkMenu v-if="row.kind === 'group' && $root.can('editor')" class="images-group__menu" size="sm" variant="outline-neutral" icon="ellipsis" align="end" floating :aria-label="`${$t('actions')}: ${row.group.repo}`">
+                    <DkMenu v-if="row.kind === 'group' && $root.can('editor')" class="images-group__menu" size="sm" variant="outline-neutral" icon="ellipsis" align="end" :aria-label="`${$t('actions')}: ${row.group.repo}`">
                         <DkMenuItem icon="trash" danger class="images-group__remove-older" :disabled="olderUnused(row.group).length === 0 || busy" @click="removeOlderTarget = row.group">
                             {{ $t("imageRemoveOlder") }}<template v-if="olderUnused(row.group).length > 0"> · {{ formatBytes(sum(olderUnused(row.group))) }}</template>
                         </DkMenuItem>
@@ -144,7 +143,7 @@
                                 <font-awesome-icon :icon="isOpen(row.group) ? 'chevron-down' : 'chevron-right'" aria-hidden="true" />
                                 <span class="images-group__repo">{{ row.group.repo }}</span>
                             </button>
-                            <DkMenu v-if="$root.can('editor')" class="images-group__menu" size="sm" variant="outline-neutral" icon="ellipsis" align="end" floating :aria-label="`${$t('actions')}: ${row.group.repo}`">
+                            <DkMenu v-if="$root.can('editor')" class="images-group__menu" size="sm" variant="outline-neutral" icon="ellipsis" align="end" :aria-label="`${$t('actions')}: ${row.group.repo}`">
                                 <DkMenuItem icon="trash" danger class="images-group__remove-older" :disabled="olderUnused(row.group).length === 0 || busy" @click="removeOlderTarget = row.group">
                                     {{ $t("imageRemoveOlder") }}
                                 </DkMenuItem>
@@ -309,7 +308,7 @@ import DkMenu from "../components/ui/DkMenu.vue";
 import DkMenuItem from "../components/ui/DkMenuItem.vue";
 import DkDangerDialog from "../components/ui/DkDangerDialog.vue";
 import { reasonArgs } from "../components/ui/dangerReason";
-import HostPicker, { hostFromRoute } from "../components/HostPicker.vue";
+import { hostFromRoute } from "../hosts";
 import FilterTiles, { type FilterTile } from "../components/FilterTiles.vue";
 import ImageName from "../components/images/ImageName.vue";
 import ImageUsers from "../components/images/ImageUsers.vue";

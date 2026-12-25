@@ -39,7 +39,8 @@ import { runToolContainer, withCertificateHint } from "./tool-container";
 import { Settings } from "./settings";
 import { Stack } from "./stack";
 import { KontamaServer } from "./kontama-server";
-import { parseImageRef, stackImages } from "./image-updates";
+import { parseImageRef } from "./image-updates";
+import { stackImages } from "./stack-images";
 import { normalizeRef } from "./images";
 import { authorize, registryBase, registryCredentials, RegistryLoginError } from "./registries";
 import type { RegistryCredentials } from "./registries";
@@ -1053,7 +1054,7 @@ export class SignatureChecker {
             return;
         }
         const stack = await Stack.getStack(this.server, name);
-        const refs = new Set(stackImages(stack.composeYAML, stack.composeENV).map(item => normalizeRef(item.image)));
+        const refs = new Set((await stackImages(stack)).map(item => normalizeRef(item.image)));
         const images = await inspectImages();
         const ids = images.filter(image => image.ref && refs.has(normalizeRef(image.ref))).map(image => image.id);
         await this.checkImages(ids);

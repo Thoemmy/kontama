@@ -78,6 +78,11 @@ fs.appendFileSync(path.join(S, "images.jsonl"),
   await agent("backupVolume", "nextcloud_db");
   const manual = backupsOf("nextcloud_db").length;
 
+  // 5.11 A finished one-off container (a migration) doesn't make the stack count as stopped
+  const LS = path.join(S, "ls.json");
+  fs.writeFileSync(LS, JSON.stringify([ [ "demo", "running(1)" ], [ "nextcloud", "exited(1), running(3)" ], [ "jellyfin", "exited(1), running(2)" ], [ "paperless", "exited(1)" ] ]
+    .map(([ Name, Status ]) => ({ Name, Status, ConfigFiles: `/x/${Name}/compose.yaml` }))));
+
   // Run it three times: two scheduled backups per volume are kept
   for (let i = 0; i < 3; i++) {
     await p.click(`${row(stackJob.id)} .job-run`);
@@ -92,6 +97,7 @@ fs.appendFileSync(path.join(S, "images.jsonl"),
   check("retention: the hand-made backup stays", backupsOf("nextcloud_db").filter(b => b.reason !== "scheduled").length === manual && manual >= 1, manual);
   check("backups say which stack", backupsOf("nextcloud_db", "scheduled").every(b => b.stack === "nextcloud"));
   check("stack stopped for the backup", read(DOCKER_CALLS).split("\n").some(l => l.startsWith("nextcloud compose") && l.includes(" stop")));
+  check("5.11 only the services that ran start again", read(DOCKER_CALLS).split("\n").some(l => /^nextcloud compose .*start app db redis$/.test(l)), read(DOCKER_CALLS).split("\n").filter(l => l.includes(" start")));
   await p.screenshot({ path: path.join(S, "jobs.png") });
 
   // A daily backup of one volume
@@ -157,11 +163,14 @@ fs.appendFileSync(path.join(S, "images.jsonl"),
   const updDone = await waitRun(upd.job.id, null) ?? {};
   check("update: ran", updDone.lastResult === "ok" && (updDone.lastSummary?.images ?? []).includes("localhost:5055/jellyfin:latest"), updDone);
   check("update: restarted", read(DOCKER_CALLS).split("\n").filter(l => l.startsWith("jellyfin compose") && l.includes(" up ")).length > before);
+  check("5.11 update: stopped for the backup", read(DOCKER_CALLS).split("\n").some(l => l.startsWith("jellyfin compose") && l.includes(" stop")));
   check("update: backup first", backupsOf("jellyfin_config", "before-update").length >= 1);
   const upToDate = await agent("saveJob", null, { kind: "stack_update", target: "demo", frequency: "daily", time: "05:00", backup: false });
   await agent("runJob", upToDate.job.id);
   const skipped = await waitRun(upToDate.job.id, null) ?? {};
   check("update: up to date, nothing to do", skipped.lastResult === "skipped" && skipped.lastSummary?.key === "upToDate", skipped);
+
+  fs.unlinkSync(LS);
 
   // Off and on, edit, delete
   await p.reload(); await p.waitForSelector(".job-row", { timeout: 10000 });

@@ -359,6 +359,8 @@
     --bs-body-bg: var(--dk-color-bg);
     --bs-body-color: var(--dk-color-text);
     --bs-border-color: var(--dk-color-border);
+    // .text-muted and the like
+    --bs-secondary-color: var(--dk-color-text-muted);
     // Links are plain text-coloured in dark mode, hover included
     --bs-link-color: var(--dk-color-text);
     --bs-link-hover-color: var(--dk-color-text);

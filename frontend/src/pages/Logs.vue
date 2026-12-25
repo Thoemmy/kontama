@@ -26,6 +26,7 @@ import PageTabs from "../components/PageTabs.vue";
 import ActivityLog from "../components/logs/ActivityLog.vue";
 import AuditLog from "../components/logs/AuditLog.vue";
 import ServerLog from "../components/logs/ServerLog.vue";
+import { hostLink } from "../hosts";
 
 const TABS = [ "activity", "audit", "server" ] as const;
 type Tab = typeof TABS[number];
@@ -43,11 +44,11 @@ const tabs = computed(() => allowed.value.map(value => ({ value,
     label: t(`logsTab_${value}`) })));
 
 /**
- * Open a tab, without the other tab's filters
+ * Open a tab, without the other tab's filters; the server log on the chosen host
  * @param value Tab
  */
 function openTab(value: string) {
-    router.push(`/logs/${value}`);
+    router.push(hostLink(`/logs/${value}`));
 }
 </script>
 

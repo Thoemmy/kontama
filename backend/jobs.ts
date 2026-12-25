@@ -20,11 +20,12 @@ import { Stack } from "./stack";
 import { volumesOfStack } from "./volumes";
 import { backupVolume, checkVolumeName, deleteBackup, HELPER_IMAGE, listBackups, VolumeBackup } from "./volume-backups";
 import { ImageInfo, listImages, normalizeRef, removeImage } from "./images";
-import { checkImage, ImageUpdateChecker, stackImages } from "./image-updates";
+import { checkImage, ImageUpdateChecker } from "./image-updates";
+import { stackImages } from "./stack-images";
 import { scanSettings, VulnScanner } from "./scans";
 import { signatureSettings, SignatureChecker } from "./signatures";
 import { GitSync } from "./git-sync";
-import { getComposeTerminalName, RUNNING } from "../common/util-common";
+import { getComposeTerminalName } from "../common/util-common";
 import { Terminal } from "./terminal";
 import { blockedSummary, EnforcementBlocked } from "./enforcement";
 
@@ -589,9 +590,10 @@ export class JobScheduler {
         }
         const terminalName = stack ? getComposeTerminalName("", stack.name) : `job-${row.id}`;
         let stopped = false;
+        let startAgain: string[] = [];
         if (stack) {
-            await stack.updateStatus();
-            if (stack.status === RUNNING) {
+            if (await stack.anyRunning()) {
+                startAgain = await stack.startAgainOptions();
                 if (await Terminal.exec(this.server, undefined, terminalName, "docker", stack.getComposeOptions("stop"), stack.path) !== 0) {
                     throw new Error("Could not stop the stack for the backup");
                 }
@@ -621,7 +623,7 @@ export class JobScheduler {
             }
         } finally {
             if (stack && stopped) {
-                await Terminal.exec(this.server, undefined, terminalName, "docker", stack.getComposeOptions("start"), stack.path).catch(() => 0);
+                await Terminal.exec(this.server, undefined, terminalName, "docker", startAgain, stack.path).catch(() => 0);
             }
         }
         return { result: keptOld.length > 0 ? "warning" : "ok",
@@ -671,7 +673,7 @@ export class JobScheduler {
                 summary: { key: "gitLinked" } };
         }
         const stack = await Stack.getStack(this.server, row.target);
-        const refs = [ ...new Set(stackImages(stack.composeYAML, stack.composeENV).map(item => item.image)) ];
+        const refs = [ ...new Set((await stackImages(stack, false)).map(item => item.image)) ];
         const updates: string[] = [];
         for (const ref of refs) {
             const result = await checkImage(ref);

@@ -230,12 +230,31 @@ const head = (url, headers = {}) => new Promise((resolve, reject) => {
   let denied = (await main("auditPage", { category: "auth" })).entries?.find(x => x.action === "sso_login_failed");
   check("3.1 other domain: no account, told why, logged", !res.in && /domain isn't allowed/.test(res.error) && !(await users()).some(u => u.username === "dave")
     && /allowed domains/.test(String(denied?.detail)), { res, detail: denied?.detail });
-  res = await ssoAs({ sub: "u-6006", preferred_username: "erin", email: "erin@corp.example", name: "Erin" });
+  res = await ssoAs({ sub: "u-6006", preferred_username: "erin", email: "erin@corp.example", email_verified: true, name: "Erin" });
   check("3.1 listed domain: account made", res.in && (await users()).some(u => u.username === "erin"), res);
   res = await ssoAs({ sub: "u-7007", preferred_username: "frank", email: "frank@corp.example", email_verified: false, name: "Frank" });
-  check("3.1 unverified e-mail doesn't count", !res.in && !(await users()).some(u => u.username === "frank"), res);
+  check("3.1 unverified e-mail doesn't count", !res.in && /doesn't confirm your e-mail/.test(res.error) && !(await users()).some(u => u.username === "frank"), res);
+  // 3.11 The username doesn't count, nor an address the provider says nothing about...
+  res = await ssoAs({ sub: "u-7008", preferred_username: "mallory@corp.example", email: "mallory@other.example", email_verified: true, name: "Mallory" });
+  check("3.11 a self-chosen username with a listed domain doesn't count", !res.in && /domain isn't allowed/.test(res.error), res);
   res = await ssoAs({ sub: "u-8008", preferred_username: "gina@example.org", name: "Gina" });
-  check("3.1 username with a listed domain counts", res.in, res);
+  check("3.11 nor when there is no e-mail", !res.in, res);
+  const henry = { sub: "u-8009", preferred_username: "henry", email: "henry@corp.example", name: "Henry" };
+  res = await ssoAs(henry);
+  denied = (await main("auditPage", { category: "auth" })).entries?.find(x => x.action === "sso_login_failed");
+  check("3.11 an address the provider says nothing about doesn't count, logged", !res.in && /not verified by the provider/.test(String(denied?.detail)), { res, detail: denied?.detail });
+  // ... unless the setting says so, and never one the provider says is unverified
+  r = await main("setOidcSettings", { ...good, clientSecret: undefined, trustUnverified: "yes" });
+  check("3.11 the setting must be true or false", !r.ok, r);
+  r = await main("setOidcSettings", { ...good, clientSecret: undefined, trustUnverified: true });
+  check("3.11 setting saved, off before", r.ok && r.settings.trustUnverified === true, r.settings);
+  res = await ssoAs(henry);
+  check("3.11 with the setting it counts", res.in, res);
+  res = await ssoAs({ sub: "u-8008", preferred_username: "gina@example.org", name: "Gina" });
+  check("3.11 with the setting a username counts when there is no e-mail", res.in, res);
+  res = await ssoAs({ sub: "u-7007", preferred_username: "frank@corp.example", email: "frank@corp.example", email_verified: false, name: "Frank" });
+  check("3.11 an address marked unverified still doesn't", !res.in, res);
+  await main("setOidcSettings", { ...good, clientSecret: undefined, trustUnverified: false });
   res = await ssoAs({ sub: "u-4004", preferred_username: "carol", email: "carol@example.com", name: "Carol" });
   check("3.1 existing account outside the list still signs in", res.in, res);
   r = await main("setOidcSettings", { ...good, clientSecret: undefined, usernameClaim: "email" });
@@ -255,11 +274,14 @@ const head = (url, headers = {}) => new Promise((resolve, reject) => {
   await p.waitForSelector("#sso-test-result", { timeout: 10000 });
   check("test from the card", /The provider answers: sign-in at localhost:5070/.test(await p.innerText("#sso-test-result")));
   check("3.1 warning while anyone gets an account", (await p.innerText("#sso-open-warning").catch(() => "")).includes("Anyone who can sign in at the provider gets an account with the role Viewer"));
+  check("3.11 no switch without a list", await p.locator("#sso-trust-unverified").count() === 0);
   await p.fill("#sso-allowed-domains", "corp.example");
+  await p.click("#sso-trust-unverified");
   await p.selectOption("#sso-default-role", "editor");
   await p.click("#sso-save");
   await p.waitForTimeout(800);
   check("3.1 domains saved from the card, warning gone", JSON.stringify((await main("getOidcSettings")).settings.allowedDomains) === '["corp.example"]' && await p.locator("#sso-open-warning").count() === 0);
+  check("3.11 switch saved from the card", (await main("getOidcSettings")).settings.trustUnverified === true);
   check("saved from the card, secret kept", (await main("getOidcSettings")).settings.defaultRole === "editor" && (await main("getOidcSettings")).settings.hasSecret);
   check("no 2FA on the security page", !/Two Factor|2FA/i.test(await p.innerText(".settings__content")));
   await p.locator("#sso-form").screenshot({ path: S + "/oidc-settings.png" });
@@ -269,7 +291,7 @@ const head = (url, headers = {}) => new Promise((resolve, reject) => {
   const de = await p.innerText(".settings__content");
   check("German", /Single Sign-on \(OIDC\)/.test(de) && /Rolle neuer Konten/.test(de) && /Client-Secret/.test(de), de.slice(0, 300));
   await p.evaluate(() => localStorage.setItem("locale", "en"));
-  await main("setOidcSettings", { ...good, clientSecret: undefined, allowedDomains: "" });
+  await main("setOidcSettings", { ...good, clientSecret: undefined, allowedDomains: "", trustUnverified: false });
 
   // ---- Users page shows the source
   await p.goto(BASE + "/settings/users");

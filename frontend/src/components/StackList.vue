@@ -388,6 +388,9 @@ export default {
 }
 
 .stack-list {
+    // Its own containing block: absolutely placed children (the visually hidden
+    // status texts) then stay inside the scrolling list instead of making the page taller
+    position: relative;
     flex: 1;
     min-height: 0;
     overflow-y: auto;

@@ -156,6 +156,8 @@ Files tab can point to the wrong folder.
 
 ### 5.11 A stack with one finished container counts as not running — Medium (bug)
 
+**Status: ✅ Fixed.** Updates, backups (before an update and scheduled) and Git auto-deploys ask whether any container of the stack runs (`Stack.anyRunning`). After a backup, only the services that ran are started again, so a finished one-off container doesn't run twice. The displayed status is unchanged; a "partly running" one is a possible follow-up.
+
 `statusConvert` (`stack.ts:445`) returns `EXITED` as soon as any container of the stack has exited. Stacks with a
 one-off container (a migration, an init job) are always in that state: `docker compose ls` says
 `exited(1), running(2)`. Two things follow:

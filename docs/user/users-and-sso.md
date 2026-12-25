@@ -34,7 +34,9 @@ A person who signs in for the first time gets an account with the role you choos
 
 Local accounts keep signing in with their password: the first admin, and the accounts remote instances use to connect.
 
-**Allowed domains:** with a public provider such as Google, anyone with an account there could sign in. List your domains (e.g. `example.com`): a first sign-in then gets an account only if the e-mail address or username is at one of them. Accounts that already exist are not affected.
+**Allowed domains:** with a public provider such as Google, anyone with an account there could sign in. List your domains (e.g. `example.com`): a first sign-in then gets an account only if the e-mail address is at one of them and the provider marks it as verified (`email_verified`). Accounts that already exist are not affected.
+
+**Accept unverified addresses:** some providers, Entra ID among them, never say whether an address is verified. Turn this on for them: the e-mail address then counts anyway, or the username when there is none. Leave it off where people can choose their address or username themselves. An address the provider marks as not verified never counts.
 
 ## Sessions
 

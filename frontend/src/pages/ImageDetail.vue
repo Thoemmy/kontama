@@ -16,7 +16,7 @@
                 </div>
                 <DkMetaLine v-if="image" :items="metaItems" />
             </div>
-            <DkMenu v-if="image" class="image-page__more" size="sm" variant="outline-neutral" icon="ellipsis" align="end" floating :aria-label="`${$t('actions')}: ${title}`">
+            <DkMenu v-if="image" class="image-page__more" size="sm" variant="outline-neutral" icon="ellipsis" align="end" :aria-label="`${$t('actions')}: ${title}`">
                 <DkMenuItem v-if="image.tags.length > 0" needs="editor" icon="cloud-arrow-down" class="image-page__pull" :disabled="!!pulling" @click="pull(image.tags[0])">{{ $t("imagePullAgain") }}</DkMenuItem>
                 <DkMenuItem v-if="image.tags.length > 0" icon="copy" class="image-page__copy" @click="copy(image.tags[0])">{{ $t("imageCopyRef") }}</DkMenuItem>
                 <DkMenuItem icon="copy" class="image-page__copy-id" @click="copy(image.id)">{{ $t("imageCopyId") }}</DkMenuItem>
@@ -529,7 +529,7 @@ import UpdateCompare from "../components/images/UpdateCompare.vue";
 import VersionFinder from "../components/images/VersionFinder.vue";
 import PageTabs from "../components/PageTabs.vue";
 import ObjectHistory from "../components/ObjectHistory.vue";
-import { hostFromRoute } from "../components/HostPicker.vue";
+import { hostFromRoute } from "../hosts";
 import VulnBadges from "../components/scans/VulnBadges.vue";
 import SignatureBadge from "../components/signatures/SignatureBadge.vue";
 import UpdateCell from "../components/images/UpdateCell.vue";

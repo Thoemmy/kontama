@@ -34,6 +34,8 @@
                     {{ $t("newUpdate") }}
                 </DkButton>
 
+                <HostSwitcher />
+
                 <button type="button" class="topbar__search" :aria-label="$t('commandPalette')" @click="openPalette">
                     <font-awesome-icon icon="search" aria-hidden="true" />
                     <span class="topbar__search-text">{{ $t("searchOrJump") }}</span>
@@ -77,12 +79,19 @@
             </header>
 
             <!-- System banners: one style for all -->
-            <div v-if="connectionLost || readOnly" class="banners">
+            <div v-if="connectionLost || hostGone || readOnly" class="banners">
                 <DkBanner v-if="connectionLost" tone="danger" icon="plug" class="lost-connection">
                     {{ $root.socketIO.connectionErrorMsg }}
                     <div v-if="$root.socketIO.showReverseProxyGuide">
                         {{ $t("reverseProxyMsg1") }} <a href="https://github.com/louislam/uptime-kuma/wiki/Reverse-Proxy" target="_blank">{{ $t("reverseProxyMsg2") }}</a>
                     </div>
+                </DkBanner>
+                <!-- Not while the connection to Kontama itself is lost: then every host is -->
+                <DkBanner v-else-if="hostGone" tone="warning" icon="plug" class="host-gone">
+                    {{ $t(hostGone.unknown ? "hostUnknownBanner" : "hostOfflineBanner", [ hostGone.name ]) }}
+                    <template #actions>
+                        <DkButton size="sm" variant="outline-neutral" @click="showThisHost">{{ $t("hostShowThis") }}</DkButton>
+                    </template>
                 </DkBanner>
                 <DkBanner v-if="readOnly" tone="info" icon="eye" class="readonly-banner">
                     {{ $t("readOnlyBanner") }}
@@ -106,6 +115,8 @@ import DkMenu from "../components/ui/DkMenu.vue";
 import DkMenuItem from "../components/ui/DkMenuItem.vue";
 import DkMenuDivider from "../components/ui/DkMenuDivider.vue";
 import DkNotificationCenter from "../components/ui/DkNotificationCenter.vue";
+import HostSwitcher from "../components/HostSwitcher.vue";
+import { ALL_HOSTS, hostLink, hostScope, switchedTo } from "../hosts";
 import { openPalette } from "../components/palette/commands";
 import { SETTINGS_PAGES } from "../components/settings/context";
 
@@ -121,6 +132,7 @@ export default {
         DkMenuItem,
         DkMenuDivider,
         DkNotificationCenter,
+        HostSwitcher,
     },
     data() {
         return {
@@ -135,6 +147,35 @@ export default {
          */
         connectionLost() {
             return !this.$root.socketIO.connected && !this.$root.socketIO.firstConnect;
+        },
+
+        /**
+         * What the page shows about a host (frontend/src/hosts.ts)
+         * @returns {{host: string, all: boolean} | null} Scope
+         */
+        hostScope() {
+            return hostScope(this.$route, this.$root.can("admin"));
+        },
+
+        /**
+         * The host the page is about can't answer: offline, or not connected here any more
+         * @returns {{name: string, unknown: boolean} | null} The host
+         */
+        hostGone() {
+            const host = this.hostScope?.host;
+            if (!host || host === ALL_HOSTS || this.$root.agentCount === 0) {
+                return null;
+            }
+            if (!(host in this.$root.agentList)) {
+                return {
+                    name: host,
+                    unknown: true,
+                };
+            }
+            return this.$root.agentStatusList[host] === "offline" ? {
+                name: this.$root.endpointDisplayFunction(host),
+                unknown: false,
+            } : null;
         },
 
         /**
@@ -202,30 +243,22 @@ export default {
                 ];
             }
             if (path.startsWith("/console")) {
-                return [
-                    { label: this.$t("console"),
-                        to: "/console" },
-                    ...(params.endpoint ? [{ label: host(params.endpoint) }] : []),
-                ];
+                return [{ label: this.$t("console") }];
             }
-            // An image's page: under Images, on its host
+            // An image's page: under Images; the host switcher beside the crumbs says which host
             if (path.startsWith("/images/") && params.id) {
-                const hostQuery = typeof route.query.host === "string" ? route.query.host : "";
                 const id = String(params.id);
                 return [
                     { label: this.$t("images"),
-                        to: hostQuery ? `/images?host=${encodeURIComponent(hostQuery)}` : "/images" },
-                    ...(this.$root.agentCount > 1 ? [{ label: host(hostQuery) }] : []),
+                        to: this.hostLink("/images") },
                     { label: this.$root.pageCrumb || (id.startsWith("sha256:") ? id.slice(7, 19) : id) },
                 ];
             }
-            // A volume's page: under Volumes, on its host
+            // A volume's page: under Volumes
             if (path.startsWith("/volumes/") && params.name) {
-                const hostQuery = typeof route.query.host === "string" ? route.query.host : "";
                 return [
                     { label: this.$t("volumes"),
-                        to: hostQuery ? `/volumes?host=${encodeURIComponent(hostQuery)}` : "/volumes" },
-                    ...(this.$root.agentCount > 1 ? [{ label: host(hostQuery) }] : []),
+                        to: this.hostLink("/volumes") },
                     { label: params.name },
                 ];
             }
@@ -246,10 +279,7 @@ export default {
             };
             const page = Object.keys(titles).find(prefix => path.startsWith(prefix));
             if (page) {
-                return [
-                    { label: this.$t(titles[page]) },
-                    ...(this.$root.agentCount > 1 ? [{ label: host(typeof route.query.host === "string" ? route.query.host : "") }] : []),
-                ];
+                return [{ label: this.$t(titles[page]) }];
             }
             if (path === "/stacks") {
                 return [{ label: this.$t("stacks") }];
@@ -285,6 +315,15 @@ export default {
     },
     methods: {
         openPalette,
+        hostLink,
+
+        /**
+         * From a host that can't answer to this one
+         * @returns {void}
+         */
+        showThisHost() {
+            this.$router.push(switchedTo(this.$route, "", this.hostScope.all));
+        },
 
         /**
          * Fold or unfold the stack list beside a stack; remembered in this browser

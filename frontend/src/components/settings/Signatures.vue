@@ -1,7 +1,5 @@
 <template>
     <div class="sig-page">
-        <HostPicker />
-
         <p v-if="!status && error" class="sig-page__error" role="alert">{{ error }}</p>
 
         <SettingsCard :title="$t('sigSettingsTitle')" :description="$t('sigSettingsDesc')">
@@ -74,7 +72,7 @@ import DkEmptyState from "../ui/DkEmptyState.vue";
 import { computed, getCurrentInstance, onBeforeUnmount, ref, watch } from "vue";
 import { useRoute } from "vue-router";
 import { useI18n } from "vue-i18n";
-import HostPicker, { hostFromRoute } from "../HostPicker.vue";
+import { hostFromRoute } from "../../hosts";
 import DkButton from "../ui/DkButton.vue";
 import DkDangerDialog from "../ui/DkDangerDialog.vue";
 import { reasonArgs } from "../ui/dangerReason";

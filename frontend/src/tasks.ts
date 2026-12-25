@@ -263,7 +263,8 @@ const TRACKED: Record<string, Spec> = {
         }) },
     runJob: { kind: () => "job",
         subject: () => "",
-        link: () => "/settings/jobs",
+        link: endpoint => ({ path: "/settings/jobs",
+            query: hostQuery(endpoint) }),
         follow: (task, endpoint, args, res) => followJob(task, endpoint, args[0], res) },
 };
 

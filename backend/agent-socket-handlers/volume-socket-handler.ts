@@ -219,7 +219,7 @@ export class VolumeSocketHandler extends AgentSocketHandler {
             }
         });
 
-        // Several volumes, or "unused" for every volume no container uses
+        // Several volumes, or "unused" from older versions (see removeVolumes)
         agentSocket.on("removeVolumes", async (names : unknown, callback) => {
             try {
                 checkLogin(socket);
