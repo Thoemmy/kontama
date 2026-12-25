@@ -25,7 +25,7 @@ For agents only:
 |---|---|
 | `KONTAMA_CONTROL_URL` | Address of the main Kontama the agent connects to |
 | `KONTAMA_JOIN_TOKEN` | One-time token from *Install agent*; not needed once the agent has joined |
-| `KONTAMA_AGENT_CONTAINER` | Optional. Name of the agent's own container, for *Update agent*, if its host name is not the container's id |
+| `KONTAMA_AGENT_CONTAINER` | Optional. Name of the container Kontama or the agent runs in, if its host name is not the container's id. *Update agent* needs it, and Kontama uses it to protect that container from being stopped or removed |
 
 ## Behind a reverse proxy
 

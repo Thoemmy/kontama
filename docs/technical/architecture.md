@@ -52,7 +52,9 @@ SQLite runs in WAL mode. Migrations are TypeScript files named by date in `backe
 
 Kontama calls the `docker` command-line tool; it doesn't use the Docker API directly. Stacks are run with `docker compose` in their folder, so a stack started from Kontama behaves exactly like one started from a shell.
 
-Some work needs files Kontama can't see when it runs in a container: the files inside a volume, backups, and the tools Trivy and cosign. For these Kontama starts a short-lived helper container (`backend/volume-files.ts`, `backend/volume-backups.ts`, `backend/tool-container.ts`). Paths are passed as arguments, never built into a shell script.
+Some work needs files Kontama can't see when it runs in a container: the files inside a volume, backups, and the tools Trivy and cosign. For these Kontama starts a short-lived helper container (`backend/volume-files.ts`, `backend/volume-backups.ts`, `backend/tool-container.ts`). Paths are passed as arguments, never built into a shell script. Helper containers carry the label `kontama.tool`, so lists of containers can leave them out.
+
+Containers without a stack (`backend/containers.ts`, events `containerList`, `startContainer`, `stopContainer`, `restartContainer`, `removeContainer`, `containerLogs` and `leaveContainerLogs`) are those without the label `com.docker.compose.project`. Every action looks the container up again and refuses one that belongs to a stack, is a helper, or runs Kontama or an agent. Kontama finds its own container by the ID in `/proc/self/mountinfo`, by the host name, or by `KONTAMA_AGENT_CONTAINER`; other agents on the same Docker by their `KONTAMA_CONTROL_URL`. Environment values never leave the server.
 
 ## Socket events
 

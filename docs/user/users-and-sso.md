@@ -9,7 +9,7 @@ The account made at the first visit is an admin. Under Settings → Users an adm
 | Role | Can |
 |---|---|
 | Viewer | See everything; change nothing, no terminal or console |
-| Editor | Also start, stop, edit, deploy and update stacks, open a terminal in a container, and manage images, networks, volumes and backups |
+| Editor | Also start, stop, edit, deploy and update stacks, start, stop and remove containers without a stack, open a terminal in a container, and manage images, networks, volumes and backups |
 | Admin | Everything, including users, hosts, settings, trust rules, jobs, the console and going ahead when [enforcement](security.md#enforcement) blocks |
 
 Buttons you can't use are greyed out; hover them to see why. The user menu at the top right shows your role.
