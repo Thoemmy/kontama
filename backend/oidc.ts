@@ -19,13 +19,13 @@ import { readCookie, setCookie, setSessionCookie } from "./session-cookie";
 import crypto from "crypto";
 import express from "express";
 import type { Express, Request, Response, Router as ExpressRouter } from "express";
-import { R } from "redbean-node";
+import { db } from "./database";
 import { log } from "./log";
 import { Settings } from "./settings";
 import { requestAddress } from "./client-ip";
 import { Router } from "./router";
 import type { KontamaServer } from "./kontama-server";
-import { User } from "./models/user";
+import type { UserRow } from "./models/user";
 import { isRole } from "./permissions";
 import type { Role } from "./permissions";
 import { oidcUser } from "./users";
@@ -665,7 +665,7 @@ export class OidcRouter extends Router {
                 const email = pick("email");
                 const subject = `${doc.issuer}|${sub}`;
                 const domain = domainCheck(s, claims);
-                if (domain !== "ok" && !await R.findOne("user", " oidc_subject = ? ", [ subject ])) {
+                if (domain !== "ok" && !await db("user").where({ oidc_subject: subject }).first()) {
                     const why = domain === "unverified" ? "address not verified by the provider" : "not in the allowed domains";
                     log.warn("oidc", `No account made for ${name}: ${why}. IP=${info.ip}`);
                     recordAudit({ action: "sso_login_failed",
@@ -694,9 +694,9 @@ export class OidcRouter extends Router {
                         ...info });
                     return fail(res, "ssoAccountOff");
                 }
-                const bean = await R.findOne("user", " id = ? ", [ user.id ]) as User;
+                const account: UserRow = await db("user").where({ id: user.id }).first();
                 // Sessions from single sign-on expire like any other (sessions.ts), and then go through the provider again
-                const issued = await issueToken(server, bean, flow.remember === true);
+                const issued = await issueToken(server, account, flow.remember === true);
                 log.info("oidc", `Signed in ${user.username} through single sign-on. IP=${info.ip}`);
                 recordAudit({ action: "sso_login",
                     ok: true,

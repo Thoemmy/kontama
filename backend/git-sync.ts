@@ -25,7 +25,7 @@ import fsAsync from "fs/promises";
 import path from "path";
 import git from "isomorphic-git";
 import http from "isomorphic-git/http/node";
-import { R } from "redbean-node";
+import { db } from "./database";
 import { log } from "./log";
 import { KontamaServer } from "./kontama-server";
 import { ValidationError } from "./util-server";
@@ -255,8 +255,8 @@ export class GitSync {
      * @returns List
      */
     async listRepos(): Promise<GitRepo[]> {
-        const rows: RepoRow[] = await R.knex("git_repo").orderBy("id");
-        const links: LinkRow[] = await R.knex("stack_git");
+        const rows: RepoRow[] = await db("git_repo").orderBy("id");
+        const links: LinkRow[] = await db("stack_git");
         return rows.map(row => this.repoJSON(row, links));
     }
 
@@ -275,7 +275,7 @@ export class GitSync {
     }
 
     protected async getRepoRow(id: unknown): Promise<RepoRow> {
-        const row = typeof id === "number" ? await R.knex("git_repo").where("id", id).first() : undefined;
+        const row = typeof id === "number" ? await db("git_repo").where("id", id).first() : undefined;
         if (!row) {
             throw new ValidationError("Repository not found");
         }
@@ -295,7 +295,7 @@ export class GitSync {
         }
         const token = typeof input.token === "string" && input.token.trim() ? input.token.trim() : null;
         const fetchMinutes = input.fetchMinutes === undefined ? DEFAULT_FETCH_MINUTES : checkFetchMinutes(input.fetchMinutes);
-        const existing = await R.knex("git_repo").where({ url,
+        const existing = await db("git_repo").where({ url,
             branch }).first();
         if (existing) {
             throw new ValidationError("This repository and branch are already added");
@@ -311,7 +311,7 @@ export class GitSync {
             error: null };
         await this.checkRemote(probe);
 
-        const [ id ] = await R.knex("git_repo").insert({ url,
+        const [ id ] = await db("git_repo").insert({ url,
             branch,
             token,
             fetch_minutes: fetchMinutes });
@@ -351,11 +351,11 @@ export class GitSync {
             ...changes };
         // Only the interval changed: nothing to try or fetch
         if (Object.keys(changes).length === 1 && changes.fetch_minutes !== undefined) {
-            await R.knex("git_repo").where("id", row.id).update(changes);
+            await db("git_repo").where("id", row.id).update(changes);
             return;
         }
         await this.checkRemote(next);
-        await R.knex("git_repo").where("id", row.id).update(changes);
+        await db("git_repo").where("id", row.id).update(changes);
         if (changes.branch) {
             // Another branch: start the clone afresh
             await fsAsync.rm(this.repoDir(row.id), { recursive: true,
@@ -370,8 +370,8 @@ export class GitSync {
      */
     async removeRepo(id: unknown) {
         const row = await this.getRepoRow(id);
-        await R.knex("stack_git").where("repo_id", row.id).delete();
-        await R.knex("git_repo").where("id", row.id).delete();
+        await db("stack_git").where("repo_id", row.id).delete();
+        await db("git_repo").where("id", row.id).delete();
         await fsAsync.rm(this.repoDir(row.id), { recursive: true,
             force: true });
         await this.refreshSummary();
@@ -399,7 +399,7 @@ export class GitSync {
 
     /** Fetch the repositories whose interval has passed since their last fetch (failed ones too) */
     async fetchDue() {
-        const rows: RepoRow[] = await R.knex("git_repo");
+        const rows: RepoRow[] = await db("git_repo");
         const now = Date.now();
         for (const row of rows) {
             const minutes = row.fetch_minutes ?? DEFAULT_FETCH_MINUTES;
@@ -413,7 +413,7 @@ export class GitSync {
 
     /** Fetch every repository */
     async fetchAll() {
-        const rows: RepoRow[] = await R.knex("git_repo");
+        const rows: RepoRow[] = await db("git_repo");
         for (const row of rows) {
             await this.fetchRepo(row.id);
         }
@@ -434,7 +434,7 @@ export class GitSync {
     }
 
     protected async doFetch(id: number) {
-        const row: RepoRow | undefined = await R.knex("git_repo").where("id", id).first();
+        const row: RepoRow | undefined = await db("git_repo").where("id", id).first();
         if (!row) {
             return;
         }
@@ -469,7 +469,7 @@ export class GitSync {
             const head = await git.resolveRef({ fs,
                 dir,
                 ref: `refs/remotes/origin/${row.branch}` });
-            await R.knex("git_repo").where("id", id).update({
+            await db("git_repo").where("id", id).update({
                 head_commit: head,
                 fetched_at: new Date().toISOString(),
                 error: null,
@@ -480,7 +480,7 @@ export class GitSync {
         } catch (e) {
             const text = gitErrorText(e, !!row.token);
             log.warn("git", `Fetching ${row.url} failed: ${text}`);
-            await R.knex("git_repo").where("id", id).update({
+            await db("git_repo").where("id", id).update({
                 fetched_at: new Date().toISOString(),
                 error: text,
             });
@@ -565,7 +565,7 @@ export class GitSync {
             throw new ValidationError(row.error ?? "The repository hasn't been fetched yet");
         }
         const files = await this.listFiles(row.id, row.head_commit, "") ?? new Map();
-        const links: LinkRow[] = await R.knex("stack_git");
+        const links: LinkRow[] = await db("stack_git");
         const folders = new Set<string>();
         for (const file of files.keys()) {
             const name = file.split("/").pop() as string;
@@ -597,7 +597,7 @@ export class GitSync {
     }
 
     protected async getLink(stackName: string): Promise<LinkRow | undefined> {
-        return R.knex("stack_git").where("stack_name", stackName).first();
+        return db("stack_git").where("stack_name", stackName).first();
     }
 
     protected stackDir(stackName: string): string {
@@ -640,8 +640,8 @@ export class GitSync {
         } else if (!fs.existsSync(dir)) {
             throw new ValidationError("Stack not found");
         }
-        await R.knex("stack_git").where("stack_name", stackName).delete();
-        await R.knex("stack_git").insert({
+        await db("stack_git").where("stack_name", stackName).delete();
+        await db("stack_git").insert({
             stack_name: stackName,
             repo_id: row.id,
             path: cleanFolder,
@@ -660,7 +660,7 @@ export class GitSync {
      * @param stackName Stack
      */
     async unlinkStack(stackName: string) {
-        await R.knex("stack_git").where("stack_name", stackName).delete();
+        await db("stack_git").where("stack_name", stackName).delete();
         this.summary.delete(stackName);
     }
 
@@ -696,7 +696,7 @@ export class GitSync {
         if (!link) {
             return null;
         }
-        const row: RepoRow | undefined = await R.knex("git_repo").where("id", link.repo_id).first();
+        const row: RepoRow | undefined = await db("git_repo").where("id", link.repo_id).first();
         if (!row) {
             return null;
         }
@@ -740,7 +740,7 @@ export class GitSync {
             status.behind = true;
         } else if (link.synced_commit !== row.head_commit) {
             // Commits that didn't touch this folder: nothing to do
-            await R.knex("stack_git").where("stack_name", stackName).update({ synced_commit: row.head_commit });
+            await db("stack_git").where("stack_name", stackName).update({ synced_commit: row.head_commit });
             status.syncedCommit = row.head_commit;
         }
 
@@ -770,7 +770,7 @@ export class GitSync {
         if (!synced && changed.size === 0) {
             // Linked to a folder that holds exactly what the stack has
             status.behind = false;
-            await R.knex("stack_git").where("stack_name", stackName).update({ synced_commit: row.head_commit,
+            await db("stack_git").where("stack_name", stackName).update({ synced_commit: row.head_commit,
                 synced_at: new Date().toISOString() });
             status.syncedCommit = row.head_commit;
         }
@@ -921,7 +921,7 @@ export class GitSync {
             this.chown(target);
         }
 
-        await R.knex("stack_git").where("stack_name", stackName).update({
+        await db("stack_git").where("stack_name", stackName).update({
             synced_commit: row.head_commit,
             synced_at: new Date().toISOString(),
         });
@@ -966,7 +966,7 @@ export class GitSync {
         if (!link) {
             throw new ValidationError("Stack is not linked to a repository");
         }
-        await R.knex("stack_git").where("stack_name", stackName).update({
+        await db("stack_git").where("stack_name", stackName).update({
             auto_deploy: autoDeploy,
             backup_first: backupFirst,
             // Start afresh: a commit that failed before is tried again
@@ -984,7 +984,7 @@ export class GitSync {
      * @param repoId Repository
      */
     protected async autoDeployRepo(repoId: number) {
-        const links: LinkRow[] = await R.knex("stack_git").where({ repo_id: repoId,
+        const links: LinkRow[] = await db("stack_git").where({ repo_id: repoId,
             auto_deploy: true });
         for (const link of links) {
             await this.autoDeploy(link.stack_name);
@@ -1065,7 +1065,7 @@ export class GitSync {
         }
         const entry: AutoResult = { at: new Date().toISOString(),
             ...next };
-        await R.knex("stack_git").where("stack_name", stackName).update({ last_auto: JSON.stringify(entry) });
+        await db("stack_git").where("stack_name", stackName).update({ last_auto: JSON.stringify(entry) });
         const short = next.commit.slice(0, 7);
         const detail = next.result === "waiting" ? `${short} · ${next.reason === "env" ? (next.missing ?? []).join(", ") : "drift"}` :
             next.result === "failed" ? `${short} · ${next.reason}` : short;
@@ -1078,7 +1078,7 @@ export class GitSync {
 
     /** Work out behind/drift of every linked stack again */
     async refreshSummary() {
-        const links: LinkRow[] = await R.knex("stack_git");
+        const links: LinkRow[] = await db("stack_git");
         const next = new Map<string, { behind: boolean; drift: boolean; error: boolean; auto: boolean }>();
         for (const link of links) {
             try {

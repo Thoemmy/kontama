@@ -46,7 +46,7 @@ Most background work is off by default and switched on per host in the settings.
 | The stacks folder | One folder per stack with its compose file and `.env`. Kontama keeps no copy of them in the database |
 | `data/docker/config.json` | Registry logins, in the container (`backend/registries.ts`). Outside a container, or with `DOCKER_CONFIG` set, Docker's usual file is used |
 
-SQLite runs in WAL mode. Migrations are TypeScript files named by date in `backend/migrations/`; knex runs the new ones at every start. A migration has an `up` and a `down` and is never changed once released: a later change gets a new file.
+SQLite runs in WAL mode. Every query goes through `db`, the Knex instance that `backend/database.ts` exports; the driver and its settings stay in that file. Migrations are TypeScript files named by date in `backend/migrations/`; knex runs the new ones at every start. A migration has an `up` and a `down` and is never changed once released: a later change gets a new file.
 
 ### Stack names and compose projects
 

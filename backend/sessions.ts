@@ -9,12 +9,12 @@
  */
 import crypto from "crypto";
 import jwt from "jsonwebtoken";
-import { R } from "redbean-node";
+import { db } from "./database";
 import { Settings } from "./settings";
 import { shake256, SHAKE256_LENGTH } from "./password-hash";
 import type { KontamaServer } from "./kontama-server";
 import type { KontamaSocket } from "./util-server";
-import type { User } from "./models/user";
+import type { UserRow } from "./models/user";
 import { log } from "./log";
 import { issueCookieTicket } from "./session-cookie";
 
@@ -54,7 +54,7 @@ export async function lifetime(remember: boolean): Promise<number> {
  * @param remember With "Remember me"
  * @param sid Keep this session id (renewal); a new one otherwise
  */
-export async function issueToken(server: KontamaServer, user: User, remember: boolean, sid?: string): Promise<IssuedToken> {
+export async function issueToken(server: KontamaServer, user: UserRow, remember: boolean, sid?: string): Promise<IssuedToken> {
     const id = sid ?? crypto.randomBytes(18).toString("base64url");
     const seconds = await lifetime(remember);
     const iat = Math.floor(Date.now() / 1000);
@@ -108,7 +108,7 @@ export async function verifyToken(server: KontamaServer, token: unknown): Promis
     if (typeof decoded.exp !== "number" || typeof decoded.sid !== "string" || typeof decoded.username !== "string") {
         throw new Error("Token from before session expiry; sign in again");
     }
-    if (await R.findOne("session_revoked", " sid = ? ", [ decoded.sid ])) {
+    if (await db("session_revoked").where({ sid: decoded.sid }).first()) {
         throw new Error("The session was logged out");
     }
     return decoded as SessionToken;
@@ -136,13 +136,9 @@ export async function revokeSession(server: KontamaServer, sid: string, exceptSo
     const now = Math.floor(Date.now() / 1000);
     // Kept until the longest possible token from it has expired
     const expires = now + Math.max(...REMEMBER_DAYS) * 86400;
-    if (!await R.findOne("session_revoked", " sid = ? ", [ sid ])) {
-        const bean = R.dispense("session_revoked");
-        bean.sid = sid;
-        bean.expires_at = expires;
-        await R.store(bean);
-    }
-    await R.exec("DELETE FROM session_revoked WHERE expires_at < ?", [ now ]);
+    await db("session_revoked").insert({ sid,
+        expires_at: expires }).onConflict("sid").ignore();
+    await db("session_revoked").where("expires_at", "<", now).delete();
     for (const raw of server.io.sockets.sockets.values()) {
         const other = raw as KontamaSocket;
         if (other.sessionId === sid && other.id !== exceptSocketID) {

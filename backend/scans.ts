@@ -13,7 +13,7 @@
  * update, and daily or weekly.
  */
 import childProcessAsync from "promisify-child-process";
-import { R } from "redbean-node";
+import { db } from "./database";
 import { log } from "./log";
 import { Settings } from "./settings";
 import { Stack } from "./stack";
@@ -495,7 +495,7 @@ export class VulnScanner {
 
     /** Update the KEV and EPSS data for the CVEs of the stored scans */
     async refreshThreats() {
-        const rows = await R.knex("image_scan").select("findings");
+        const rows = await db("image_scan").select("findings");
         const cves = new Set<string>();
         for (const row of rows) {
             try {
@@ -589,10 +589,10 @@ export class VulnScanner {
      * @param existing Image IDs of this host
      */
     async dropGone(existing: Set<string>) {
-        const rows = await R.knex("image_scan").select("image_id");
+        const rows = await db("image_scan").select("image_id");
         const gone = rows.map((row: { image_id: string }) => row.image_id).filter((id: string) => !existing.has(id));
         if (gone.length > 0) {
-            await R.knex("image_scan").whereIn("image_id", gone).delete();
+            await db("image_scan").whereIn("image_id", gone).delete();
             await dropPackages(gone);
         }
     }
@@ -674,7 +674,7 @@ export class VulnScanner {
             fixable: report.fixable,
             findings: JSON.stringify(report.findings),
         };
-        await R.knex("image_scan").insert(row).onConflict("image_id").merge();
+        await db("image_scan").insert(row).onConflict("image_id").merge();
         await storePackages(id, packages);
         log.info("scans", `Scanned ${ref} in ${Math.round((Date.now() - started) / 1000)} s: ${report.findings.length} findings, ${packages.length} packages`);
     }
@@ -703,7 +703,7 @@ export class VulnScanner {
      * @returns By image ID
      */
     async summaries(): Promise<Map<string, ScanSummary>> {
-        const rows = await R.knex("image_scan").select("image_id", "scanned_at", ...SEVERITIES, "fixable");
+        const rows = await db("image_scan").select("image_id", "scanned_at", ...SEVERITIES, "fixable");
         return new Map(rows.map((row: Record<string, unknown>) => [ String(row.image_id), summaryOf(row) ]));
     }
 
@@ -713,7 +713,7 @@ export class VulnScanner {
      * @returns Scan, or null when it wasn't scanned
      */
     async imageScan(id: string): Promise<ImageScan | null> {
-        const row = await R.knex("image_scan").where("image_id", id).first();
+        const row = await db("image_scan").where("image_id", id).first();
         if (!row) {
             return null;
         }
@@ -729,7 +729,7 @@ export class VulnScanner {
             ref: String(row.image_ref),
             trivyVersion: String(row.trivy_version ?? ""),
             findings,
-            packages: Number((await R.knex("image_package").where("image_id", id).count({ n: "*" }).first())?.n ?? 0),
+            packages: Number((await db("image_package").where("image_id", id).count({ n: "*" }).first())?.n ?? 0),
         };
     }
 
@@ -743,7 +743,7 @@ export class VulnScanner {
             scanSettings(),
             localImages(),
             usersByImage().catch(() => new Map()),
-            R.knex("image_scan").select("image_id", "image_ref", "scanned_at", "findings"),
+            db("image_scan").select("image_id", "image_ref", "scanned_at", "findings"),
             feedStatus(),
         ]);
         const scans = rows.filter((row: { image_id: string }) => images.has(row.image_id));

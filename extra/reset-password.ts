@@ -1,8 +1,7 @@
-import { Database } from "../backend/database";
-import { R } from "redbean-node";
+import { Database, db } from "../backend/database";
 import readline from "readline";
 import { passwordStrength } from "check-password-strength";
-import { User } from "../backend/models/user";
+import { resetPassword, UserRow } from "../backend/models/user";
 import { KontamaServer } from "../backend/kontama-server";
 import { log } from "../backend/log";
 import { io } from "socket.io-client";
@@ -40,7 +39,8 @@ export const main = async () => {
         // No need to actually reset the password for testing, just make sure no connection problem. It is ok for now.
         if (!process.env.TEST_BACKEND) {
             // The account: --username <name>, or asked for (default: the first local admin)
-            const admins = await R.getAll("SELECT username FROM `user` WHERE role = 'admin' AND auth_source = 'local' ORDER BY id");
+            const admins: Pick<UserRow, "username">[] = await db("user").where({ role: "admin",
+                auth_source: "local" }).orderBy("id").select("username");
             let username = usernameArg;
             if (!username) {
                 if (admins.length > 0) {
@@ -49,7 +49,7 @@ export const main = async () => {
                 const fallback = admins[0]?.username ?? "";
                 username = (await question(`Username${fallback ? ` [${fallback}]` : ""}: `)).trim() || fallback;
             }
-            const user = await R.findOne("user", " username = ? ", [ username ]);
+            const user: UserRow | undefined = await db("user").where({ username }).first();
             if (! user) {
                 throw new Error(`No account named "${username}". Have you installed Kontama?`);
             }
@@ -68,8 +68,8 @@ export const main = async () => {
                 } else if (passwordStrength(password).value === "Too weak") {
                     console.log("Password is too weak. It should contain alphabetic and numeric characters and be at least 6 characters long.");
                 } else {
-                    await User.resetPassword(user.id, password);
-                    await R.exec("UPDATE `user` SET active = 1 WHERE id = ?", [ user.id ]);
+                    await resetPassword(user.id, password);
+                    await db("user").where({ id: user.id }).update({ active: true });
 
                     // Reset all sessions by reset jwt secret
                     await server.initJWTSecret();

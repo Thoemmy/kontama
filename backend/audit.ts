@@ -12,7 +12,7 @@
  * Secrets are never stored: values under keys like password or token are
  * masked.
  */
-import { R } from "redbean-node";
+import { db } from "./database";
 import type { Knex } from "knex";
 import { log } from "./log";
 import { Settings } from "./settings";
@@ -134,7 +134,7 @@ export async function recordAudit(entry: AuditInput): Promise<void> {
             userAgent = typeof ua === "string" ? ua.slice(0, 255) : undefined;
         }
         const username = entry.username ?? (entry.socket ? await usernameOf(entry.socket) : undefined);
-        await R.knex("audit").insert({
+        await db("audit").insert({
             created_date: new Date().toISOString(),
             action: entry.action,
             result: entry.ok === undefined ? null : entry.ok ? "ok" : "failed",
@@ -318,7 +318,7 @@ export async function pruneAudit(): Promise<void> {
     try {
         const days = await auditRetention();
         if (days > 0) {
-            const removed = await R.knex("audit").where("created_date", "<", new Date(Date.now() - days * 864e5).toISOString()).delete();
+            const removed = await db("audit").where("created_date", "<", new Date(Date.now() - days * 864e5).toISOString()).delete();
             if (removed > 0) {
                 log.info("audit", `Removed ${removed} audit entries older than ${days} days`);
             }
@@ -372,7 +372,7 @@ export function auditQuery(input: unknown): AuditQuery {
  */
 export async function auditPage(query: AuditQuery): Promise<{ entries: AuditEntry[]; hasMore: boolean; users: string[]; retentionDays: number }> {
     const limit = query.limit ?? 50;
-    const q = R.knex("audit").orderBy("id", "desc").limit(limit + 1);
+    const q = db("audit").orderBy("id", "desc").limit(limit + 1);
     if (query.before) {
         q.where("id", "<", query.before);
     }
@@ -395,7 +395,7 @@ export async function auditPage(query: AuditQuery): Promise<{ entries: AuditEntr
         });
     }
     const rows = await q;
-    const users = await R.knex("audit").distinct("username").whereNotNull("username").orderBy("username");
+    const users = await db("audit").distinct("username").whereNotNull("username").orderBy("username");
     return {
         entries: rows.slice(0, limit).map((row: Record<string, unknown>) => ({
             id: row.id as number,
@@ -442,7 +442,7 @@ export async function lastChangeOf(input: unknown): Promise<LastChange | null> {
     if (!actions || targets.length === 0) {
         return null;
     }
-    const row = await R.knex("audit")
+    const row = await db("audit")
         .whereIn("action", actions)
         .whereIn("target", targets)
         .where("endpoint", typeof q.endpoint === "string" ? q.endpoint : "")
@@ -485,7 +485,7 @@ export async function objectHistory(input: unknown, full: boolean): Promise<{ en
             hasMore: false };
     }
     const limit = typeof q.limit === "number" && Number.isInteger(q.limit) && q.limit > 0 ? Math.min(q.limit, 200) : 50;
-    const query = R.knex("audit")
+    const query = db("audit")
         .where("endpoint", typeof q.endpoint === "string" ? q.endpoint : "")
         .where((w: Knex.QueryBuilder) => {
             w.where((a: Knex.QueryBuilder) => a.whereIn("action", actions).whereIn("target", targets));

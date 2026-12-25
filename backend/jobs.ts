@@ -11,7 +11,7 @@
  * them. Kontama's own helper images (Trivy, cosign and the backup helper)
  * are always pinned.
  */
-import { R } from "redbean-node";
+import { db } from "./database";
 import { log } from "./log";
 import { KontamaServer } from "./kontama-server";
 import { ValidationError } from "./util-server";
@@ -211,7 +211,7 @@ export async function imagePins(): Promise<ImagePin[]> {
     const [ scans, sigs, rows ] = await Promise.all([
         scanSettings(),
         signatureSettings(),
-        R.knex("image_pin").select("repo").orderBy("repo"),
+        db("image_pin").select("repo").orderBy("repo"),
     ]);
     const core = [ ...new Set([ scans.image, sigs.image, HELPER_IMAGE ].map(repoOf)) ];
     const pins: ImagePin[] = core.map(repo => ({ repo,
@@ -236,13 +236,13 @@ export async function setImagePin(ref: unknown, pinned: boolean): Promise<void> 
     }
     const repo = repoOf(ref);
     if (pinned) {
-        await R.knex("image_pin").insert({ repo,
+        await db("image_pin").insert({ repo,
             created_at: new Date().toISOString() }).onConflict("repo").ignore();
     } else {
         if ((await imagePins()).some(pin => pin.core && pin.repo === repo)) {
             throw new ValidationError("Kontama's own images stay pinned");
         }
-        await R.knex("image_pin").where("repo", repo).delete();
+        await db("image_pin").where("repo", repo).delete();
     }
 }
 
@@ -366,9 +366,9 @@ export class JobScheduler {
     async start() {
         try {
             const now = new Date();
-            for (const row of await R.knex("scheduled_job") as JobRow[]) {
+            for (const row of await db("scheduled_job") as JobRow[]) {
                 if (!row.next_run_at || Date.parse(row.next_run_at) < now.getTime()) {
-                    await R.knex("scheduled_job").where("id", row.id).update({ next_run_at: nextRun(row, now).toISOString() });
+                    await db("scheduled_job").where("id", row.id).update({ next_run_at: nextRun(row, now).toISOString() });
                 }
             }
         } catch (e) {
@@ -382,9 +382,9 @@ export class JobScheduler {
     /** Queue the jobs that are due */
     protected async tick() {
         const now = new Date();
-        const due: JobRow[] = await R.knex("scheduled_job").where("enabled", true).whereNotNull("next_run_at").where("next_run_at", "<=", now.toISOString());
+        const due: JobRow[] = await db("scheduled_job").where("enabled", true).whereNotNull("next_run_at").where("next_run_at", "<=", now.toISOString());
         for (const row of due) {
-            await R.knex("scheduled_job").where("id", row.id).update({ next_run_at: nextRun(row, now).toISOString() });
+            await db("scheduled_job").where("id", row.id).update({ next_run_at: nextRun(row, now).toISOString() });
             this.enqueue(row.id);
         }
     }
@@ -428,7 +428,7 @@ export class JobScheduler {
      * @returns Jobs, newest last
      */
     async list(): Promise<{ jobs: Job[]; timeZone: string; serverTime: string }> {
-        const rows: JobRow[] = await R.knex("scheduled_job").orderBy("id");
+        const rows: JobRow[] = await db("scheduled_job").orderBy("id");
         return {
             jobs: rows.map(row => this.toJob(row)),
             timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone ?? "",
@@ -446,7 +446,7 @@ export class JobScheduler {
         const fields = jobFields(input);
         const next = fields.enabled ? nextRun(fields, new Date()).toISOString() : null;
         if (id === null || id === undefined) {
-            const [ newId ] = await R.knex("scheduled_job").insert({
+            const [ newId ] = await db("scheduled_job").insert({
                 ...fields,
                 created_at: new Date().toISOString(),
                 next_run_at: next,
@@ -454,7 +454,7 @@ export class JobScheduler {
             return this.get(Number(newId));
         }
         const row = await this.row(id);
-        await R.knex("scheduled_job").where("id", row.id).update({
+        await db("scheduled_job").where("id", row.id).update({
             ...fields,
             next_run_at: next,
         });
@@ -469,7 +469,7 @@ export class JobScheduler {
      */
     async setEnabled(id: unknown, enabled: unknown): Promise<Job> {
         const row = await this.row(id);
-        await R.knex("scheduled_job").where("id", row.id).update({
+        await db("scheduled_job").where("id", row.id).update({
             enabled: enabled === true,
             next_run_at: enabled === true ? nextRun(row, new Date()).toISOString() : null,
         });
@@ -483,7 +483,7 @@ export class JobScheduler {
     async remove(id: unknown) {
         const row = await this.row(id);
         this.queue = this.queue.filter(item => item !== row.id);
-        await R.knex("scheduled_job").where("id", row.id).delete();
+        await db("scheduled_job").where("id", row.id).delete();
     }
 
     /**
@@ -498,7 +498,7 @@ export class JobScheduler {
     }
 
     protected async row(id: unknown): Promise<JobRow> {
-        const row = Number.isInteger(id) ? await R.knex("scheduled_job").where("id", id).first() : undefined;
+        const row = typeof id === "number" && Number.isInteger(id) ? await db("scheduled_job").where("id", id).first() : undefined;
         if (!row) {
             throw new ValidationError("No such job");
         }
@@ -537,7 +537,7 @@ export class JobScheduler {
      * @param id Job ID
      */
     protected async runJob(id: number) {
-        const row: JobRow | undefined = await R.knex("scheduled_job").where("id", id).first();
+        const row: JobRow | undefined = await db("scheduled_job").where("id", id).first();
         if (!row) {
             return;
         }
@@ -555,7 +555,7 @@ export class JobScheduler {
         } catch (e) {
             outcome = failure(e);
         }
-        await R.knex("scheduled_job").where("id", id).update({
+        await db("scheduled_job").where("id", id).update({
             last_run_at: started,
             last_result: outcome.result,
             last_detail: JSON.stringify({ ...outcome.summary,

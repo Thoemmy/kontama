@@ -7,7 +7,7 @@ import { cspReportRouter, securityHeaders } from "./security-headers";
 import { originAllowed, originCheckBypassed, sessionCookieRouter } from "./session-cookie";
 import * as fs from "node:fs";
 import { PackageJson } from "type-fest";
-import { Database } from "./database";
+import { Database, db } from "./database";
 import packageJSON from "../package.json";
 import { log } from "./log";
 import * as socketIO from "socket.io";
@@ -23,11 +23,9 @@ import { Settings } from "./settings";
 import { clientAddress, proxyHops } from "./client-ip";
 import checkVersion from "./check-version";
 import dayjs from "dayjs";
-import { R } from "redbean-node";
 import { genSecret, isDev, LooseObject } from "../common/util-common";
 import { setStackNamesDir } from "./stack-names";
 import { generatePasswordHash } from "./password-hash";
-import { Bean } from "redbean-node/dist/bean";
 import { Arguments, Config, KontamaSocket } from "./util-server";
 import { envSetting } from "./env";
 import { DockerSocketHandler } from "./agent-socket-handlers/docker-socket-handler";
@@ -42,7 +40,7 @@ import { stacksSecurity } from "./stack-hardening";
 import type { StackSecurity } from "./stack-hardening";
 import { Cron } from "croner";
 import gracefulShutdown from "http-graceful-shutdown";
-import { User } from "./models/user";
+import type { UserRow } from "./models/user";
 import childProcessAsync from "promisify-child-process";
 import { AgentManager } from "./agent-manager";
 import { isAgentMode, isBridgeSecret } from "./agent-mode";
@@ -448,7 +446,8 @@ export class KontamaServer {
             log.debug("auth", "check auto login");
             if (await Settings.get("disableAuth")) {
                 log.info("auth", "Disabled Auth: auto login to admin");
-                this.afterLogin(kontamaSocket, await R.findOne("user", " role = 'admin' AND active = 1 ORDER BY id ") as User);
+                this.afterLogin(kontamaSocket, await db("user").where({ role: "admin",
+                    active: true }).orderBy("id").first());
                 kontamaSocket.emit("autoLogin");
             } else {
                 log.debug("auth", "need auth");
@@ -473,7 +472,7 @@ export class KontamaServer {
         }
     }
 
-    async afterLogin(socket : KontamaSocket, user : User) {
+    async afterLogin(socket : KontamaSocket, user : UserRow) {
         socket.userID = user.id;
         socket.userRole = isRole(user.role) ? user.role : "viewer";
         socket.join(user.id.toString());
@@ -515,21 +514,18 @@ export class KontamaServer {
         startAudit(this);
 
         // First time setup if needed
-        let jwtSecretBean = await R.findOne("setting", " `key` = ? ", [
-            "jwtSecret",
-        ]);
+        const stored = await db("setting").where({ key: "jwtSecret" }).first();
 
-        if (! jwtSecretBean) {
+        if (!stored) {
             log.info("server", "JWT secret is not found, generate one.");
-            jwtSecretBean = await this.initJWTSecret();
+            this.jwtSecret = await this.initJWTSecret();
             log.info("server", "Stored JWT secret into database");
         } else {
             log.debug("server", "Load JWT secret from database.");
+            this.jwtSecret = stored.value;
         }
 
-        this.jwtSecret = jwtSecretBean.value;
-
-        const userCount = (await R.knex("user").count("id as count").first()).count;
+        const userCount = (await db("user").count("id as count").first())?.count;
 
         log.debug("server", "User count: " + userCount);
 
@@ -755,21 +751,13 @@ export class KontamaServer {
 
     /**
      * Init or reset JWT secret
-     * @returns  JWT secret
+     * @returns JWT secret
      */
-    async initJWTSecret() : Promise<Bean> {
-        let jwtSecretBean = await R.findOne("setting", " `key` = ? ", [
-            "jwtSecret",
-        ]);
-
-        if (!jwtSecretBean) {
-            jwtSecretBean = R.dispense("setting");
-            jwtSecretBean.key = "jwtSecret";
-        }
-
-        jwtSecretBean.value = generatePasswordHash(genSecret());
-        await R.store(jwtSecretBean);
-        return jwtSecretBean;
+    async initJWTSecret() : Promise<string> {
+        const value = generatePasswordHash(genSecret());
+        await db("setting").insert({ key: "jwtSecret",
+            value }).onConflict("key").merge([ "value" ]);
+        return value;
     }
 
     /**

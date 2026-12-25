@@ -3,7 +3,6 @@
   "entry": [
     "backend/agent.ts",
     "backend/migrations/*.ts",
-    "backend/models/*.ts",
     "extra/*.ts",
     "tests/e2e/suites/*.js",
     "tests/e2e/env/**/*.{js,mts}"
@@ -18,9 +17,6 @@
   "ignoreIssues": {
     "backend/log.ts": [
       "exports"
-    ],
-    "backend/models/*.ts": [
-      "duplicates"
     ]
   }
 }

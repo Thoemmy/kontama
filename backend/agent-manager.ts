@@ -1,10 +1,10 @@
 import { KontamaSocket } from "./util-server";
 import { io, Socket as SocketClient } from "socket.io-client";
 import { log } from "./log";
-import { Agent } from "./models/agent";
+import { agentEndpoint, agentInfo, AgentRow, getAgentList } from "./models/agent";
 import { isDev, LooseObject, sleep } from "../common/util-common";
 import semver from "semver";
-import { R } from "redbean-node";
+import { db } from "./database";
 import dayjs, { Dayjs } from "dayjs";
 import { argsWithReason } from "./action-reason";
 import { agentOnline, kickAgent, LinkClient } from "./agent-links";
@@ -74,20 +74,17 @@ export class AgentManager {
     }
 
     /**
-     *
+     * Save a Kontama instance as a host
      * @param url
      * @param username
      * @param password
      * @param name
      */
-    async add(url: string, username: string, password: string, name: string): Promise<Agent> {
-        let bean = R.dispense("agent") as Agent;
-        bean.url = url;
-        bean.username = username;
-        bean.password = password;
-        bean.name = name;
-        await R.store(bean);
-        return bean;
+    async add(url: string, username: string, password: string, name: string): Promise<void> {
+        await db("agent").insert({ url,
+            username,
+            password,
+            name });
     }
 
     /**
@@ -95,14 +92,12 @@ export class AgentManager {
      * @param url
      */
     async remove(url : string) {
-        let bean = await R.findOne("agent", " url = ? ", [
-            url,
-        ]);
+        const agent: AgentRow | undefined = await db("agent").where({ url }).first();
 
-        if (bean) {
-            await R.trash(bean);
-            let endpoint = bean.endpoint;
-            if (bean.kind === "agent") {
+        if (agent) {
+            await db("agent").where({ id: agent.id }).delete();
+            let endpoint = agentEndpoint(agent);
+            if (agent.kind === "agent") {
                 kickAgent(endpoint);
             }
             this.disconnect(endpoint);
@@ -119,13 +114,8 @@ export class AgentManager {
      * @param updatedName
      */
     async update(url: string, updatedName: string) {
-        const agent = await R.findOne("agent", " url = ? ", [
-            url,
-        ]);
-        if (agent) {
-            agent.name = updatedName;
-            await R.store(agent);
-        } else {
+        const updated = await db("agent").where({ url }).update({ name: updatedName });
+        if (updated === 0) {
             throw new Error("Agent not found");
         }
     }
@@ -154,7 +144,7 @@ export class AgentManager {
             // A headless agent: sessions go through the connection it opened (agent-links.ts)
             log.info("agent-manager", "Opening a session on agent: " + endpoint);
             client = new LinkClient(endpoint, async () => {
-                const user = await R.knex("user").where({ id: this.socket.userID }).first();
+                const user = await db("user").where({ id: this.socket.userID }).first();
                 return { username: user?.username ?? "",
                     role: this.socket.userRole };
             });
@@ -274,7 +264,7 @@ export class AgentManager {
             return;
         }
 
-        let list : Record<string, Agent> = await Agent.getAgentList();
+        let list = await getAgentList();
 
         if (Object.keys(list).length !== 0) {
             log.info("agent-manager", "Connecting to all instance socket server(s)...");
@@ -337,7 +327,7 @@ export class AgentManager {
     }
 
     async sendAgentList() {
-        let list = await Agent.getAgentList();
+        let list = await getAgentList();
         let result : Record<string, LooseObject> = {};
 
         // Myself
@@ -351,7 +341,7 @@ export class AgentManager {
 
         for (let endpoint in list) {
             let agent = list[endpoint];
-            result[endpoint] = agent.toJSON();
+            result[endpoint] = agentInfo(agent);
         }
 
         this.socket.emit("agentList", {

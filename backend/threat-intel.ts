@@ -9,7 +9,7 @@
  * EPSS scores for the CVEs of this host only, 50 per request, once a day
  * each. Stored in the table threat_data.
  */
-import { R } from "redbean-node";
+import { db } from "./database";
 import type { Knex } from "knex";
 import { log } from "./log";
 import { withCertificateHint } from "./tool-container";
@@ -89,7 +89,7 @@ async function updateKev() {
             kev_due: typeof v.dueDate === "string" ? v.dueDate.slice(0, 10) : null,
             ransomware: String(v.knownRansomwareCampaignUse ?? "").toLowerCase() === "known",
         }));
-    await R.knex.transaction(async (trx: Knex.Transaction) => {
+    await db.transaction(async (trx: Knex.Transaction) => {
         await trx("threat_data").update({
             kev: false,
             kev_added: null,
@@ -116,7 +116,7 @@ async function updateEpss(cves: string[]) {
     const since = new Date(Date.now() - DAY).toISOString();
     const fresh = new Set<string>();
     for (let i = 0; i < wanted.length; i += 500) {
-        const rows = await R.knex("threat_data").select("cve").whereIn("cve", wanted.slice(i, i + 500)).where("epss_checked", ">", since);
+        const rows = await db("threat_data").select("cve").whereIn("cve", wanted.slice(i, i + 500)).where("epss_checked", ">", since);
         rows.forEach((row: { cve: string }) => fresh.add(row.cve));
     }
     const todo = wanted.filter(cve => !fresh.has(cve));
@@ -136,7 +136,7 @@ async function updateEpss(cves: string[]) {
                 epss_checked: now,
             };
         });
-        await R.knex("threat_data").insert(rows).onConflict("cve").merge([ "epss", "epss_percentile", "epss_checked" ]);
+        await db("threat_data").insert(rows).onConflict("cve").merge([ "epss", "epss_percentile", "epss_checked" ]);
     }
     if (todo.length > 0) {
         await Settings.set("threatEpssUpdated", now, "general");
@@ -181,7 +181,7 @@ export async function threatInfo(cves: string[]): Promise<Map<string, ThreatInfo
     const info = new Map<string, ThreatInfo>();
     const list = [ ...new Set(cves) ];
     for (let i = 0; i < list.length; i += 500) {
-        const rows = await R.knex("threat_data").whereIn("cve", list.slice(i, i + 500));
+        const rows = await db("threat_data").whereIn("cve", list.slice(i, i + 500));
         for (const row of rows) {
             info.set(row.cve, {
                 kev: !!row.kev,

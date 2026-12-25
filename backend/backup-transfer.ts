@@ -28,7 +28,7 @@ import express, { Express, Request, Response, Router as ExpressRouter } from "ex
 import { Router } from "./router";
 import { KontamaServer } from "./kontama-server";
 import { log } from "./log";
-import { Agent } from "./models/agent";
+import { getAgentList } from "./models/agent";
 import { relayOverLink } from "./agent-links";
 import { backupFileFor, checkVolumeName, keepUploadedBackup, uploadTarget } from "./volume-backups";
 import { fileName, streamVolumePath, uploadIntoVolume, volumePathType } from "./volume-files";
@@ -95,7 +95,7 @@ function useTicket(key: string, kind: Ticket["kind"]): Ticket | undefined {
  * @returns Agent URL, or undefined
  */
 async function agentURL(endpoint: string): Promise<string | undefined> {
-    const agents = await Agent.getAgentList();
+    const agents = await getAgentList();
     return agents[endpoint]?.url;
 }
 

@@ -11,7 +11,7 @@
  */
 import { EventEmitter } from "events";
 import { randomUUID } from "crypto";
-import { R } from "redbean-node";
+import { db } from "./database";
 import type { Namespace, Socket } from "socket.io";
 import { log } from "./log";
 import { newSecret, secretHash, secretMatches } from "./agent-mode";
@@ -69,15 +69,15 @@ export async function createJoinToken(name: unknown, createdBy: string) {
     if (!ENDPOINT.test(endpoint)) {
         throw new Error("agentNameInvalid");
     }
-    const taken = await R.knex("agent").select("url");
+    const taken = await db("agent").select("url");
     if (taken.some((row: { url: string }) => endpointOfUrl(row.url) === endpoint)) {
         throw new Error("agentNameTaken");
     }
     const now = new Date();
     // An open token for the same name is replaced
-    await R.knex("agent_join_token").where({ endpoint }).whereNull("used_at").delete();
+    await db("agent_join_token").where({ endpoint }).whereNull("used_at").delete();
     const token = newSecret("kj_");
-    await R.knex("agent_join_token").insert({
+    await db("agent_join_token").insert({
         token_hash: secretHash(token),
         endpoint,
         name: name.trim().slice(0, 255),
@@ -126,7 +126,7 @@ export function startAgentLinks(server: KontamaServer) {
         try {
             if (typeof auth.token === "string") {
                 // First start: trade the join token for an id and a secret
-                const row = await R.knex("agent_join_token").where({ token_hash: secretHash(auth.token) }).first();
+                const row = await db("agent_join_token").where({ token_hash: secretHash(auth.token) }).first();
                 if (!row || row.used_at || new Date(row.expires_at).getTime() < Date.now()) {
                     log.warn("agent-link", `Join refused (token unknown, used or expired), IP: ${address}`);
                     recordAudit({ action: "agent_join_refused",
@@ -137,7 +137,7 @@ export function startAgentLinks(server: KontamaServer) {
                     return next(new Error("joinTokenInvalid"));
                 }
                 const secret = newSecret("ks_");
-                const [ id ] = await R.knex("agent").insert({
+                const [ id ] = await db("agent").insert({
                     url: "agent://" + row.endpoint,
                     username: "",
                     password: "",
@@ -146,7 +146,7 @@ export function startAgentLinks(server: KontamaServer) {
                     secret_hash: secretHash(secret),
                     active: true,
                 });
-                await R.knex("agent_join_token").where({ id: row.id }).update({ used_at: new Date() });
+                await db("agent_join_token").where({ id: row.id }).update({ used_at: new Date() });
                 socket.data.endpoint = row.endpoint;
                 socket.data.agentId = id;
                 socket.data.joined = { id,
@@ -160,7 +160,7 @@ export function startAgentLinks(server: KontamaServer) {
                     detail: { name: row.name ?? "",
                         hostname: String(auth.hostname ?? "") } });
             } else {
-                const row = typeof auth.id === "number" ? await R.knex("agent").where({ id: auth.id,
+                const row = typeof auth.id === "number" ? await db("agent").where({ id: auth.id,
                     kind: "agent" }).first() : undefined;
                 if (!row || !secretMatches(auth.secret, row.secret_hash)) {
                     log.warn("agent-link", `Agent refused (unknown or removed), IP: ${address}`);
@@ -188,8 +188,8 @@ export function startAgentLinks(server: KontamaServer) {
         }
         agentLinks.links.set(endpoint, socket);
         log.info("agent-link", `Agent ${endpoint} connected (${socket.data.hostname || "?"}, ${socket.data.version || "?"})`);
-        const before = await R.knex("agent").where({ id: socket.data.agentId }).first();
-        await R.knex("agent").where({ id: socket.data.agentId }).update({
+        const before = await db("agent").where({ id: socket.data.agentId }).first();
+        await db("agent").where({ id: socket.data.agentId }).update({
             last_seen: new Date(),
             version: socket.data.version,
             hostname: socket.data.hostname,
@@ -250,7 +250,7 @@ export function startAgentLinks(server: KontamaServer) {
             if (agentLinks.links.get(endpoint) === socket) {
                 agentLinks.links.delete(endpoint);
                 log.info("agent-link", `Agent ${endpoint} disconnected`);
-                await R.knex("agent").where({ id: socket.data.agentId }).update({ last_seen: new Date() }).catch(() => undefined);
+                await db("agent").where({ id: socket.data.agentId }).update({ last_seen: new Date() }).catch(() => undefined);
                 agentLinks.emit("down", endpoint);
             }
         });
@@ -544,5 +544,5 @@ export async function rotateAgentKey(endpoint: string) {
     if (!res?.ok) {
         throw new Error(String(res?.msg ?? "agentNoAnswer"));
     }
-    await R.knex("agent").where({ id: link.data.agentId }).update({ secret_hash: secretHash(secret) });
+    await db("agent").where({ id: link.data.agentId }).update({ secret_hash: secretHash(secret) });
 }
