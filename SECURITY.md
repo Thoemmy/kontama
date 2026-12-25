@@ -5,7 +5,7 @@
 | Version | Supported |
 |---|---|
 | Latest minor release (for example 1.6.x) | ✅ Security and bug fixes |
-| The minor release before it (1.5.x) | ✅ Security fixes, for 30 days after the next minor release |
+| The minor release before it (1.5.x) | ✅ Security fixes, for 30 days after the next minor or major release |
 | Older releases | ❌ |
 | Betas and `nightly` | ❌ For testing only |
 
