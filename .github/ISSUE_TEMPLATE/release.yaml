@@ -24,7 +24,7 @@ body:
     id: highlights
     attributes:
       label: "Highlights"
-      description: "What users get, in a few lines. This becomes the start of the release notes."
+      description: "What users get, in a few lines. This becomes the start of the version's section in CHANGELOG.md."
     validations:
       required: true
   - type: textarea
@@ -42,7 +42,8 @@ body:
         - label: "Milestone closed or moved: no open issue left that should be in this release"
         - label: "master is green: CI, UI tests, release check"
         - label: "No open Dependabot or code scanning alert marked critical or high"
-        - label: "Pre-release vX.Y.0-beta.1 published with draft notes"
+        - label: "CHANGELOG.md has a section for X.Y.0"
+        - label: "Pre-release vX.Y.0-beta.1 published"
         - label: "Release workflow green: scan, signature, provenance and SBOM verified"
         - label: "Beta running on a test host for about a week, update from the last stable release tried"
   - type: checkboxes
@@ -51,7 +52,7 @@ body:
       label: "Stable"
       options:
         - label: "Fixes from the beta merged, and a new beta published for anything bigger"
-        - label: "Release notes final: highlights, fixes, settings, update steps"
+        - label: "Section in CHANGELOG.md final and with the release date: highlights, fixes, settings, update steps"
         - label: "Docs updated (docs/user, docs/technical, README if needed)"
         - label: "Release vX.Y.0 published on master and marked as the latest release"
         - label: "Release workflow green; latest, X, X.Y and X.Y.Z point at the new digest"

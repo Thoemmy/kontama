@@ -11,7 +11,7 @@ Issues are for bug reports and **planned work**. When an idea from Discussions i
 
 ## Can I create a pull request for Kontama?
 
-Yes or no, it depends on what you will try to do. Since I don't want to waste your time, be sure to **create open a discussion, so we can have a discussion first**. Especially for a large pull request or you don't know if it will be merged or not.
+Yes or no, it depends on what you will try to do. Since I don't want to waste your time, **open a discussion first**, especially for a large pull request or when you don't know if it will be merged.
 
 Here are some references:
 
@@ -71,75 +71,18 @@ You may use them. [AGENTS.md](./AGENTS.md) holds the rules for every tool and mo
 - SQLite: snake_case (Underscore)
 - CSS/SCSS: kebab-case (Dash)
 
-## Tools
+## Working on the code
 
-- [`Node.js`](https://nodejs.org/) >= 26
-- [`git`](https://git-scm.com/)
-- IDE that supports [`ESLint`](https://eslint.org/) and EditorConfig (I am using [`IntelliJ IDEA`](https://www.jetbrains.com/idea/))
-- A SQLite GUI tool (f.ex. [`SQLite Expert Personal`](https://www.sqliteexpert.com/download.html) or [`DBeaver Community`](https://dbeaver.io/download/))
+- [Development](docs/technical/development.md): what you need, running Kontama from source, the checks, and the steps for common changes such as a setting, a socket event or a database migration.
+- [Testing](docs/technical/testing.md): the UI tests. Run the suites that cover your change, and add a check for a bug fix or a new feature. CI runs all of them.
+- The rest of the [technical documentation](docs/README.md#technical-documentation) explains how Kontama works inside.
 
-## Install Dependencies for Development
+## Pull requests
 
-```bash
-npm install
-```
-
-## Dev Server
-
-```
-npm run dev
-```
-
-This starts the frontend dev server and the backend together. See [Development](docs/technical/development.md) for details, and the rest of the [technical documentation](docs/README.md#technical-documentation) for how Kontama works inside.
-
-## Backend Dev Server
-
-It binds to `0.0.0.0:5001` by default.
-
-It is mainly a socket.io app + express.js.
-
-## Frontend Dev Server
-
-It binds to `0.0.0.0:5000` by default. The frontend dev server is used for development only.
-
-For production, it is not used. It will be compiled to `frontend-dist` directory instead.
-
-You can use Vue.js devtools Chrome extension for debugging.
-
-### Build the frontend
-
-```bash
-npm run build:frontend
-```
-
-## Database Migration
-
-Add a new file to `backend/migrations/`, named by date like the others. It runs at the next start. See [Development](docs/technical/development.md#a-database-change).
-
-## Dependencies
-
-Both frontend and backend share the same package.json. However, the frontend dependencies are eventually not used in the production environment, because it is usually also baked into dist files. So:
-
-- Frontend dependencies = "devDependencies"
-    - Examples: vue, chart.js
-- Backend dependencies = "dependencies"
-    - Examples: socket.io, sqlite3
-- Development dependencies = "devDependencies"
-    - Examples: eslint, sass
-
-### Update Dependencies
-
-Should only be done by the maintainer.
-
-```bash
-npm update
-````
-
-It should update the patch release version only.
-
-Patch release = the third digit ([Semantic Versioning](https://semver.org/))
-
-If for security / bug / other reasons, a library must be updated, breaking changes need to be checked by the person proposing the change.
+- One topic per pull request, and one commit per change, so each can be reviewed and reverted on its own.
+- Fill in the template and refer to the issue.
+- If users notice the change, add a line to [CHANGELOG.md](CHANGELOG.md) under *Unreleased* and update `docs/user/`.
+- Packages are added and updated by the maintainer only. Ask in the discussion or issue if you need one.
 
 ## Translations
 

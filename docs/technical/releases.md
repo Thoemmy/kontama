@@ -51,7 +51,7 @@ Breaking changes wait for the next major version, or come with a migration that 
 | Version | Security fixes | Bug fixes |
 |---|---|---|
 | Latest minor release (for example 1.6.x) | Yes | Yes |
-| The minor release before it (1.5.x) | Yes, for 30 days after the next minor release | No |
+| The minor release before it (1.5.x) | Yes, for 30 days after the next minor or major release | No |
 | Older releases, betas and nightly | No | No |
 
 A fix comes as a patch release of the supported minor versions, and the images of supported versions are rebuilt when the base image gets a security fix. `SECURITY.md` says the same for reporters.
@@ -61,26 +61,27 @@ A fix comes as a patch release of the supported minor versions, and the images o
 Each major and minor release gets a **Release** issue (the issue form of the same name), which holds the checklist and collects what must be done before the stable release. In short:
 
 1. Make sure `master` is green: CI, the UI tests and the release check. No open critical or high Dependabot or code scanning alert.
-2. Write the release notes (format below).
-3. On GitHub, draft a new release with the tag `vX.Y.0-beta.1` on `master`, paste the notes, and tick **Set as a pre-release**. Publish it. That starts **Docker Image - Release** (`.github/workflows/docker-release.yml`).
+2. Finish the version's section in `CHANGELOG.md` (see [Release notes](#release-notes)) and merge it.
+3. On GitHub, draft a new release with the tag `vX.Y.0-beta.1` on `master`, leave the text empty, and tick **Set as a pre-release**. Publish it. That starts **Docker Image - Release** (`.github/workflows/docker-release.yml`).
 4. Wait for the workflow to finish. If the scan stops it, see below. Its last steps verify the images and then move the tags.
 5. Run the beta for about a week, on a test host updated from the last stable release.
-6. Publish `vX.Y.0` on `master` as a normal release, marked as the latest release. Agents can then be updated from the Hosts page.
+6. Set the release date in the changelog heading, merge it, and publish `vX.Y.0` on `master` as a normal release, marked as the latest release. Agents can then be updated from the Hosts page.
 
 A patch release is steps 1 to 4 with a normal release and the tag `vX.Y.Z`. It gets no Release issue: the pull requests and the release notes are enough. To build an existing release again, for example after a base image fix, run the same workflow by hand with the tag as input.
 
 ## What the release workflow does
 
 1. Checks out the tag and checks that it looks like a version.
-2. Sets the version in `package.json` and builds the frontend.
-3. Asks GitHub whether the release is a pre-release and which release is the latest, and works out the image tags from that.
-4. Builds both images and pushes them by digest only, without a tag. The build cache is reused, except for the base stage: it runs `apt-get upgrade`, so every release gets current Debian packages.
-5. Scans every platform of both images with Trivy (`.github/scripts/trivy-gate.sh`). A critical vulnerability that has a fixed version stops the release here: the job fails and no tag moves. Everything else is listed in the job summary. Findings without a fix, mostly Debian packages, don't stop it.
-6. Signs both images with keyless cosign. The certificate names the workflow and the tag, so users can check that GitHub Actions built the image from this repository.
-7. Adds a build provenance attestation for both images (`actions/attest`), stored with GitHub and next to the image in the registry.
-8. Creates a CycloneDX SBOM for each platform of both images with Trivy, attaches it to the platform's digest as a signed cosign attestation, and uploads the files to the GitHub release.
-9. Verifies the signature, the provenance and the SBOM attestations of what it just pushed, as a user would.
-10. Points the tags at the checked digests (`docker buildx imagetools create`) and checks that each tag carries the signed digest.
+2. Writes the text of the GitHub release from `CHANGELOG.md` (`.github/scripts/release-notes.sh`), and stops when the version has no section there. A manual run skips this.
+3. Sets the version in `package.json` and builds the frontend.
+4. Asks GitHub whether the release is a pre-release and which release is the latest, and works out the image tags from that.
+5. Builds both images and pushes them by digest only, without a tag. The build cache is reused, except for the base stage: it runs `apt-get upgrade`, so every release gets current Debian packages.
+6. Scans every platform of both images with Trivy (`.github/scripts/trivy-gate.sh`). A critical vulnerability that has a fixed version stops the release here: the job fails and no tag moves. Everything else is listed in the job summary. Findings without a fix, mostly Debian packages, don't stop it.
+7. Signs both images with keyless cosign. The certificate names the workflow and the tag, so users can check that GitHub Actions built the image from this repository.
+8. Adds a build provenance attestation for both images (`actions/attest`), stored with GitHub and next to the image in the registry.
+9. Creates a CycloneDX SBOM for each platform of both images with Trivy, attaches it to the platform's digest as a signed cosign attestation, and uploads the files to the GitHub release.
+10. Verifies the signature, the provenance and the SBOM attestations of what it just pushed, as a user would.
+11. Points the tags at the checked digests (`docker buildx imagetools create`) and checks that each tag carries the signed digest.
 
 ### When the scan stops a release
 
@@ -155,25 +156,17 @@ To get a mail for every new Dependabot alert: on your profile, **Settings → No
 
 ## Release notes
 
-The notes tell users what changed for them, in plain words, grouped by topic:
+The notes are written in [`CHANGELOG.md`](../../CHANGELOG.md), in the [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) format. The release workflow copies the version's section to the GitHub release and adds the list of pull requests. It replaces whatever text the release had.
 
-```markdown
-## <Main topic>
+- A pull request that users notice adds a line under `## [Unreleased]`, in the group **Added**, **Changed**, **Fixed** or **Security**.
+- For a release, move these lines to a section `## [X.Y.Z] - Unreleased`, start it with a few lines on the main topics, and add its link at the end of the file.
+- A beta uses the section of the version it leads to, or its own (`## [X.Y.Z-beta.1]`) if there is one.
+- A stable release needs its date in the heading: `## [X.Y.Z] - 2026-12-25`. The workflow stops if it still says *Unreleased*. Change the links at the end of the file from `master` to the tag as well.
 
-What users can do now, and where to find it.
+Write what changed for users, in plain words. Under *Before you update*, list anything they must do: a new variable, a changed default, a step for the agents. To see the text before a release:
 
-## Fixes
-
-- What was wrong, and what happens now.
-
-## Settings
-
-New environment variables or settings, if any.
-
-## What's Changed
-* <Pull request title> by @<author> in <pull request link>
-
-**Full Changelog**: https://github.com/Thoemmy/kontama/compare/vX.Y.(Z-1)...vX.Y.Z
+```bash
+.github/scripts/release-notes.sh 2.0.0-beta.1
 ```
 
-Mention anything users must do when they update: a new variable, a changed default, a step for the agents. Agents can be updated from the Hosts page after the main Kontama has been updated (see [Updating](../user/updating.md)).
+If the workflow stops because of the changelog, no image was built. Fix the changelog on `master`, delete the release and its tag on GitHub, and publish it again. Don't start the workflow by hand instead: that skips the check, and the release keeps its old text.

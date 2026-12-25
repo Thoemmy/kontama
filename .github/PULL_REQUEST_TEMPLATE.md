@@ -29,6 +29,7 @@ Please delete any options that are not relevant.
 - [ ] My changes generate no new warnings
 - [ ] A bug fix or new feature has a check in the UI tests, and I ran the suites it touches: <!-- which ones -->
 - [ ] New texts are in `en.json` and `de.json`, and the docs match the change
+- [ ] Users notice the change: `CHANGELOG.md` has a line under *Unreleased* (or the next version)
 - [ ] For a change to the interface: checked in light and dark, and on phone width
 - [ ] If an AI tool wrote part of this: it followed [AGENTS.md](https://github.com/Thoemmy/kontama/blob/master/AGENTS.md), and I have read and understood every line
 
