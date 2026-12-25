@@ -44,6 +44,7 @@
 </template>
 
 <script>
+import { composeProjectName } from "../../../common/stack-name";
 import { STACK_CONTEXT } from "./stack/context";
 
 /** Editor for the stack's top-level networks */
@@ -148,7 +149,7 @@ export default {
                 if (res.ok) {
                     this.externalNetworkList = res.dockerNetworkList.filter((n) => {
                         // Filter out this stack networks
-                        if (n.startsWith(this.stack.name + "_")) {
+                        if (n.startsWith(composeProjectName(this.stack.name ?? "") + "_")) {
                             return false;
                         }
                         // They should be not supported.

@@ -21,7 +21,7 @@ editor/admin split weaker than it looks.
 
 ### 5.1 Stack names are not validated outside `save` — path traversal up to `rm -rf` — High
 
-**Status: ✅ Fixed.** Every stack action now goes through `Stack.getStack`, which accepts only a plain folder name (`^[a-z0-9_-]+$`) and answers "Stack not found" otherwise; `delete()` also checks that the folder is directly inside the stacks folder before `rm`. Tested in the e2e suite `review` (getStack/deleteStack/startStack with `..`, `../decoy`, `nextcloud/data`, `""`, …).
+**Status: ✅ Fixed.** Every stack action now goes through `Stack.getStack`, which accepts only a plain folder name (`^[a-zA-Z0-9_-]+$`; upper case letters since the follow-up fix, new stacks stay lower case) and answers "Stack not found" otherwise; `delete()` also checks that the folder is directly inside the stacks folder before `rm`. Tested in the e2e suite `review` (getStack/deleteStack/startStack with `..`, `../decoy`, `nextcloud/data`, `""`, …).
 
 `Stack.validate()` (`stack.ts:139`) checks `^[a-z0-9_-]+$`, but only
 `save()` calls it. `getStack`, `deleteStack`, `startStack`, `stopStack`,

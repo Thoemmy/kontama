@@ -25,6 +25,7 @@ import checkVersion from "./check-version";
 import dayjs from "dayjs";
 import { R } from "redbean-node";
 import { genSecret, isDev, LooseObject } from "../common/util-common";
+import { setStackNamesDir } from "./stack-names";
 import { generatePasswordHash } from "./password-hash";
 import { Bean } from "redbean-node/dist/bean";
 import { Arguments, Config, KontamaSocket } from "./util-server";
@@ -221,6 +222,7 @@ export class KontamaServer {
         this.config.stacksDir = args.stacksDir || envSetting("STACKS_DIR") || defaultStacksDir;
         this.config.enableConsole = args.enableConsole || envSetting("ENABLE_CONSOLE") === "true" || false;
         this.stacksDir = this.config.stacksDir;
+        setStackNamesDir(this.stacksDir);
 
         log.debug("server", this.config);
 

@@ -4,6 +4,7 @@
  * and removing unused ones.
  */
 import childProcessAsync from "promisify-child-process";
+import { stackNamer } from "./stack-names";
 import { log } from "./log";
 import { parseBytes } from "./stack-details";
 import { ImageResult, ImageUpdateChecker } from "./image-updates";
@@ -114,6 +115,7 @@ export async function usersByImage(): Promise<Map<string, ImageUser[]>> {
     if (!Array.isArray(list)) {
         throw new Error("docker inspect printed no container list" + (res instanceof Error ? ": " + res.message : ""));
     }
+    const stackNameOf = stackNamer();
     for (const obj of list) {
         const image = String(obj.Image ?? "");
         if (!image) {
@@ -123,7 +125,7 @@ export async function usersByImage(): Promise<Map<string, ImageUser[]>> {
         const entry = users.get(image) ?? [];
         entry.push({
             container: String(obj.Name ?? "").replace(/^\//, ""),
-            project: String(labels["com.docker.compose.project"] ?? ""),
+            project: stackNameOf(String(labels["com.docker.compose.project"] ?? "")),
             service: String(labels["com.docker.compose.service"] ?? ""),
             running: obj.State?.Running === true,
         });

@@ -36,6 +36,7 @@
  * made by hand as `external`.
  */
 import { computed, getCurrentInstance, onMounted, reactive, ref } from "vue";
+import { composeProjectName } from "../../../../common/stack-name";
 import DkButton from "../ui/DkButton.vue";
 import MountForm from "./MountForm.vue";
 import type { MountDraft, VolumeOption } from "./MountForm.vue";
@@ -137,7 +138,7 @@ const volumeOptions = computed<VolumeOption[]>(() => {
             note: stackName.value,
         });
     }
-    const prefix = stackName.value + "_";
+    const prefix = composeProjectName(stackName.value) + "_";
     for (const volume of hostVolumes.value) {
         if (volume.anonymous) {
             continue;
@@ -204,7 +205,7 @@ function declareVolume(name: string) {
     }
     // A volume on the host that compose didn't make for this stack: use it as it is
     const existing = hostVolumes.value.find(volume => volume.name === name);
-    const ownName = `${stackName.value}_${name}`;
+    const ownName = `${composeProjectName(stackName.value)}_${name}`;
     const own = hostVolumes.value.some(volume => volume.name === ownName);
     volumes[name] = existing && !own ? { external: true } : {};
 }

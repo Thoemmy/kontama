@@ -48,6 +48,10 @@ Most background work is off by default and switched on per host in the settings.
 
 SQLite runs in WAL mode. Migrations are TypeScript files named by date in `backend/migrations/`; knex runs the new ones at every start. A migration has an `up` and a `down` and is never changed once released: a later change gets a new file.
 
+### Stack names and compose projects
+
+A stack's name is its folder name. Compose turns it into a lower case project name, so `Keycloak` runs as project `keycloak`. `backend/stack-names.ts` translates projects back to stack names where Docker's labels are read; `composeProjectName()` in `common/stack-name.ts` goes the other way, for label filters and volume names. Only new stacks have to be lower case (`isNewStackName()`), and a new name can't share a project with an existing folder.
+
 ### How Docker is used
 
 Kontama calls the `docker` command-line tool; it doesn't use the Docker API directly. Stacks are run with `docker compose` in their folder, so a stack started from Kontama behaves exactly like one started from a shell.

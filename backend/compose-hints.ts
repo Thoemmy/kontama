@@ -6,9 +6,9 @@
  */
 import { Settings } from "./settings";
 import { ValidationError } from "./util-server";
+import { isStackName } from "../common/stack-name";
 
 const KEY = "composeHintsHidden";
-const STACK_NAME = /^[a-z0-9_-]+$/;
 /** e.g. latest:web, ports:web:8080 */
 const HINT_ID = /^[a-z_]+:[^\s]{1,200}$/;
 const MAX_PER_STACK = 200;
@@ -18,7 +18,7 @@ const MAX_PER_STACK = 200;
  * @param stack Stack name
  */
 function checkStack(stack: unknown): asserts stack is string {
-    if (typeof stack !== "string" || !STACK_NAME.test(stack)) {
+    if (!isStackName(stack)) {
         throw new ValidationError("Invalid stack name");
     }
 }

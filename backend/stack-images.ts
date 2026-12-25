@@ -6,6 +6,7 @@ import fs from "fs";
 import path from "path";
 import dotenv from "dotenv";
 import { parse as parseYAML } from "yaml";
+import { composeProjectName } from "../common/stack-name";
 import { envsubstYAML } from "../common/compose-yaml";
 import { effectiveCompose } from "./stack-files";
 import type { Stack } from "./stack";
@@ -50,7 +51,7 @@ export async function startImages(stack: Stack, allProfiles = false): Promise<St
     if (!config) {
         return null;
     }
-    const project = typeof config.name === "string" ? config.name : stack.name;
+    const project = typeof config.name === "string" ? config.name : composeProjectName(stack.name);
     const services = config.services && typeof config.services === "object" ? config.services as Record<string, Record<string, unknown> | null> : {};
     const list: StartImage[] = [];
     for (const [ service, def ] of Object.entries(services)) {

@@ -2,6 +2,8 @@
 
 A stack is one folder in the stacks folder with a compose file, and optionally an `.env` file and anything else the stack needs. Kontama reads and writes these files; `docker compose` can still be used on them directly.
 
+New stacks get a lower case name. Folders you made yourself may contain upper case letters: `Keycloak` appears under that name, while Docker calls its project `keycloak`. Don't keep two folders that differ only in upper and lower case: for Docker they are the same project.
+
 ## The stack list
 
 ![The stacks page](../img/stacks.png)

@@ -40,7 +40,8 @@ elif [[ "$1" == "compose" && " $* " == *" ls "* ]]; then
   echo '[{"Name":"demo","Status":"running(1)","ConfigFiles":"/x/demo/compose.yaml"},{"Name":"nextcloud","Status":"running(3)","ConfigFiles":"/x/nextcloud/compose.yaml"},{"Name":"jellyfin","Status":"running(2)","ConfigFiles":"/x/jellyfin/compose.yaml"},{"Name":"paperless","Status":"exited(1)","ConfigFiles":"/x/paperless/compose.yaml"},{"Name":"traefik","Status":"running(1)","ConfigFiles":"/elsewhere/traefik/compose.yaml"}]'
 elif [[ "$1" == "compose" && " $* " == *" logs "* ]]; then
   ts() { date -u +%Y-%m-%dT%H:%M:%S.%NZ; }
-  case "$(basename "$PWD")" in
+  # compose lowercases the folder name for the project
+  case "$(basename "$PWD" | tr A-Z a-z)" in
     nextcloud)
       printf 'app-1    | %s 172.18.0.1 - - "GET /status.php HTTP/1.1" 200 1203
 ' "$(ts)"
@@ -70,7 +71,8 @@ elif [[ "$1" == "compose" && " $* " == *" logs "* ]]; then
   esac
 elif [[ "$1" == "compose" && " $* " == *" ps "* ]]; then
   if grep -qE "^  (\./|/)" compose.yaml 2>/dev/null; then echo "validating $PWD/compose.yaml: volumes additional properties not allowed" >&2; exit 15; fi
-  case "$(basename "$PWD")" in
+  # compose lowercases the folder name for the project
+  case "$(basename "$PWD" | tr A-Z a-z)" in
     nextcloud)
       echo '{"Service":"app","State":"running","Health":"healthy","Name":"nextcloud-app-1"}'
       echo '{"Service":"db","State":"running","Health":"unhealthy","Name":"nextcloud-db-1"}'
