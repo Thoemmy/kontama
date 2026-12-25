@@ -18,19 +18,18 @@ for (let i = 0; i < 118; i++) {
 await import(process.env.E2E_REPO + "/backend/index.ts");
 
 // Test only: 7 days of 5-minute blocks, with a quiet night and a gap (Kontama was down)
-const redbean = await import(process.env.E2E_REPO + "/node_modules/redbean-node/dist/redbean-node.js");
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const R = (redbean as any).R ?? (redbean as any).default.R;
+// `database.db` is set once the server has connected, so it is read each time
+const database = await import(process.env.E2E_REPO + "/backend/database.ts");
 for (let i = 0; i < 120; i++) {
     try {
-        await R.knex("container_stats").count("* as n");
+        await database.db("container_stats").count("* as n");
         break;
     } catch (e) {
         await new Promise(r => setTimeout(r, 500));
     }
 }
 StatsHistory.instance.persist = true;
-await R.knex("container_stats").delete();
+await database.db("container_stats").delete();
 const BLOCK = 5 * 60 * 1000;
 const first = now - now % BLOCK - 7 * 24 * 12 * BLOCK;
 const rows = [];
@@ -48,6 +47,6 @@ for (let b = first; b < now - now % BLOCK - BLOCK; b += BLOCK) {
     add("nextcloud-redis-1", wave(k, 0.3, 0.2, 9), 12 * 1048576);
 }
 for (let i = 0; i < rows.length; i += 300) {
-    await R.knex("container_stats").insert(rows.slice(i, i + 300));
+    await database.db("container_stats").insert(rows.slice(i, i + 300));
 }
 console.log("seeded blocks", rows.length);

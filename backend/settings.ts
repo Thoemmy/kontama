@@ -1,4 +1,4 @@
-import { R } from "redbean-node";
+import { db } from "./database";
 import { log } from "./log";
 import { LooseObject } from "../common/util-common";
 
@@ -51,9 +51,8 @@ export class Settings {
             return v;
         }
 
-        const value = await R.getCell("SELECT `value` FROM setting WHERE `key` = ? ", [
-            key,
-        ]);
+        const row = await db("setting").where({ key }).first("value");
+        const value = row ? row.value : null;
 
         try {
             const v = JSON.parse(value);
@@ -78,17 +77,9 @@ export class Settings {
      * @returns {Promise<void>}
      */
     static async set(key : string, value : object | string | number | boolean, type : string | null = null) {
-
-        let bean = await R.findOne("setting", " `key` = ? ", [
-            key,
-        ]);
-        if (!bean) {
-            bean = R.dispense("setting");
-            bean.key = key;
-        }
-        bean.type = type;
-        bean.value = JSON.stringify(value);
-        await R.store(bean);
+        await db("setting").insert({ key,
+            type,
+            value: JSON.stringify(value) }).onConflict("key").merge([ "type", "value" ]);
 
         Settings.deleteCache([ key ]);
     }
@@ -99,9 +90,7 @@ export class Settings {
      * @returns Settings
      */
     static async getSettings(type : string) {
-        const list = await R.getAll("SELECT `key`, `value` FROM setting WHERE `type` = ? ", [
-            type,
-        ]);
+        const list = await db("setting").where({ type }).select("key", "value");
 
         const result : LooseObject = {};
 
@@ -128,19 +117,15 @@ export class Settings {
         const promiseList = [];
 
         for (const key of keyList) {
-            let bean = await R.findOne("setting", " `key` = ? ", [
-                key
-            ]);
+            const value = JSON.stringify(data[key]);
+            const row = await db("setting").where({ key }).first("id", "type");
 
-            if (bean == null) {
-                bean = R.dispense("setting");
-                bean.type = type;
-                bean.key = key;
-            }
-
-            if (bean.type === type) {
-                bean.value = JSON.stringify(data[key]);
-                promiseList.push(R.store(bean));
+            if (!row) {
+                promiseList.push(db("setting").insert({ key,
+                    type,
+                    value }));
+            } else if (row.type === type) {
+                promiseList.push(db("setting").where({ id: row.id }).update({ value }));
             }
         }
 

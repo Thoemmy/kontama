@@ -5,7 +5,7 @@ import { callbackError, callbackResult, checkLogin, KontamaSocket } from "../uti
 import { LooseObject } from "../../common/util-common";
 import { recordAudit } from "../audit";
 import { createJoinToken, endpointOfUrl, rotateAgentKey, selfUpdateAgent } from "../agent-links";
-import { R } from "redbean-node";
+import { db } from "../database";
 
 export class ManageAgentSocketHandler extends SocketHandler {
 
@@ -55,7 +55,7 @@ export class ManageAgentSocketHandler extends SocketHandler {
             try {
                 checkLogin(socket);
                 const data = (requestData && typeof requestData === "object" ? requestData : {}) as LooseObject;
-                const user = await R.knex("user").where({ id: socket.userID }).first();
+                const user = await db("user").where({ id: socket.userID }).first();
                 const result = await createJoinToken(data.name, user?.username ?? "");
                 recordAudit({ action: "agent_join_token_created",
                     socket,
@@ -187,7 +187,7 @@ export class ManageAgentSocketHandler extends SocketHandler {
  */
 async function headlessAgent(endpoint: unknown) {
     const row = typeof endpoint === "string" && endpoint
-        ? await R.knex("agent").where({ url: "agent://" + endpoint,
+        ? await db("agent").where({ url: "agent://" + endpoint,
             kind: "agent" }).first()
         : undefined;
     if (!row) {

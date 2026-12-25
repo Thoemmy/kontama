@@ -33,7 +33,7 @@
  */
 import childProcessAsync from "promisify-child-process";
 import crypto from "crypto";
-import { R } from "redbean-node";
+import { db } from "./database";
 import { log } from "./log";
 import { runToolContainer, withCertificateHint } from "./tool-container";
 import { Settings } from "./settings";
@@ -1035,10 +1035,10 @@ export class SignatureChecker {
             encoding: "utf-8",
         });
         const ids = [ ...new Set((res.stdout?.toString() ?? "").split("\n").map(s => s.trim()).filter(Boolean)) ];
-        const rows = await R.knex("image_signature").select("image_id");
+        const rows = await db("image_signature").select("image_id");
         const gone = rows.map((row: { image_id: string }) => row.image_id).filter((id: string) => !ids.includes(id));
         if (gone.length > 0) {
-            await R.knex("image_signature").whereIn("image_id", gone).delete();
+            await db("image_signature").whereIn("image_id", gone).delete();
         }
         await Settings.set("sigCheckLastRun", new Date().toISOString(), "general");
         return this.checkImages(ids);
@@ -1087,7 +1087,7 @@ export class SignatureChecker {
     protected async checkOne(id: string) {
         const [ image ] = await inspectImages([ id ]);
         if (!image) {
-            await R.knex("image_signature").where("image_id", id).delete();
+            await db("image_signature").where("image_id", id).delete();
             return;
         }
         const row = {
@@ -1184,7 +1184,7 @@ export class SignatureChecker {
                 row.message = registryError(e);
             }
         }
-        await R.knex("image_signature").insert(row).onConflict("image_id").merge();
+        await db("image_signature").insert(row).onConflict("image_id").merge();
         log.info("signatures", `${image.ref}: ${row.status}${row.message ? " (" + row.message + ")" : ""}`);
     }
 
@@ -1233,7 +1233,7 @@ export class SignatureChecker {
 
     /** @returns The latest check of each image, by image ID */
     async summaries(): Promise<Map<string, ImageSignature>> {
-        const rows = await R.knex("image_signature").select();
+        const rows = await db("image_signature").select();
         const rules = await signatureRules();
         return new Map(rows.map((row: Record<string, unknown>) => [ String(row.image_id), withAttested(signatureOf(row), rules) ]));
     }
@@ -1244,7 +1244,7 @@ export class SignatureChecker {
      * @returns Signature, or null when not checked
      */
     async imageSignature(id: string): Promise<ImageSignature | null> {
-        const row = await R.knex("image_signature").where("image_id", id).first();
+        const row = await db("image_signature").where("image_id", id).first();
         return row ? withAttested(signatureOf(row), await signatureRules()) : null;
     }
 }

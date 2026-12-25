@@ -17,7 +17,7 @@
 import { transferLimit } from "./http-rate-limit";
 import crypto from "crypto";
 import express, { Express, Request, Response, Router as ExpressRouter } from "express";
-import { R } from "redbean-node";
+import { db } from "./database";
 import type { Knex } from "knex";
 import { Router } from "./router";
 import { KontamaServer } from "./kontama-server";
@@ -103,7 +103,7 @@ export function parsePackages(data: unknown): ImagePackage[] {
  * @param packages Packages from its latest scan
  */
 export async function storePackages(imageId: string, packages: ImagePackage[]) {
-    await R.knex.transaction(async (trx: Knex.Transaction) => {
+    await db.transaction(async (trx: Knex.Transaction) => {
         await trx("image_package").where("image_id", imageId).delete();
         for (let i = 0; i < packages.length; i += 200) {
             await trx("image_package").insert(packages.slice(i, i + 200).map(p => ({ image_id: imageId,
@@ -118,7 +118,7 @@ export async function storePackages(imageId: string, packages: ImagePackage[]) {
  */
 export async function dropPackages(imageIds: string[]) {
     for (let i = 0; i < imageIds.length; i += 500) {
-        await R.knex("image_package").whereIn("image_id", imageIds.slice(i, i + 500)).delete();
+        await db("image_package").whereIn("image_id", imageIds.slice(i, i + 500)).delete();
     }
 }
 
@@ -128,7 +128,7 @@ export async function dropPackages(imageIds: string[]) {
  * @returns Packages, by name
  */
 export async function imagePackages(imageId: string): Promise<ImagePackage[]> {
-    const rows = await R.knex("image_package")
+    const rows = await db("image_package")
         .select("name", "version", "type", "purl", "licenses", "target")
         .where("image_id", imageId)
         .orderBy([ "name", "version" ]);
@@ -147,7 +147,7 @@ export async function searchPackages(query: string): Promise<{ matches: PackageM
             more: false };
     }
     const like = `%${namePart.replace(/[\\%_]/g, c => "\\" + c)}%`;
-    const rows = await R.knex("image_package as p")
+    const rows = await db("image_package as p")
         .join("image_scan as s", "s.image_id", "p.image_id")
         .select("p.name", "p.version", "p.type", "p.purl", "p.licenses", "p.image_id", "s.image_ref")
         .where((q: Knex.QueryBuilder) => q.whereRaw("lower(p.name) like ? escape '\\'", [ like ]).orWhereRaw("lower(p.purl) like ? escape '\\'", [ like ]))

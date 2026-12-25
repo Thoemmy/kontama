@@ -4,7 +4,7 @@
  * Shown on the home dashboard and the activity page; the newest MAX_ENTRIES
  * are kept.
  */
-import { R } from "redbean-node";
+import { db } from "./database";
 import type { Knex } from "knex";
 import { log } from "./log";
 import { detailWithReason } from "./action-reason";
@@ -65,7 +65,7 @@ export async function usernameOf(socket: KontamaSocket): Promise<string | undefi
         return undefined;
     }
     if (!usernames.has(socket.userID)) {
-        const user = await R.findOne("user", " id = ? ", [ socket.userID ]);
+        const user = await db("user").where({ id: socket.userID }).first();
         if (user) {
             usernames.set(socket.userID, user.username);
         }
@@ -80,7 +80,7 @@ export async function usernameOf(socket: KontamaSocket): Promise<string | undefi
  */
 export async function recordActivity(entry: ActivityInput): Promise<void> {
     try {
-        const [ id ] = await R.knex("activity").insert({
+        const [ id ] = await db("activity").insert({
             created_date: new Date().toISOString(),
             stack_name: entry.stack,
             action: entry.action,
@@ -89,7 +89,7 @@ export async function recordActivity(entry: ActivityInput): Promise<void> {
             detail: detailWithReason(entry.detail) ?? null,
         });
         if (typeof id === "number" && id > MAX_ENTRIES) {
-            await R.knex("activity").where("id", "<=", id - MAX_ENTRIES).delete();
+            await db("activity").where("id", "<=", id - MAX_ENTRIES).delete();
         }
     } catch (e) {
         log.warn("activity", "Could not record activity: " + (e instanceof Error ? e.message : e));
@@ -128,7 +128,7 @@ export async function recordUserActivity(socket: KontamaSocket, stack: string, a
  * @returns Time in milliseconds by compose project
  */
 export async function stackDeletions(): Promise<Map<string, number>> {
-    const rows = await R.knex("activity").where("action", "delete").orderBy("id").select("stack_name", "created_date");
+    const rows = await db("activity").where("action", "delete").orderBy("id").select("stack_name", "created_date");
     return new Map(rows.map((row: { stack_name: string; created_date: string }) => [ composeProjectName(row.stack_name), new Date(row.created_date).getTime() ]));
 }
 
@@ -138,7 +138,7 @@ export async function stackDeletions(): Promise<Map<string, number>> {
  * @returns Entries, newest first
  */
 export async function getActivity(limit = 20): Promise<ActivityEntry[]> {
-    const rows = await R.knex("activity").orderBy("id", "desc").limit(Math.max(1, Math.min(limit, 100)));
+    const rows = await db("activity").orderBy("id", "desc").limit(Math.max(1, Math.min(limit, 100)));
     return rows.map(entryOf);
 }
 
@@ -176,7 +176,7 @@ export function activityQuery(input: unknown): ActivityQuery {
  */
 export async function activityPage(query: ActivityQuery): Promise<{ entries: ActivityEntry[]; hasMore: boolean; stacks: string[] }> {
     const limit = query.limit ?? 50;
-    const q = R.knex("activity").orderBy("id", "desc").limit(limit + 1);
+    const q = db("activity").orderBy("id", "desc").limit(limit + 1);
     if (query.before) {
         q.where("id", "<", query.before);
     }
@@ -210,7 +210,7 @@ export async function activityPage(query: ActivityQuery): Promise<{ entries: Act
         });
     }
     const rows = await q;
-    const stacks = await R.knex("activity").distinct("stack_name").whereNot("stack_name", "").orderBy("stack_name");
+    const stacks = await db("activity").distinct("stack_name").whereNot("stack_name", "").orderBy("stack_name");
     return {
         entries: rows.slice(0, limit).map(entryOf),
         hasMore: rows.length > limit,
@@ -244,7 +244,7 @@ const CHANGE_ACTIONS = [ "deploy", "update", "git_sync", "git_import", "git_auto
  * @returns The entry, or null when the log has none
  */
 export async function lastStackChange(stack: string): Promise<ActivityEntry | null> {
-    const row = await R.knex("activity").where("stack_name", stack).whereIn("action", CHANGE_ACTIONS).orderBy("id", "desc").first();
+    const row = await db("activity").where("stack_name", stack).whereIn("action", CHANGE_ACTIONS).orderBy("id", "desc").first();
     return row ? entryOf(row) : null;
 }
 

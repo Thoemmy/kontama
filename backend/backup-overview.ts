@@ -9,7 +9,7 @@ import fs from "fs";
 import fsAsync from "fs/promises";
 import path from "path";
 import zlib from "zlib";
-import { R } from "redbean-node";
+import { db } from "./database";
 import { KontamaServer } from "./kontama-server";
 import { ValidationError } from "./util-server";
 import { BackupTest, backupFileFor, checkVolumeName, listBackups, saveBackupInfo, VolumeBackup } from "./volume-backups";
@@ -64,7 +64,7 @@ export async function backupOverview(server: KontamaServer): Promise<BackupOverv
     const [ backups, { volumes }, jobRows ] = await Promise.all([
         listBackups(server),
         listVolumes(server),
-        R.knex("scheduled_job").where("kind", "backup").orderBy("id") as Promise<{ id: number; target_type: string; target: string; keep: number; enabled: number | boolean; next_run_at: string | null }[]>,
+        db("scheduled_job").where("kind", "backup").orderBy("id") as Promise<{ id: number; target_type: string; target: string; keep: number; enabled: number | boolean; next_run_at: string | null }[]>,
     ]);
 
     // The jobs that back up each volume; each keeps its own backups. A backup

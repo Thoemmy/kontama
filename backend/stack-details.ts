@@ -10,7 +10,7 @@
  */
 import childProcessAsync from "promisify-child-process";
 import { composeProjectName } from "../common/stack-name";
-import { R } from "redbean-node";
+import { db } from "./database";
 import { log } from "./log";
 
 /** Seconds between two samples */
@@ -231,7 +231,7 @@ export class StatsHistory {
         }
         if (this.persist && now - this.lastPrune > HOUR_MS) {
             this.lastPrune = now;
-            R.knex("container_stats").where("bucket", "<", now - KEEP_MS).delete()
+            db("container_stats").where("bucket", "<", now - KEEP_MS).delete()
                 .catch((e : unknown) => log.debug("statsHistory", e));
         }
     }
@@ -247,11 +247,11 @@ export class StatsHistory {
             return;
         }
         (async () => {
-            const row = await R.knex("container_stats").where({ container: name,
+            const row = await db("container_stats").where({ container: name,
                 bucket: block.bucket }).first();
             if (row) {
                 const samples = row.samples + block.samples;
-                await R.knex("container_stats").where({ container: name,
+                await db("container_stats").where({ container: name,
                     bucket: block.bucket }).update({
                     cpu: (row.cpu * row.samples + block.cpu) / samples,
                     cpu_max: Math.max(row.cpu_max, block.cpuMax),
@@ -260,7 +260,7 @@ export class StatsHistory {
                     samples,
                 });
             } else {
-                await R.knex("container_stats").insert({
+                await db("container_stats").insert({
                     container: name,
                     bucket: block.bucket,
                     cpu: block.cpu / block.samples,
@@ -299,7 +299,7 @@ export class StatsHistory {
         const size = range === "24h" ? BLOCK_MS : HOUR_MS;
         const rows : { container : string; bucket : number; cpu : number; cpu_max : number; memory : number; memory_max : number; samples : number }[] = [];
         if (this.persist && names.length > 0) {
-            const stored = await R.knex("container_stats").whereIn("container", names).where("bucket", ">=", from - from % size).orderBy("bucket");
+            const stored = await db("container_stats").whereIn("container", names).where("bucket", ">=", from - from % size).orderBy("bucket");
             for (const row of stored) {
                 rows.push({ ...row,
                     bucket: Number(row.bucket),

@@ -3,13 +3,14 @@ import composerize from "composerize";
 import { SocketHandler } from "../socket-handler.js";
 import { KontamaServer } from "../kontama-server";
 import { log } from "../log";
-import { R } from "redbean-node";
+import { db } from "../database";
 import { loginGuard } from "../rate-limiter";
 
 /** Answer to a sign-in that has to wait; the tests look for this text */
 const LOGIN_LIMITED = "Too frequently, try again later.";
 import { generatePasswordHash, needRehashPassword, shake256, SHAKE256_LENGTH, verifyPassword } from "../password-hash";
-import { User } from "../models/user";
+import { resetPassword, UserRow } from "../models/user";
+import dayjs from "dayjs";
 import {
     callbackError,
     callbackResult,
@@ -46,17 +47,17 @@ export class MainSocketHandler extends SocketHandler {
                     throw new Error("Password is too weak. It should contain alphabetic and numeric characters. It must be at least 6 characters in length.");
                 }
 
-                if ((await R.knex("user").count("id as count").first()).count !== 0) {
+                if ((await db("user").count("id as count").first())?.count !== 0) {
                     throw new Error("Kontama has been initialized. If you want to run setup again, please delete the database.");
                 }
 
-                const user = R.dispense("user");
-                user.username = username;
-                user.password = generatePasswordHash(password);
-                // The first account is the admin
-                user.role = "admin";
-                user.created_date = R.isoDateTime();
-                await R.store(user);
+                await db("user").insert({
+                    username,
+                    password: generatePasswordHash(password),
+                    // The first account is the admin
+                    role: "admin",
+                    created_date: dayjs().format("YYYY-MM-DD HH:mm:ss"),
+                });
 
                 server.needSetup = false;
                 recordAudit({ action: "setup",
@@ -120,21 +121,20 @@ export class MainSocketHandler extends SocketHandler {
                 const data = (who && typeof who === "object" ? who : {}) as { username?: unknown; role?: unknown };
                 const username = typeof data.username === "string" && data.username ? data.username.slice(0, 255) : "control";
                 const role = isRole(data.role) ? data.role : "viewer";
-                let row = await R.knex("user").where({ username }).first();
+                const row = await db("user").where({ username }).first();
                 if (!row) {
-                    await R.knex("user").insert({
+                    await db("user").insert({
                         username,
                         password: generatePasswordHash(crypto.randomBytes(32).toString("base64url")),
                         role,
                         active: true,
                         auth_source: "control",
-                        created_date: R.knex.fn.now(),
+                        created_date: db.fn.now(),
                     });
                 } else if (row.role !== role) {
-                    await R.knex("user").where({ id: row.id }).update({ role });
+                    await db("user").where({ id: row.id }).update({ role });
                 }
-                row = await R.knex("user").where({ username }).first();
-                const user = await R.findOne("user", " id = ? ", [ row.id ]) as User;
+                const user: UserRow = await db("user").where({ username }).first();
                 // The role of this session, also if the account says otherwise
                 user.role = role;
                 await server.afterLogin(socket, user);
@@ -214,10 +214,11 @@ export class MainSocketHandler extends SocketHandler {
         socket.on("renewToken", async (callback : unknown) => {
             try {
                 checkLogin(socket);
-                if (!socket.sessionId || await R.findOne("session_revoked", " sid = ? ", [ socket.sessionId ])) {
+                if (!socket.sessionId || await db("session_revoked").where({ sid: socket.sessionId }).first()) {
                     throw new ValidationError("No session");
                 }
-                const user = await R.findOne("user", " id = ? AND active = 1 ", [ socket.userID ]) as User | null;
+                const user: UserRow | undefined = await db("user").where({ id: socket.userID,
+                    active: true }).first();
                 if (!user) {
                     throw new ValidationError("authUserInactiveOrDeleted");
                 }
@@ -270,9 +271,8 @@ export class MainSocketHandler extends SocketHandler {
                 }
 
                 const checked = await doubleCheckPassword(socket, password.currentPassword);
-                // A plain bean here, without the model's methods
-                await User.resetPassword(checked.id, password.newPassword);
-                const user = await R.findOne("user", " id = ? ", [ checked.id ]) as User;
+                await resetPassword(checked.id, password.newPassword);
+                const user: UserRow = await db("user").where({ id: checked.id }).first();
 
                 server.disconnectAllSocketClients(user.id, socket.id);
                 recordAudit({ action: "password_changed",
@@ -532,9 +532,8 @@ export class MainSocketHandler extends SocketHandler {
         log.debug("auth", `Login by ${migrate ? "stored token" : "session cookie"}. IP=${clientIP}`);
         try {
             const decoded = await verifyToken(server, token);
-            const user = await R.findOne("user", " username = ? AND active = 1 ", [
-                decoded.username,
-            ]) as User;
+            const user: UserRow | undefined = await db("user").where({ username: decoded.username,
+                active: true }).first();
 
             if (!user) {
                 log.info("auth", `Inactive or deleted user ${decoded.username}. IP=${clientIP}`);
@@ -570,23 +569,20 @@ export class MainSocketHandler extends SocketHandler {
         }
     }
 
-    async login(username : string, password : string) : Promise<User | null> {
+    async login(username : string, password : string) : Promise<UserRow | null> {
         if (typeof username !== "string" || typeof password !== "string") {
             return null;
         }
 
         // Accounts from single sign-on have no password of their own
-        const user = await R.findOne("user", " username = ? AND active = 1 AND auth_source = 'local' ", [
-            username,
-        ]) as User;
+        const user: UserRow | undefined = await db("user").where({ username,
+            active: true,
+            auth_source: "local" }).first();
 
         if (user && verifyPassword(password, user.password)) {
             // Upgrade the hash to bcrypt
             if (needRehashPassword(user.password)) {
-                await R.exec("UPDATE `user` SET password = ? WHERE id = ? ", [
-                    generatePasswordHash(password),
-                    user.id,
-                ]);
+                await resetPassword(user.id, password);
             }
             return user;
         }

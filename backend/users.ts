@@ -6,7 +6,7 @@
  * demoted, deactivated or removed, and nobody changes their own role or
  * active state or removes themselves.
  */
-import { R } from "redbean-node";
+import { db } from "./database";
 import { passwordStrength } from "check-password-strength";
 import crypto from "crypto";
 import { generatePasswordHash } from "./password-hash";
@@ -68,7 +68,7 @@ function toInfo(row: Record<string, unknown>): UserInfo {
  * @returns Users, by name
  */
 export async function listUsers(): Promise<UserInfo[]> {
-    const rows = await R.knex("user").select("id", "username", "role", "active", "auth_source", "email", "created_date", "last_login").orderBy("username");
+    const rows = await db("user").select("id", "username", "role", "active", "auth_source", "email", "created_date", "last_login").orderBy("username");
     return rows.map(toInfo);
 }
 
@@ -81,7 +81,7 @@ async function getUser(id: unknown): Promise<UserInfo> {
     if (typeof id !== "number" || !Number.isInteger(id)) {
         throw new ValidationError("Unknown user");
     }
-    const row = await R.knex("user").where({ id }).first();
+    const row = await db("user").where({ id }).first();
     if (!row) {
         throw new ValidationError("Unknown user");
     }
@@ -104,7 +104,7 @@ export function checkPassword(password: unknown): asserts password is string {
  * @returns How many
  */
 async function otherActiveAdmins(exceptId: number): Promise<number> {
-    const row = await R.knex("user").where({ role: "admin",
+    const row = await db("user").where({ role: "admin",
         active: true }).whereNot({ id: exceptId }).count("id as count").first();
     return Number(row?.count ?? 0);
 }
@@ -123,16 +123,16 @@ export async function addUser(data: unknown): Promise<UserInfo> {
         throw new ValidationError("Unknown role");
     }
     checkPassword(password);
-    const taken = await R.knex("user").whereRaw("lower(username) = ?", [ username.toLowerCase() ]).first();
+    const taken = await db("user").whereRaw("lower(username) = ?", [ username.toLowerCase() ]).first();
     if (taken) {
         throw new ValidationError("This username is taken");
     }
-    const [ id ] = await R.knex("user").insert({
+    const [ id ] = await db("user").insert({
         username,
         password: generatePasswordHash(password),
         role,
         active: true,
-        created_date: R.knex.fn.now(),
+        created_date: db.fn.now(),
     });
     return getUser(Number(id));
 }
@@ -171,7 +171,7 @@ export async function updateUser(selfId: number, id: unknown, changes: unknown):
     if (before.role === "admin" && before.active && !staysAdmin && await otherActiveAdmins(before.id) === 0) {
         throw new ValidationError("Kontama needs at least one active admin");
     }
-    await R.knex("user").where({ id: before.id }).update(update);
+    await db("user").where({ id: before.id }).update(update);
     return { before,
         after: await getUser(before.id) };
 }
@@ -188,7 +188,7 @@ export async function resetUserPassword(id: unknown, password: unknown): Promise
         throw new ValidationError("This account signs in through single sign-on and has no password");
     }
     checkPassword(password);
-    await R.knex("user").where({ id: user.id }).update({ password: generatePasswordHash(password) });
+    await db("user").where({ id: user.id }).update({ password: generatePasswordHash(password) });
     return user;
 }
 
@@ -206,7 +206,7 @@ export async function deleteUser(selfId: number, id: unknown): Promise<UserInfo>
     if (user.role === "admin" && user.active && await otherActiveAdmins(user.id) === 0) {
         throw new ValidationError("Kontama needs at least one active admin");
     }
-    await R.knex("user").where({ id: user.id }).delete();
+    await db("user").where({ id: user.id }).delete();
     forgetUsername(user.id);
     return user;
 }
@@ -216,7 +216,7 @@ export async function deleteUser(selfId: number, id: unknown): Promise<UserInfo>
  * @param id User ID
  */
 export async function touchLogin(id: number): Promise<void> {
-    await R.knex("user").where({ id }).update({ last_login: R.knex.fn.now() });
+    await db("user").where({ id }).update({ last_login: db.fn.now() });
 }
 
 /**
@@ -233,7 +233,7 @@ async function freeUsername(wanted: string): Promise<string> {
     }
     for (let n = 0; n < 1000; n++) {
         const name = n === 0 ? base : `${base}-sso${n === 1 ? "" : n}`;
-        const taken = await R.knex("user").whereRaw("lower(username) = ?", [ name.toLowerCase() ]).first();
+        const taken = await db("user").whereRaw("lower(username) = ?", [ name.toLowerCase() ]).first();
         if (!taken) {
             return name;
         }
@@ -252,10 +252,10 @@ async function freeUsername(wanted: string): Promise<string> {
  * @returns The user, whether it was created, and its row for the session
  */
 export async function oidcUser(subject: string, name: string, email: string, role: Role): Promise<{ user: UserInfo; created: boolean }> {
-    const row = await R.knex("user").where({ oidc_subject: subject }).first();
+    const row = await db("user").where({ oidc_subject: subject }).first();
     if (row) {
         if (email && row.email !== email) {
-            await R.knex("user").where({ id: row.id }).update({ email });
+            await db("user").where({ id: row.id }).update({ email });
         }
         return { user: await getUser(Number(row.id)),
             created: false };
@@ -263,7 +263,7 @@ export async function oidcUser(subject: string, name: string, email: string, rol
     const username = await freeUsername(name);
     // A password nobody knows: the session token is tied to the password
     // hash, and the password login refuses these accounts anyway
-    const [ id ] = await R.knex("user").insert({
+    const [ id ] = await db("user").insert({
         username,
         password: generatePasswordHash(crypto.randomBytes(32).toString("base64url")),
         role,
@@ -271,7 +271,7 @@ export async function oidcUser(subject: string, name: string, email: string, rol
         auth_source: "oidc",
         oidc_subject: subject,
         email: email || null,
-        created_date: R.knex.fn.now(),
+        created_date: db.fn.now(),
     });
     return { user: await getUser(Number(id)),
         created: true };

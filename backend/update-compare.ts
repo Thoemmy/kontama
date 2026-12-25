@@ -13,7 +13,7 @@
  * is kept in the table update_scan.
  */
 import childProcessAsync from "promisify-child-process";
-import { R } from "redbean-node";
+import { db } from "./database";
 import { log } from "./log";
 import { ValidationError } from "./util-server";
 import { imageDetails, listImages } from "./images";
@@ -336,7 +336,7 @@ export async function compareState(id: string): Promise<CompareState> {
         return state;
     }
     const [ row, scan ] = await Promise.all([
-        R.knex("update_scan").where("ref", target).first(),
+        db("update_scan").where("ref", target).first(),
         VulnScanner.instance?.imageScan(image.id),
     ]);
     if (!row || !scan) {
@@ -420,7 +420,7 @@ async function runCompare(id: string, ref: string, target: string, platform: str
             scan = await scanner.imageScan(local.id);
         }
         if (scan) {
-            await R.knex("update_scan").insert({
+            await db("update_scan").insert({
                 ref: target,
                 digest: remote.digest,
                 platform,
@@ -435,10 +435,10 @@ async function runCompare(id: string, ref: string, target: string, platform: str
         }
     }
 
-    const row = await R.knex("update_scan").where("ref", target).first();
+    const row = await db("update_scan").where("ref", target).first();
     const fresh = row && row.digest === remote.digest && row.platform === platform && Date.now() - Date.parse(row.scanned_at) < REMOTE_SCAN_MAX_AGE;
     if (fresh) {
-        await R.knex("update_scan").where("ref", target).update({
+        await db("update_scan").where("ref", target).update({
             download_bytes: size.downloadBytes,
             total_bytes: size.totalBytes,
         });
@@ -448,7 +448,7 @@ async function runCompare(id: string, ref: string, target: string, platform: str
     const insecure = registryBase(imageRef.registry).startsWith("http://");
     const raw = await scanner.withTrivy(() => runTrivyRemote(target, platform, trivyImage, creds, insecure));
     const report = parseTrivyReport(raw);
-    await R.knex("update_scan").insert({
+    await db("update_scan").insert({
         ref: target,
         digest: remote.digest,
         platform,
@@ -468,7 +468,7 @@ async function runCompare(id: string, ref: string, target: string, platform: str
  * @returns How many were dropped
  */
 export async function dropStaleCompares(): Promise<number> {
-    const rows: { ref: string; scanned_at: string }[] = await R.knex("update_scan").select("ref", "scanned_at");
+    const rows: { ref: string; scanned_at: string }[] = await db("update_scan").select("ref", "scanned_at");
     if (rows.length === 0) {
         return 0;
     }
@@ -478,7 +478,7 @@ export async function dropStaleCompares(): Promise<number> {
         .filter(row => !targets.has(row.ref) || !(Date.now() - Date.parse(row.scanned_at) < COMPARE_MAX_AGE))
         .map(row => row.ref);
     for (let i = 0; i < stale.length; i += 200) {
-        await R.knex("update_scan").whereIn("ref", stale.slice(i, i + 200)).delete();
+        await db("update_scan").whereIn("ref", stale.slice(i, i + 200)).delete();
     }
     if (stale.length > 0) {
         log.info("update-compare", `Dropped ${stale.length} stale comparisons`);
