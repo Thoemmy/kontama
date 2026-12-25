@@ -192,7 +192,7 @@ import DkDangerDialog from "../components/ui/DkDangerDialog.vue";
 import { reasonArgs } from "../components/ui/dangerReason";
 import PageTabs from "../components/PageTabs.vue";
 import ObjectHistory from "../components/ObjectHistory.vue";
-import { hostFromRoute } from "../components/HostPicker.vue";
+import { hostFromRoute } from "../hosts";
 import MountStatus from "../components/volumes/MountStatus.vue";
 import VolumeFiles from "../components/volumes/VolumeFiles.vue";
 import VolumeBackups from "../components/volumes/VolumeBackups.vue";

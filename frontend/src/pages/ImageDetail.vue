@@ -529,7 +529,7 @@ import UpdateCompare from "../components/images/UpdateCompare.vue";
 import VersionFinder from "../components/images/VersionFinder.vue";
 import PageTabs from "../components/PageTabs.vue";
 import ObjectHistory from "../components/ObjectHistory.vue";
-import { hostFromRoute } from "../components/HostPicker.vue";
+import { hostFromRoute } from "../hosts";
 import VulnBadges from "../components/scans/VulnBadges.vue";
 import SignatureBadge from "../components/signatures/SignatureBadge.vue";
 import UpdateCell from "../components/images/UpdateCell.vue";

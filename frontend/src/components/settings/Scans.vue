@@ -1,7 +1,5 @@
 <template>
     <div class="scans-page">
-        <HostPicker />
-
         <p v-if="!status && error" class="scans-page__error" role="alert">{{ error }}</p>
 
         <SettingsCard :title="$t('scanSettingsTitle')" :description="$t('scanSettingsDesc')">
@@ -77,7 +75,7 @@
 import { computed, getCurrentInstance, onBeforeUnmount, ref, watch } from "vue";
 import { useRoute } from "vue-router";
 import { useI18n } from "vue-i18n";
-import HostPicker, { hostFromRoute } from "../HostPicker.vue";
+import { hostFromRoute } from "../../hosts";
 import DkButton from "../ui/DkButton.vue";
 import DkSwitch from "../ui/DkSwitch.vue";
 import SettingsCard from "./SettingsCard.vue";

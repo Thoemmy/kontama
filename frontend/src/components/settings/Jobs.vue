@@ -1,7 +1,5 @@
 <template>
     <div class="jobs-page">
-        <HostPicker />
-
         <SettingsCard :title="$t('scheduledJobs')" :description="$t('scheduledJobsDesc')" flush>
             <template #actions>
                 <DkButton id="job-add" size="sm" variant="primary" icon="plus" @click="dialog = { job: undefined }">{{ $t("jobAdd") }}</DkButton>
@@ -75,7 +73,7 @@ import DkErrorState from "../ui/DkErrorState.vue";
 import { computed, getCurrentInstance, onBeforeUnmount, ref, watch } from "vue";
 import { useRoute } from "vue-router";
 import { useI18n } from "vue-i18n";
-import HostPicker, { hostFromRoute } from "../HostPicker.vue";
+import { hostFromRoute } from "../../hosts";
 import DkButton from "../ui/DkButton.vue";
 import DkMenu from "../ui/DkMenu.vue";
 import DkMenuItem from "../ui/DkMenuItem.vue";

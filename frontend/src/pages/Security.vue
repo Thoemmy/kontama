@@ -1,7 +1,6 @@
 <template>
     <div class="security-page">
         <DkPageHeader :title="$t('Security')">
-            <template #meta><HostPicker /></template>
             <template #actions>
                 <span v-if="overview?.enabled" class="security-page__feeds" :class="{ 'security-page__feeds--error': !!overview.feeds.error }" :title="overview.feeds.error ?? ''">
                     <font-awesome-icon v-if="overview.feeds.error" icon="triangle-exclamation" aria-hidden="true" />
@@ -319,7 +318,7 @@ import { computed, getCurrentInstance, onBeforeUnmount, reactive, ref, watch } f
 import { useRoute, useRouter } from "vue-router";
 import { useI18n } from "vue-i18n";
 import DkButton from "../components/ui/DkButton.vue";
-import HostPicker, { hostFromRoute } from "../components/HostPicker.vue";
+import { hostFromRoute } from "../hosts";
 import PageTabs from "../components/PageTabs.vue";
 import ScanDialog from "../components/scans/ScanDialog.vue";
 import ThreatTags from "../components/scans/ThreatTags.vue";

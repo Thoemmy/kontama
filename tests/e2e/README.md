@@ -52,7 +52,7 @@ The `UI tests` jobs in `.github/workflows/ci.yml` run on every pull request and 
 | `scans`, `security`, `sbom`, `signatures`, `enforcement` | Vulnerability scans, the Security page, package lists and SBOMs, image signatures, enforcement |
 | `activity`, `logs`, `meta`, `objhistory` | Activity log, audit and server logs, who changed what on stack, image and volume pages |
 | `users`, `oidc`, `session`, `csp`, `tlsca` | Users and roles, single sign-on, the session cookie, security headers, extra root certificates |
-| `agents` | Headless agents: install, join, stacks through the link, files, update, new key, removal |
+| `agents` | Headless agents: install, join, stacks through the link, files, update, new key, removal; the host switcher |
 | `bugs`, `fixes16`, `review`, `rowactions` | Regressions, code review fixes, stack row actions |
 | `docshots` | Not in a full run: the screenshots in `docs/img` |
 

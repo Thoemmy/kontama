@@ -22,7 +22,7 @@
             <div class="rail__scroll">
                 <div v-for="group in navGroups" :key="group.key" class="rail__group">
                     <p v-if="! navCollapsed" class="rail__group-title">{{ group.label }}</p>
-                    <router-link v-for="item in group.items" :key="item.to" :to="item.to" class="rail__item" active-class="" exact-active-class="" :class="{ active: item.active }" :title="navCollapsed ? item.label : undefined" :aria-label="item.label" :aria-current="item.active ? 'page' : undefined">
+                    <router-link v-for="item in group.items" :key="item.to" :to="hostLink(item.to)" class="rail__item" active-class="" exact-active-class="" :class="{ active: item.active }" :title="navCollapsed ? item.label : undefined" :aria-label="item.label" :aria-current="item.active ? 'page' : undefined">
                         <font-awesome-icon :icon="item.icon" fixed-width aria-hidden="true" class="rail__icon" />
                         <span v-if="! navCollapsed" class="rail__label">{{ item.label }}</span>
                         <span v-if="item.count" class="rail__count" :title="item.countTitle" aria-hidden="true">{{ item.count }}</span>
@@ -50,6 +50,7 @@
                 </button>
             </div>
         </header>
+        <HostSwitcher v-if="$root.isMobile && $root.loggedIn" block class="mobile-host" />
 
         <main :class="{ 'with-rail': ! $root.isMobile && $root.loggedIn, 'with-rail--collapsed': navCollapsed }">
             <div v-if="$root.socketIO.connecting" class="container mt-5">
@@ -70,15 +71,15 @@
                 <div><font-awesome-icon icon="home" /></div>
                 {{ $t("home") }}
             </router-link>
-            <router-link to="/images">
+            <router-link :to="hostLink('/images')">
                 <div><font-awesome-icon icon="cubes" /></div>
                 {{ $t("images") }}
             </router-link>
-            <router-link to="/volumes" :class="{ active: $route.path.startsWith('/networks') || $route.path.startsWith('/volumes/') || $route.path.startsWith('/backups') }">
+            <router-link :to="hostLink('/volumes')" :class="{ active: $route.path.startsWith('/networks') || $route.path.startsWith('/volumes/') || $route.path.startsWith('/backups') }">
                 <div><font-awesome-icon icon="hard-drive" /></div>
                 {{ $t("volumes") }}
             </router-link>
-            <router-link v-if="$root.can('admin')" to="/console">
+            <router-link v-if="$root.can('admin')" :to="hostLink('/console')">
                 <div><font-awesome-icon icon="terminal" /></div>
                 {{ $t("console") }}
             </router-link>
@@ -101,6 +102,8 @@ import EnforcementDialog from "../components/enforcement/EnforcementDialog.vue";
 import DkBanner from "../components/ui/DkBanner.vue";
 import EnvChip from "../components/ui/EnvChip.vue";
 import DkNotificationCenter from "../components/ui/DkNotificationCenter.vue";
+import HostSwitcher from "../components/HostSwitcher.vue";
+import { hostLink } from "../hosts";
 import { stackSummary } from "../components/hostData";
 import { EXITED, RUNNING } from "../../../common/util-common";
 
@@ -116,6 +119,7 @@ export default {
         EnforcementDialog,
         DkBanner,
         EnvChip,
+        HostSwitcher,
     },
 
     data() {
@@ -228,6 +232,8 @@ export default {
     },
 
     methods: {
+        hostLink,
+
         /** Fold the sidebar to icons or open it again; remembered in this browser */
         toggleNav() {
             this.navCollapsed = !this.navCollapsed;
@@ -500,6 +506,10 @@ main {
     padding: var(--dk-space-3) var(--dk-space-4);
     margin-bottom: var(--dk-space-3);
     background-color: var(--dk-color-surface-header);
+}
+
+.mobile-host {
+    margin: 0 var(--dk-space-3) var(--dk-space-3);
 }
 
 .mobile-header__brand {

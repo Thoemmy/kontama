@@ -14,8 +14,8 @@
             </header>
 
             <DkEmptyState v-if="all.length === 0" class="dk-panel__state" icon="layer-group" :title="$t('noStacksTitle')" :text="$t('noStacksText')">
-                <DkButton to="/settings/git" size="sm" variant="outline-neutral" icon="code-branch">{{ $t("gitRepositories") }}</DkButton>
-                <DkButton to="/templates" size="sm" variant="outline-neutral" icon="shapes">{{ $t("fromTemplate") }}</DkButton>
+                <DkButton :to="hostLink('/settings/git')" size="sm" variant="outline-neutral" icon="code-branch">{{ $t("gitRepositories") }}</DkButton>
+                <DkButton :to="hostLink('/templates')" size="sm" variant="outline-neutral" icon="shapes">{{ $t("fromTemplate") }}</DkButton>
                 <DkButton needs="editor" to="/compose" size="sm" variant="primary" icon="plus">{{ $t("newStack") }}</DkButton>
             </DkEmptyState>
             <DkEmptyState v-else-if="rows.length === 0" compact class="dk-panel__state" :title="$t('noMatchTitle')" :text="$t('noMatchText')">
@@ -121,6 +121,7 @@ import SecurityGrade from "./stack/SecurityGrade.vue";
 import type { StackSecurity } from "./stack/SecurityGrade.vue";
 import { EXITED, RUNNING } from "../../../common/util-common";
 import { finishTask, startTask } from "../tasks";
+import { hostLink } from "../hosts";
 
 interface ListStack {
     name: string;

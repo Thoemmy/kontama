@@ -2,7 +2,6 @@
     <div class="git-page">
         <header class="git-page__head">
             <h1 v-if="!inSettings" class="dk-page-title git-page__title">{{ $t("gitRepositories") }}</h1>
-            <HostPicker />
             <div class="git-page__actions">
                 <DkButton needs="editor" size="sm" variant="outline-neutral" icon="rotate" :loading="refreshing === 'all'" :disabled="!!refreshing || repos.length === 0" @click="refresh()">{{ $t("checkForChanges") }}</DkButton>
                 <DkButton needs="admin" size="sm" variant="primary" icon="plus" @click="dialog = { kind: 'add' }">{{ $t("addRepository") }}</DkButton>
@@ -88,7 +87,7 @@ import DkMenu from "../components/ui/DkMenu.vue";
 import DkMenuItem from "../components/ui/DkMenuItem.vue";
 import DkDangerDialog from "../components/ui/DkDangerDialog.vue";
 import { reasonArgs } from "../components/ui/dangerReason";
-import HostPicker, { hostFromRoute } from "../components/HostPicker.vue";
+import { hostFromRoute } from "../hosts";
 import RepoDialog from "../components/git/RepoDialog.vue";
 import ImportDialog from "../components/git/ImportDialog.vue";
 import GitStatePill from "../components/git/GitStatePill.vue";

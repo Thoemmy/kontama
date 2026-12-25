@@ -29,10 +29,6 @@
                     <font-awesome-icon icon="search" class="backups-toolbar__search-icon" aria-hidden="true" />
                     <input id="backups-search" v-model="search" type="search" class="form-control form-control-sm" :placeholder="$t('searchBackups')" :aria-label="$t('searchBackups')">
                 </div>
-                <select v-if="endpoints.length > 1" id="backups-host" v-model="host" class="form-select form-select-sm backups-toolbar__select" :aria-label="$t('host')">
-                    <option value="*">{{ $t("activityAllHosts") }}</option>
-                    <option v-for="endpoint in endpoints" :key="endpoint" :value="endpoint">{{ hostName(endpoint) }}</option>
-                </select>
                 <span class="backups-toolbar__spacer" />
                 <DkButton id="backups-refresh" size="sm" variant="outline-neutral" icon="rotate" :loading="loading" :title="$t('refresh')" :aria-label="$t('refresh')" @click="load" />
             </header>
@@ -53,7 +49,7 @@
             <template v-else>
                 <DkSkeleton v-if="loading && groups.length === 0 && !loaded" :rows="4" />
                 <DkEmptyState v-else-if="backups.length === 0" class="dk-panel__state" icon="box-archive" :title="$t('noBackupsTitle')" :text="$t('noBackupsText')">
-                    <DkButton to="/volumes" size="sm" variant="outline-neutral" icon="hard-drive">{{ $t("volumes") }}</DkButton>
+                    <DkButton :to="hostLink('/volumes')" size="sm" variant="outline-neutral" icon="hard-drive">{{ $t("volumes") }}</DkButton>
                 </DkEmptyState>
                 <DkEmptyState v-else-if="groups.length === 0" compact class="dk-panel__state" :title="$t('noMatchTitle')" :text="$t('noMatchText')">
                     <DkButton size="sm" variant="outline-neutral" @click="clearFilters">{{ $t("clearFilters") }}</DkButton>
@@ -117,7 +113,7 @@
             </template>
         </section>
 
-        <p class="backups-page__note">{{ $t("backupsWhere") }} <code>data/backups/volumes/</code> · <router-link to="/settings/jobs">{{ $t("backupJobsLink") }}</router-link></p>
+        <p class="backups-page__note">{{ $t("backupsWhere") }} <code>data/backups/volumes/</code> · <router-link :to="hostLink('/settings/jobs')">{{ $t("backupJobsLink") }}</router-link></p>
 
         <DkDangerDialog
             :model-value="!!removeTarget"
@@ -159,6 +155,7 @@ import { ago, backupTransferURL, volumeLink } from "../components/volumes/volume
 import type { BackupTest, VolumeBackup } from "../components/volumes/volumes";
 import { formatBytes, localDateTime } from "../components/stack/stackDetails";
 import { utcText } from "../components/logs/logTime";
+import { ALL_HOSTS, hostFilterFromRoute, hostLink } from "../hosts";
 
 type Retention = { type: "job"; keep: number; rank: number; jobId: number } | { type: "manual" };
 
@@ -188,7 +185,8 @@ const root = getCurrentInstance()?.proxy?.$root as any;
 
 const text = (v: unknown) => typeof v === "string" ? v : "";
 const filter = ref<Filter>((FILTERS as readonly string[]).includes(text(route.query.filter)) ? text(route.query.filter) as Filter : "all");
-const host = ref(text(route.query.host) || "*");
+// Set by the host switcher in the top bar
+const host = computed(() => hostFilterFromRoute(route.query.host));
 const search = ref(text(route.query.q));
 
 const backups = ref<Row[]>([]);
@@ -203,7 +201,7 @@ let generation = 0;
 
 // From this page's own root, so it follows hosts that connect after a reload
 const endpoints = computed<string[]>(() => root?.loggedIn ? Object.keys(root.agentList ?? {}).filter(e => root.agentStatusList[e] === "online") : []);
-const shownEndpoints = computed(() => host.value === "*" ? endpoints.value : endpoints.value.filter(e => e === host.value));
+const shownEndpoints = computed(() => host.value === ALL_HOSTS ? endpoints.value : endpoints.value.filter(e => e === host.value));
 const showHost = computed(() => endpoints.value.length > 1);
 
 /**
@@ -478,7 +476,7 @@ function syncQuery() {
     if (filter.value !== "all") {
         query.filter = filter.value;
     }
-    if (host.value !== "*") {
+    if (host.value !== ALL_HOSTS) {
         query.host = host.value;
     }
     if (search.value.trim()) {
@@ -488,10 +486,7 @@ function syncQuery() {
 }
 
 watch(filter, syncQuery);
-watch(host, () => {
-    syncQuery();
-    load();
-});
+watch(host, load);
 let searchTimer: ReturnType<typeof setTimeout> | undefined;
 watch(search, () => {
     clearTimeout(searchTimer);
@@ -604,10 +599,6 @@ function clearFilters() {
     transform: translateY(-50%);
     color: var(--dk-color-placeholder);
     font-size: var(--dk-font-size-xs);
-}
-
-.backups-toolbar__select {
-    width: auto;
 }
 
 .backups-toolbar__spacer {

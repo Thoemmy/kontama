@@ -1,7 +1,6 @@
 <template>
     <div class="volumes-page">
         <DkPageHeader :title="$t('volumes')">
-            <template #meta><HostPicker /></template>
             <template v-if="$root?.isMobile" #actions><StorageSwitch /></template>
         </DkPageHeader>
 
@@ -193,7 +192,7 @@ import DkMenuItem from "../components/ui/DkMenuItem.vue";
 import DkModal from "../components/ui/DkModal.vue";
 import DkDangerDialog from "../components/ui/DkDangerDialog.vue";
 import { reasonArgs } from "../components/ui/dangerReason";
-import HostPicker, { hostFromRoute } from "../components/HostPicker.vue";
+import { hostFromRoute } from "../hosts";
 import FilterTiles from "../components/FilterTiles.vue";
 import VolumeName from "../components/volumes/VolumeName.vue";
 import MountStatus from "../components/volumes/MountStatus.vue";

@@ -1,7 +1,6 @@
 <template>
     <div class="networks-page">
         <DkPageHeader :title="$t('networks')">
-            <template #meta><HostPicker /></template>
             <template v-if="$root?.isMobile" #actions><StorageSwitch /></template>
         </DkPageHeader>
 
@@ -170,7 +169,7 @@ import DkButton from "../components/ui/DkButton.vue";
 import DkModal from "../components/ui/DkModal.vue";
 import DkDangerDialog from "../components/ui/DkDangerDialog.vue";
 import { reasonArgs } from "../components/ui/dangerReason";
-import HostPicker, { hostFromRoute } from "../components/HostPicker.vue";
+import { hostFromRoute } from "../hosts";
 import FilterTiles from "../components/FilterTiles.vue";
 import StorageSwitch from "../components/volumes/StorageSwitch.vue";
 import NetworkName from "../components/networks/NetworkName.vue";

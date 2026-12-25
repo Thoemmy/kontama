@@ -1,7 +1,6 @@
 <template>
     <div class="images-page">
         <DkPageHeader :title="$t('images')">
-            <template #meta><HostPicker /></template>
         </DkPageHeader>
 
         <!-- Figures that are also the filters -->
@@ -309,7 +308,7 @@ import DkMenu from "../components/ui/DkMenu.vue";
 import DkMenuItem from "../components/ui/DkMenuItem.vue";
 import DkDangerDialog from "../components/ui/DkDangerDialog.vue";
 import { reasonArgs } from "../components/ui/dangerReason";
-import HostPicker, { hostFromRoute } from "../components/HostPicker.vue";
+import { hostFromRoute } from "../hosts";
 import FilterTiles, { type FilterTile } from "../components/FilterTiles.vue";
 import ImageName from "../components/images/ImageName.vue";
 import ImageUsers from "../components/images/ImageUsers.vue";
