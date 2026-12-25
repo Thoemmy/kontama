@@ -77,6 +77,8 @@ The [documentation](./docs/README.md) covers everything in detail, with screensh
 - Questions and feature ideas: https://github.com/Thoemmy/kontama/discussions
 - Translations: Kontama is in English and German; for another language, see the [translation guide](./frontend/src/lang/README.md)
 - Pull requests: please read the [guide](./CONTRIBUTING.md) first
+- Vulnerabilities: report them privately, as the [security policy](./SECURITY.md) describes
+- What changed in each release: [changelog](./CHANGELOG.md)
 
 ## FAQ
 
