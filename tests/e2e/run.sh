@@ -24,7 +24,7 @@ export KONTAMA_EPSS_URL="http://localhost:5055/epss"
 # Four groups of about the same length, in the order of a full run. A new
 # suite goes into one of them.
 GROUP1="auto git area details editor mobile5 stack palette dash interact theme logs8 images"
-GROUP2="volumes table update picker files bugs networks transfer fixes16 gitint templates csp"
+GROUP2="volumes table update picker files bugs networks transfer fixes16 gitint containers templates csp"
 GROUP3="arcane rowactions voldetail history settings registries scans security sbom imagedetail updates"
 GROUP4="signatures enforcement activity logs jobs backups hints hardening health users tlsca oidc review session notify meta objhistory reasons governance agents"
 ALL="$GROUP1 $GROUP2 $GROUP3 $GROUP4"
@@ -99,8 +99,9 @@ node "$W/registry.js" > "$W/registry.log" 2>&1 &
 E2E_WORK="$W" node "$W/oidc.js" > "$W/oidc.log" 2>&1 &
 rm -f "$W/oidc-calls.log"
 cd "$E2E_REPO" || exit 1
+# KONTAMA_AGENT_CONTAINER: the container the server takes for its own (containers suite)
 # One trusted proxy: the logs suite checks which X-Forwarded-For entry counts
-PATH="$W/fakebin:$PATH" KONTAMA_DATA_DIR="$W/dk-data" KONTAMA_STACKS_DIR="$W/dk-stacks" KONTAMA_TRUST_PROXY=1 \
+PATH="$W/fakebin:$PATH" KONTAMA_DATA_DIR="$W/dk-data" KONTAMA_STACKS_DIR="$W/dk-stacks" KONTAMA_TRUST_PROXY=1 KONTAMA_AGENT_CONTAINER=kontama-self \
     NODE_EXTRA_CA_CERTS="$W/extra-ca.pem" nohup npx tsx "$W/seed-start.mts" > "$W/server.log" 2>&1 &
 for _ in $(seq 60); do
     grep -aq Listening "$W/server.log" && break

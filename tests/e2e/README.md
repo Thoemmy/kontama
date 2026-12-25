@@ -44,6 +44,7 @@ The `UI tests` jobs in `.github/workflows/ci.yml` run on every pull request and 
 | `dash`, `health` | Home dashboard, container health |
 | `stack`, `details`, `editor`, `logs8`, `update`, `history`, `hints`, `hardening` | Stack page: services, details and charts, editor, logs, update, metric history, compose hints, hardening checks and grades |
 | `area`, `mobile5`, `interact`, `palette`, `theme`, `table`, `notify`, `reasons`, `governance` | Layout, phone layout, menus and dialogs, command palette, themes, data tables, notification centre, disabled actions, destructive actions |
+| `containers` | Containers without a stack: list, actions, logs, roles, enforcement |
 | `images`, `imagedetail`, `updates` | Images, the image page, image updates |
 | `volumes`, `voldetail`, `files`, `transfer`, `picker`, `backups`, `networks` | Volumes and their files, backups, downloads and uploads, the storage picker, the backup overview, networks |
 | `git`, `gitint`, `auto` | Git sync, its interval, auto-deploy |
