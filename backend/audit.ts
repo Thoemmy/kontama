@@ -38,7 +38,7 @@ const CATEGORY_ACTIONS: Record<AuditCategory, string[]> = {
     jobs: [ "job_saved", "job_enabled", "job_deleted", "job_run", "image_pinned" ],
     git: [ "git_repo_added", "git_repo_updated", "git_repo_removed", "git_stack_linked", "git_stack_unlinked", "git_auto_deploy" ],
     access: [ "console_opened", "shell_opened", "backup_downloaded" ],
-    data: [ "volume_created", "volume_removed", "volumes_removed", "volume_restored", "backup_created", "backup_tested", "backup_deleted", "image_pulled", "image_removed", "images_pruned", "network_created", "network_removed", "networks_pruned", "stack_path_deleted", "stack_deleted", "volume_path_deleted" ],
+    data: [ "volume_created", "volume_removed", "volumes_removed", "volume_restored", "backup_created", "backup_tested", "backup_deleted", "image_pulled", "image_removed", "images_pruned", "network_created", "network_removed", "networks_pruned", "stack_path_deleted", "stack_deleted", "container_removed", "volume_path_deleted" ],
 };
 
 /** An entry as the audit page shows it */
@@ -251,6 +251,8 @@ const AGENT_EVENTS: Record<string, AgentAudit> = {
     volumeDeletePath: { action: "volume_path_deleted",
         target: a => `${str(a[0])}/${str(a[1])}` },
     deleteStack: { action: "stack_deleted",
+        target: a => a[0] },
+    removeContainer: { action: "container_removed",
         target: a => a[0] },
     deleteStackPath: { action: "stack_path_deleted",
         target: a => `${str(a[0])}/${str(a[1])}` },

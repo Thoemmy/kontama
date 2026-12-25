@@ -172,6 +172,10 @@ export function getCombinedTerminalName(endpoint : string, stack : string) {
     return "combined-" + endpoint + "-" + stack;
 }
 
+export function getContainerLogsTerminalName(endpoint : string, container : string) {
+    return "container-logs-" + endpoint + "-" + container;
+}
+
 export function getContainerExecTerminalName(endpoint : string, stackName : string, container : string, index : number) {
     return "container-exec-" + endpoint + "-" + stackName + "-" + container + "-" + index;
 }

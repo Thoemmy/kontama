@@ -66,7 +66,7 @@ export class EnforcementBlocked extends Error {
 }
 
 /** Actions that start containers and are checked */
-export type EnforcedAction = "deploy" | "start" | "restart" | "update" | "start_service" | "restart_service" | "pull" | "job_update" | "git_deploy";
+export type EnforcedAction = "deploy" | "start" | "restart" | "update" | "start_service" | "restart_service" | "start_container" | "restart_container" | "pull" | "job_update" | "git_deploy";
 
 const CRITICAL: Severity = "critical";
 
@@ -254,14 +254,15 @@ export interface Actor {
  * @param action What was asked
  * @param blocked Blocked images
  * @param actor Who asked
+ * @param container Container without a stack that was to start
  */
-async function decide(stack: string, action: EnforcedAction, blocked: BlockedImage[], actor: Actor) {
+async function decide(stack: string, action: EnforcedAction, blocked: BlockedImage[], actor: Actor, container = "") {
     if (blocked.length === 0) {
         return;
     }
     const verdict = goesAhead(actor) ? "enforce_override" : "enforce_blocked";
     const why = verdict === "enforce_override" && actor.reason ? ` · Reason: ${actor.reason.slice(0, 300)}` : "";
-    const detail = (blockedSummary(blocked) + why).slice(0, 900);
+    const detail = ((container ? container + ": " : "") + blockedSummary(blocked) + why).slice(0, 900);
     if (actor.quiet) {
         // Recorded by the caller
     } else if (actor.socket) {
@@ -422,6 +423,24 @@ export async function enforceUnchanged(server: KontamaServer, stack: Stack, serv
     for (const ref of changed) {
         gate.ids.set(imageKey(ref), now.get(imageKey(ref)) ?? "");
     }
+}
+
+/**
+ * Before a container without a stack starts: check the image it was made
+ * from. That is an image ID, so a tag that moved since doesn't matter.
+ * @param container Container
+ * @param container.name Its name
+ * @param container.image Image reference it was made with, to show
+ * @param container.imageId Image ID it runs
+ * @param action What was asked
+ * @param actor Who asked
+ * @throws EnforcementBlocked when the image fails and the user didn't
+ * choose to go ahead anyway
+ */
+export async function enforceContainer(container: { name: string; image: string; imageId: string }, action: EnforcedAction, actor: Actor) {
+    const blocked = await checkImages([ container.imageId ]);
+    await decide("", action, blocked.map(item => ({ ...item,
+        image: container.image || item.image })), actor, container.name);
 }
 
 /**

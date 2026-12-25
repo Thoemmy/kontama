@@ -18,7 +18,7 @@ const MAX_ENTRIES = 2000;
 /** Kinds of entries, for the activity page's filter */
 export const ACTIVITY_CATEGORIES = [ "stack", "exited", "git", "jobs", "enforcement" ] as const;
 export type ActivityCategory = typeof ACTIVITY_CATEGORIES[number];
-const STACK_ACTIONS = [ "deploy", "save", "delete", "start", "stop", "restart", "update", "down", "start_service", "stop_service", "restart_service" ];
+const STACK_ACTIONS = [ "deploy", "save", "delete", "start", "stop", "restart", "update", "down", "start_service", "stop_service", "restart_service", "start_container", "stop_container", "restart_container" ];
 
 export interface ActivityEntry {
     id: number;

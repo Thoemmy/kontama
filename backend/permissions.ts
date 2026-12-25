@@ -38,7 +38,7 @@ const VIEWER_EVENTS = [
     "stackLastChange", "objectLastChange", "objectHistory",
     // Stacks
     "getStack", "requestStackList", "serviceStatusList", "dockerStats", "getDockerNetworkList", "composeHintsHidden", "imageUsers", "stackFiles",
-    "enforcementStatus", "gitRepoList", "gitStackStatus", "gitStackDiff",
+    "containerList", "containerLogs", "leaveContainerLogs", "enforcementStatus", "gitRepoList", "gitStackStatus", "gitStackDiff",
     // Images, scans, signatures
     "imageList", "imageDetails", "findVersionTags", "scanStatus", "imageScan", "updateCompare", "securityOverview",
     "imagePackages", "searchPackages", "sbomTicket", "stackScans", "signatureStatus",
@@ -54,6 +54,8 @@ const EDITOR_EVENTS = [
     // Stacks
     "deployStack", "saveStack", "deleteStack", "startStack", "stopStack", "restartStack", "updateStack", "downStack",
     "startService", "stopService", "restartService", "setComposeHintHidden", "deleteStackPath",
+    // Containers without a stack
+    "startContainer", "stopContainer", "restartContainer", "removeContainer",
     // Git-linked stacks
     "gitRefresh", "gitScanRepo", "gitImportStacks", "gitLinkStack", "gitUnlinkStack", "gitSetAutoDeploy", "gitSyncStack",
     // Images

@@ -61,6 +61,7 @@ import { Terminal } from "./terminal";
 import { DashboardSocketHandler } from "./agent-socket-handlers/dashboard-socket-handler";
 import { ImageSocketHandler } from "./agent-socket-handlers/image-socket-handler";
 import { VolumeSocketHandler } from "./agent-socket-handlers/volume-socket-handler";
+import { ContainerSocketHandler } from "./agent-socket-handlers/container-socket-handler";
 import { NetworkSocketHandler } from "./agent-socket-handlers/network-socket-handler";
 import { FilesSocketHandler } from "./agent-socket-handlers/files-socket-handler";
 import { GitSocketHandler } from "./agent-socket-handlers/git-socket-handler";
@@ -116,6 +117,7 @@ export class KontamaServer {
         new DashboardSocketHandler(),
         new ImageSocketHandler(),
         new VolumeSocketHandler(),
+        new ContainerSocketHandler(),
         new NetworkSocketHandler(),
         new FilesSocketHandler(),
         new GitSocketHandler(),
