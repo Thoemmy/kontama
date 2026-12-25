@@ -1,7 +1,7 @@
 <template>
     <div class="image-actions">
         <UpdateMenu v-if="$root.can('editor')" :image="image" :endpoint="endpoint" :name="name" :busy="pulling" @pull="emit('pull', $event)" />
-        <DkMenu class="image-more" size="sm" variant="outline-neutral" icon="ellipsis" align="end" floating :aria-label="`${$t('actions')}: ${name}`">
+        <DkMenu class="image-more" size="sm" variant="outline-neutral" icon="ellipsis" align="end" :aria-label="`${$t('actions')}: ${name}`">
             <DkMenuItem icon="arrow-up-right-from-square" class="image-more__open" :to="imageLink(image.id, endpoint)">{{ $t("imageOpenDetails") }}</DkMenuItem>
             <DkMenuItem v-if="scansOn" needs="editor" icon="shield-halved" class="image-more__scan" :disabled="scanQueued" @click="emit('scan')">{{ $t("scanImage") }}</DkMenuItem>
             <DkMenuItem v-if="sigOn" needs="editor" icon="certificate" class="image-more__sig" :disabled="sigQueued" @click="emit('sign')">{{ $t("sigCheckOne") }}</DkMenuItem>

@@ -18,6 +18,7 @@
             ref="menuEl"
             class="dropdown-menu"
             :class="[{ show: isOpen, 'dropdown-menu-end': align === 'end' }, menuClass]"
+            popover="manual"
             data-bs-popper="static"
             :style="floatStyle"
             role="menu"
@@ -41,6 +42,10 @@
  * A custom trigger goes in the `trigger` slot; bind `attrs` to it and call
  * `toggle` on click. Keyboard: Enter/Space/ArrowDown open, arrows/Home/End
  * move between items, Escape closes and returns focus to the trigger, Tab closes.
+ *
+ * The open menu is a popover: the browser draws it above the whole page, so
+ * no table, panel or bar cuts it off or covers it. It is placed against the
+ * window, next to its trigger.
  */
 import { computed, nextTick, onBeforeUnmount, provide, ref, useId, watch } from "vue";
 import DkButton from "./DkButton.vue";
@@ -58,8 +63,6 @@ const props = withDefaults(defineProps<{
     /** Which edge of the trigger the menu lines up with */
     align?: "start" | "end";
     menuClass?: string | object;
-    /** Place the menu against the window, so a scrolling table doesn't clip it */
-    floating?: boolean;
 }>(), {
     label: undefined,
     ariaLabel: undefined,
@@ -68,7 +71,6 @@ const props = withDefaults(defineProps<{
     icon: undefined,
     align: "start",
     menuClass: undefined,
-    floating: false,
 });
 
 const emit = defineEmits<{
@@ -236,24 +238,8 @@ function onDocumentPointerDown(event: PointerEvent) {
 const floatStyle = ref<Record<string, string> | undefined>(undefined);
 
 /**
- * Floating menus: below the trigger (above it when there's no room), lined
- * up with its start or end edge, kept inside the window
- * @returns {Promise<void>}
- */
-async function place() {
-    if (!props.floating) {
-        return;
-    }
-    floatStyle.value = {
-        position: "fixed",
-        visibility: "hidden",
-    };
-    await nextTick();
-    follow();
-}
-
-/**
- * Put a floating menu next to its trigger
+ * Put the menu next to its trigger: below it (above when there's no room),
+ * lined up with its start or end edge, kept inside the window
  * @returns {void}
  */
 function follow() {
@@ -272,8 +258,9 @@ function follow() {
     let left = props.align === "end" ? at.right - width : at.left;
     left = Math.max(4, Math.min(left, window.innerWidth - width - 4));
     let top = at.bottom + 2;
-    if (top + height > window.innerHeight - 4 && at.top - height - 2 > 4) {
-        top = at.top - height - 2;
+    if (top + height > window.innerHeight - 4) {
+        // No room above either: as low as the window allows
+        top = at.top - height - 2 > 4 ? at.top - height - 2 : Math.max(4, window.innerHeight - height - 4);
     }
     floatStyle.value = {
         position: "fixed",
@@ -285,7 +272,7 @@ function follow() {
 }
 
 /**
- * The page scrolled: a floating menu moves along with its trigger
+ * The page scrolled: the menu moves along with its trigger
  * @param event Scroll event
  * @returns {void}
  */
@@ -296,21 +283,22 @@ function onScroll(event: Event) {
     follow();
 }
 
+// After the render, so the menu has its size when it is placed
 watch(isOpen, (value) => {
     if (value) {
         document.addEventListener("pointerdown", onDocumentPointerDown, true);
-        if (props.floating) {
-            place();
-            window.addEventListener("scroll", onScroll, true);
-            window.addEventListener("resize", onScroll);
-        }
+        menuEl.value?.showPopover();
+        follow();
+        window.addEventListener("scroll", onScroll, true);
+        window.addEventListener("resize", onScroll);
     } else {
         document.removeEventListener("pointerdown", onDocumentPointerDown, true);
         window.removeEventListener("scroll", onScroll, true);
         window.removeEventListener("resize", onScroll);
+        menuEl.value?.hidePopover();
         floatStyle.value = undefined;
     }
-});
+}, { flush: "post" });
 
 onBeforeUnmount(() => {
     document.removeEventListener("pointerdown", onDocumentPointerDown, true);
@@ -329,6 +317,12 @@ defineExpose({
 </script>
 
 <style scoped lang="scss">
+// Longer than the window: the menu scrolls
+.dropdown-menu {
+    max-height: calc(100vh - 8px);
+    overflow-y: auto;
+}
+
 // An icon-only trigger (⋯) needs no caret
 .dk-menu__toggle--icon::after {
     display: none;

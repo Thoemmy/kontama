@@ -104,7 +104,7 @@
                     <ImageUsers v-else :image="row.image" :endpoint="endpoint" />
                 </template>
                 <template #actions="{ row }">
-                    <DkMenu v-if="row.kind === 'group' && $root.can('editor')" class="images-group__menu" size="sm" variant="outline-neutral" icon="ellipsis" align="end" floating :aria-label="`${$t('actions')}: ${row.group.repo}`">
+                    <DkMenu v-if="row.kind === 'group' && $root.can('editor')" class="images-group__menu" size="sm" variant="outline-neutral" icon="ellipsis" align="end" :aria-label="`${$t('actions')}: ${row.group.repo}`">
                         <DkMenuItem icon="trash" danger class="images-group__remove-older" :disabled="olderUnused(row.group).length === 0 || busy" @click="removeOlderTarget = row.group">
                             {{ $t("imageRemoveOlder") }}<template v-if="olderUnused(row.group).length > 0"> · {{ formatBytes(sum(olderUnused(row.group))) }}</template>
                         </DkMenuItem>
@@ -143,7 +143,7 @@
                                 <font-awesome-icon :icon="isOpen(row.group) ? 'chevron-down' : 'chevron-right'" aria-hidden="true" />
                                 <span class="images-group__repo">{{ row.group.repo }}</span>
                             </button>
-                            <DkMenu v-if="$root.can('editor')" class="images-group__menu" size="sm" variant="outline-neutral" icon="ellipsis" align="end" floating :aria-label="`${$t('actions')}: ${row.group.repo}`">
+                            <DkMenu v-if="$root.can('editor')" class="images-group__menu" size="sm" variant="outline-neutral" icon="ellipsis" align="end" :aria-label="`${$t('actions')}: ${row.group.repo}`">
                                 <DkMenuItem icon="trash" danger class="images-group__remove-older" :disabled="olderUnused(row.group).length === 0 || busy" @click="removeOlderTarget = row.group">
                                     {{ $t("imageRemoveOlder") }}
                                 </DkMenuItem>
