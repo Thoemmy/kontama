@@ -21,6 +21,7 @@ Open `http://<your host>:5001`.
 The `compose.yaml` looks like this:
 
 ```yaml
+name: kontama
 services:
   kontama:
     image: ghcr.io/thoemmy/kontama:1

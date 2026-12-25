@@ -45,6 +45,16 @@ docker version --format '{{.Server.Arch}}'
 
 **Single sign-on with allowed domains:** new accounts now need an e-mail address that the provider marks as verified (`email_verified`); the username alone doesn't count any more. Entra ID doesn't send this mark, so turn on *Accept unverified addresses* under Settings → Sign-in & SSO there. Existing accounts are not affected.
 
+**The `compose.yaml` from this repository now sets a project name:** `name: kontama`. If you keep your own file and only change the tag, nothing changes. If you take over the new file and your folder isn't called `kontama`, Compose treats it as another project: the old container keeps running and holds port 5001. Stop it with the old file first, then replace the file and start again:
+
+```bash
+docker compose down
+# replace compose.yaml, then:
+docker compose up -d
+```
+
+Settings and stacks stay where they are, because they are in folders on the host.
+
 ## Verify the Kontama image
 
 Every release image is signed with cosign (keyless, from GitHub Actions) and carries SLSA build provenance:
