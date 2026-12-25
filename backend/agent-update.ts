@@ -10,6 +10,7 @@ import os from "os";
 import childProcessAsync from "promisify-child-process";
 import { log } from "./log";
 import { envSetting } from "./env";
+import { TOOL_LABEL } from "./tool-container";
 
 /** Compose's labels on a container it made */
 const PROJECT = "com.docker.compose.project";
@@ -79,7 +80,7 @@ export async function selfUpdate(): Promise<SelfUpdateResult> {
     // The helper waits a moment, so this answer reaches the main Kontama first
     const helper = `kontama-agent-update-${Date.now()}`;
     await docker([
-        "run", "-d", "--rm", "--name", helper,
+        "run", "-d", "--rm", "--label", TOOL_LABEL, "--name", helper,
         "-v", "/var/run/docker.sock:/var/run/docker.sock",
         "-v", `${workingDir}:${workingDir}`,
         "-w", workingDir,

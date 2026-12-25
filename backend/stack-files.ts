@@ -15,10 +15,12 @@ import dotenv from "dotenv";
 import childProcessAsync from "promisify-child-process";
 import { KontamaServer } from "./kontama-server";
 import { Stack } from "./stack";
+import { TOOL_LABEL } from "./tool-container";
 import { ValidationError } from "./util-server";
 import { listVolumes, mountsOfContainers, MountStatus, MountUser } from "./volumes";
 import { log } from "./log";
 import { HELPER_IMAGE } from "./volume-backups";
+import { composeProjectName, isStackName } from "../common/stack-name";
 
 /** A bind mount of the compose file */
 export interface ComposeMount {
@@ -85,7 +87,6 @@ export interface StackVolume {
     mounts: { service: string; target: string; readOnly: boolean }[];
 }
 
-const STACK_NAME = /^[a-z0-9_-]+$/;
 const MAX_ENTRIES = 1000;
 
 /**
@@ -106,7 +107,7 @@ function isInside(child: string, parent: string): boolean {
  * @returns Absolute path
  */
 function stackDir(server: KontamaServer, stackName: unknown): string {
-    if (typeof stackName !== "string" || !STACK_NAME.test(stackName)) {
+    if (!isStackName(stackName)) {
         throw new ValidationError("Invalid stack name");
     }
     const dir = path.join(server.stacksDir, stackName);
@@ -552,7 +553,7 @@ async function listThroughDocker(source: string, rel: unknown): Promise<FileList
     let output = "";
     try {
         const res = await childProcessAsync.spawn("docker", [
-            "run", "--rm", "--network", "none",
+            "run", "--rm", "--label", TOOL_LABEL, "--network", "none",
             "--mount", `type=bind,source=${source},target=/x,readonly`,
             HELPER_IMAGE, "sh", "-c", script, "sh", relPath,
         ], {
@@ -663,7 +664,7 @@ export async function stackVolumeNames(server: KontamaServer): Promise<{ volumes
         if (!config) {
             return null;
         }
-        const project = typeof config.name === "string" && config.name ? config.name : entry.name;
+        const project = typeof config.name === "string" && config.name ? config.name : composeProjectName(entry.name);
         projects.add(project);
         for (const def of Object.values((config.volumes ?? {}) as Record<string, { name?: unknown } | null>)) {
             if (typeof def?.name === "string") {
@@ -714,6 +715,7 @@ export async function externalMounts(server: KontamaServer, stackName: unknown):
 export async function stackNamedVolumes(server: KontamaServer, stackName: unknown): Promise<StackVolume[]> {
     const dir = stackDir(server, stackName);
     const { config } = await readCompose(dir);
+    const project = composeProjectName(path.basename(dir));
     const declared = (config.volumes && typeof config.volumes === "object" ? config.volumes : {}) as Record<string, unknown>;
     const byKey = new Map<string, StackVolume>();
     const volumeFor = (key: string) => {
@@ -721,7 +723,7 @@ export async function stackNamedVolumes(server: KontamaServer, stackName: unknow
         if (!volume) {
             const def = (declared[key] && typeof declared[key] === "object" ? declared[key] : {}) as { name?: unknown; external?: unknown };
             const external = def.external === true || (typeof def.external === "object" && def.external !== null);
-            const name = typeof def.name === "string" && def.name ? def.name : external ? key : `${stackName}_${key}`;
+            const name = typeof def.name === "string" && def.name ? def.name : external ? key : `${project}_${key}`;
             volume = { key,
                 name,
                 external,

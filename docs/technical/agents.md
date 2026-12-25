@@ -73,6 +73,8 @@ The agent joins again with the join token when the saved file names a different 
 
 One WebSocket per agent, the **link**, carries everything. The main Kontama keeps the open links by endpoint in `agentLinks`. If a second agent connects with the same key (a copied data folder), the newer one wins and the older one is told `replaced` and stops.
 
+A message to the main Kontama can have up to 16 MB (`MAX_MESSAGE_BYTES` in `backend/kontama-server.ts`). A longer one ends the link, so lists that can grow need a limit, and files go in chunks (see below).
+
 Messages from the main Kontama to the agent:
 
 | Event | Arguments | What the agent does |

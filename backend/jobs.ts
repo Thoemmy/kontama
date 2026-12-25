@@ -18,6 +18,7 @@ import { ValidationError } from "./util-server";
 import { recordActivity } from "./activity";
 import { Stack } from "./stack";
 import { volumesOfStack } from "./volumes";
+import { isStackName } from "../common/stack-name";
 import { backupVolume, checkVolumeName, deleteBackup, HELPER_IMAGE, listBackups, VolumeBackup } from "./volume-backups";
 import { ImageInfo, listImages, normalizeRef, removeImage } from "./images";
 import { checkImage, ImageUpdateChecker } from "./image-updates";
@@ -282,7 +283,7 @@ function jobFields(input: unknown): Omit<JobRow, "id" | "created_at" | "next_run
         target = job.target;
         if (targetType === "volume") {
             checkVolumeName(target);
-        } else if (!/^[a-z0-9_-]+$/.test(target)) {
+        } else if (!isStackName(target)) {
             throw new ValidationError("Invalid stack name");
         }
     }

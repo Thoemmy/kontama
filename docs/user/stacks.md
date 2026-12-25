@@ -2,6 +2,8 @@
 
 A stack is one folder in the stacks folder with a compose file, and optionally an `.env` file and anything else the stack needs. Kontama reads and writes these files; `docker compose` can still be used on them directly.
 
+New stacks get a lower case name. Folders you made yourself may contain upper case letters: `Keycloak` appears under that name, while Docker calls its project `keycloak`. Don't keep two folders that differ only in upper and lower case: for Docker they are the same project.
+
 ## The stack list
 
 ![The stacks page](../img/stacks.png)
@@ -19,6 +21,18 @@ A stack is one folder in the stacks folder with a compose file, and optionally a
 | Degraded | Some containers run, or one is unhealthy |
 | Stopped | Deployed, but no container runs |
 | Not deployed | Files exist, but the stack was never started or was set inactive |
+
+### Containers without a stack
+
+Below the stacks, *Containers without a stack* lists the containers of every host that don't belong to a compose project, for example those started with `docker run`. The group is missing when there are none; click its title to fold it. It shows each container's state, image, published ports, CPU and memory.
+
+- Editors can start, stop, restart and remove them. Everyone can read their logs, in the *⋯* menu.
+- *Remove container* stops the container first. Its volumes stay, also those without a name; the dialog lists these, so you can find them on the *Volumes* page.
+- A container started with `--rm` is removed by Docker as soon as it stops, together with its volumes without a name. *Stop* therefore asks first.
+- Kontama's own container and its agents are marked *Kontama* and can't be stopped, restarted or removed here.
+- [Enforcement](security.md#enforcement) also checks these containers before they start or restart.
+
+Kontama has no compose file for these containers, so it can't edit, update or create them again. A host with an older Kontama version can't list them; the page then asks you to update it.
 
 ## The stack page
 
@@ -111,4 +125,4 @@ Hidden hints and reliability hints do not count. The grade shows in the hints pa
 
 ## Permissions
 
-Viewers can see stacks, logs and history. Editors can also edit, deploy, start, stop, update and delete them. The terminal is for editors and admins. See [Users and sign-in](users-and-sso.md).
+Viewers can see stacks, logs and history. Editors can also edit, deploy, start, stop, update and delete them, and start, stop, restart and remove containers without a stack. The terminal is for editors and admins. See [Users and sign-in](users-and-sso.md).

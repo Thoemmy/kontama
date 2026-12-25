@@ -4,6 +4,7 @@
  * belongs to; creating, removing and pruning networks.
  */
 import childProcessAsync from "promisify-child-process";
+import { stackNamer } from "./stack-names";
 import { ValidationError } from "./util-server";
 import { KontamaServer } from "./kontama-server";
 import { externalNetworkNames } from "./stack-files";
@@ -85,6 +86,7 @@ async function attachments(): Promise<Map<string, NetworkUser[]>> {
         maxBuffer: 64 * 1024 * 1024,
     });
     const list = JSON.parse(res.stdout?.toString() || "[]");
+    const stackNameOf = stackNamer();
     for (const obj of Array.isArray(list) ? list : []) {
         const labels = obj.Config?.Labels ?? {};
         const running = obj.State?.Running === true;
@@ -93,7 +95,7 @@ async function attachments(): Promise<Map<string, NetworkUser[]>> {
             const entry = users.get(network) ?? [];
             entry.push({
                 container: String(obj.Name ?? "").replace(/^\//, ""),
-                project: String(labels["com.docker.compose.project"] ?? ""),
+                project: stackNameOf(String(labels["com.docker.compose.project"] ?? "")),
                 service: String(labels["com.docker.compose.service"] ?? ""),
                 running,
                 ip: running ? String(settings?.IPAddress ?? "") : "",
@@ -121,6 +123,7 @@ export async function listNetworks(): Promise<NetworkInfo[]> {
         attachments(),
     ]);
 
+    const stackNameOf = stackNamer();
     return (Array.isArray(inspected) ? inspected : []).map((obj: Record<string, unknown>) => {
         const name = String(obj.Name ?? "");
         const labels = (obj.Labels ?? {}) as Record<string, string>;
@@ -138,7 +141,7 @@ export async function listNetworks(): Promise<NetworkInfo[]> {
             internal: obj.Internal === true,
             attachable: obj.Attachable === true,
             ipv6: obj.EnableIPv6 === true,
-            project: labels["com.docker.compose.project"] ?? "",
+            project: stackNameOf(labels["com.docker.compose.project"] ?? ""),
             users: attached.sort((a, b) => a.container.localeCompare(b.container)),
             status,
             builtin: BUILTIN.includes(name),

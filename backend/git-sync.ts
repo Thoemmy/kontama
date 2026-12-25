@@ -31,6 +31,8 @@ import { KontamaServer } from "./kontama-server";
 import { ValidationError } from "./util-server";
 import { acceptedComposeFileNames } from "../common/util-common";
 import { Stack } from "./stack";
+import { projectFolderExists } from "./stack-names";
+import { isNewStackName, isStackName } from "../common/stack-name";
 import { markUserAction, recordActivity } from "./activity";
 
 /** How often a repository can be checked, in minutes; 5 unless the user picks another */
@@ -577,7 +579,7 @@ export class GitSync {
             return {
                 path: folder,
                 name,
-                exists: fs.existsSync(path.join(this.server.stacksDir, name)),
+                exists: projectFolderExists(name),
                 linkedAs: link?.stack_name ?? null,
             };
         });
@@ -599,7 +601,7 @@ export class GitSync {
     }
 
     protected stackDir(stackName: string): string {
-        if (!/^[a-z0-9_-]+$/.test(stackName)) {
+        if (!isStackName(stackName)) {
             throw new ValidationError("Stack name can only contain [a-z][0-9] _ - only");
         }
         return path.join(this.server.stacksDir, stackName);
@@ -627,7 +629,10 @@ export class GitSync {
             throw new ValidationError("No compose file in that folder of the repository");
         }
         if (create) {
-            if (fs.existsSync(dir)) {
+            if (!isNewStackName(stackName)) {
+                throw new ValidationError("Stack name can only contain [a-z][0-9] _ - only");
+            }
+            if (projectFolderExists(stackName)) {
                 throw new ValidationError("Stack name already exists");
             }
             await fsAsync.mkdir(dir, { recursive: true });

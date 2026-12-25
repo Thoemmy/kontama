@@ -5,11 +5,12 @@
 import os from "os";
 import fsAsync from "fs/promises";
 import childProcessAsync from "promisify-child-process";
+import { stackNamer } from "./stack-names";
 import { log } from "./log";
 
 export interface ContainerInfo {
     name: string;
-    /** com.docker.compose.project, "" for containers not made by compose */
+    /** Stack name, or the compose project of others; "" for containers not made by compose */
     project: string;
     /** com.docker.compose.service */
     service: string;
@@ -158,12 +159,15 @@ export async function listContainers(): Promise<ContainerInfo[]> {
             encoding: "utf-8",
         });
         const containers: ContainerInfo[] = [];
+        const stackNameOf = stackNamer();
         for (const line of (res.stdout?.toString() ?? "").split("\n")) {
             if (line.trim() === "") {
                 continue;
             }
             try {
-                containers.push(parseContainer(JSON.parse(line)));
+                const container = parseContainer(JSON.parse(line));
+                container.project = stackNameOf(container.project);
+                containers.push(container);
             } catch (e) {
                 // Not JSON
             }

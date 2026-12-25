@@ -4,7 +4,7 @@
  */
 
 /** Actions with their own words; others show as they are */
-const ACTIONS = [ "deploy", "save", "delete", "start", "stop", "restart", "update", "down", "exited", "start_service", "stop_service", "restart_service", "git_sync", "git_import", "git_auto_deployed", "git_auto_synced", "git_auto_waiting", "git_auto_failed", "git_auto_on", "git_auto_off", "enforce_blocked", "enforce_override" ];
+const ACTIONS = [ "deploy", "save", "delete", "start", "stop", "restart", "update", "down", "exited", "start_service", "stop_service", "restart_service", "start_container", "stop_container", "restart_container", "git_sync", "git_import", "git_auto_deployed", "git_auto_synced", "git_auto_waiting", "git_auto_failed", "git_auto_on", "git_auto_off", "enforce_blocked", "enforce_override" ];
 
 type Translate = (key: string, args?: unknown[]) => string;
 
@@ -69,7 +69,7 @@ export function toneOf(action: string): ActivityTone {
     if (action === "enforce_override" || action === "git_auto_waiting" || action.endsWith("_skipped")) {
         return "warning";
     }
-    if ([ "deploy", "start", "start_service", "git_auto_deployed" ].includes(action) || action.endsWith("_ok")) {
+    if ([ "deploy", "start", "start_service", "start_container", "git_auto_deployed" ].includes(action) || action.endsWith("_ok")) {
         return "success";
     }
     return "neutral";
@@ -87,11 +87,14 @@ export function iconOf(action: string): string {
         delete: "trash",
         start: "play",
         start_service: "play",
+        start_container: "play",
         stop: "stop",
         stop_service: "stop",
+        stop_container: "stop",
         down: "stop",
         restart: "rotate",
         restart_service: "rotate",
+        restart_container: "rotate",
         update: "arrow-up",
         exited: "circle-exclamation",
     };

@@ -9,6 +9,7 @@
  * (container_stats) and are kept 7 days, so they survive a restart.
  */
 import childProcessAsync from "promisify-child-process";
+import { composeProjectName } from "../common/stack-name";
 import { R } from "redbean-node";
 import { log } from "./log";
 
@@ -356,12 +357,12 @@ export class StatsHistory {
 
 /**
  * The containers of a compose project, with what `docker inspect` says
- * @param project Compose project (the stack name)
+ * @param project Stack name
  * @returns Containers, sorted by name
  */
 export async function inspectProject(project : string) : Promise<ContainerDetails[]> {
     try {
-        const ids = await childProcessAsync.spawn("docker", [ "ps", "-a", "-q", "--no-trunc", "--filter", `label=com.docker.compose.project=${project}` ], {
+        const ids = await childProcessAsync.spawn("docker", [ "ps", "-a", "-q", "--no-trunc", "--filter", `label=com.docker.compose.project=${composeProjectName(project)}` ], {
             encoding: "utf-8",
         });
         const idList = (ids.stdout?.toString() ?? "").split("\n").map(id => id.trim()).filter(id => id !== "");
@@ -396,7 +397,7 @@ export async function inspectProject(project : string) : Promise<ContainerDetail
 
 /**
  * Containers and their history for the stack page
- * @param project Compose project (the stack name)
+ * @param project Stack name
  * @param range How far back: 1h (every sample), 24h (5-minute blocks), 7d (hours)
  * @returns Details
  */

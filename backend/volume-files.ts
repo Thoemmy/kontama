@@ -12,6 +12,7 @@
 import { spawn } from "child_process";
 import path from "path";
 import { Readable, Writable } from "stream";
+import { TOOL_LABEL } from "./tool-container";
 import { ValidationError } from "./util-server";
 import { checkVolumeName, HELPER_IMAGE } from "./volume-backups";
 
@@ -116,7 +117,7 @@ interface RunResult {
 export function runInVolume(volume: string, script: string, args: string[], options: RunOptions = {}): Promise<RunResult> {
     checkVolumeName(volume);
     const dockerArgs = [
-        "run", "--rm", "--network", "none",
+        "run", "--rm", "--label", TOOL_LABEL, "--network", "none",
         ...(options.input !== undefined ? [ "-i" ] : []),
         "-v", `${volume}:/v${options.readOnly ? ":ro" : ""}`,
         HELPER_IMAGE, "sh", "-c", script, "sh", ...args,

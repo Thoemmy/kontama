@@ -2,6 +2,7 @@ import { AgentSocketHandler } from "../agent-socket-handler";
 import { KontamaServer } from "../kontama-server";
 import { callbackError, callbackResult, checkLogin, KontamaSocket, ValidationError } from "../util-server";
 import { AgentSocket } from "../../common/agent-socket";
+import { isStackName } from "../../common/stack-name";
 import { GitSync } from "../git-sync";
 import { Stack } from "../stack";
 import { recordUserActivity } from "../activity";
@@ -17,7 +18,7 @@ export class GitSocketHandler extends AgentSocketHandler {
     create(socket : KontamaSocket, server : KontamaServer, agentSocket : AgentSocket) {
         const sync = () => GitSync.instance;
         const stackName = (name: unknown): string => {
-            if (typeof name !== "string" || !/^[a-z0-9_-]+$/.test(name)) {
+            if (!isStackName(name)) {
                 throw new ValidationError("Invalid stack name");
             }
             return name;

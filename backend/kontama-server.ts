@@ -25,6 +25,7 @@ import checkVersion from "./check-version";
 import dayjs from "dayjs";
 import { R } from "redbean-node";
 import { genSecret, isDev, LooseObject } from "../common/util-common";
+import { setStackNamesDir } from "./stack-names";
 import { generatePasswordHash } from "./password-hash";
 import { Bean } from "redbean-node/dist/bean";
 import { Arguments, Config, KontamaSocket } from "./util-server";
@@ -61,6 +62,7 @@ import { Terminal } from "./terminal";
 import { DashboardSocketHandler } from "./agent-socket-handlers/dashboard-socket-handler";
 import { ImageSocketHandler } from "./agent-socket-handlers/image-socket-handler";
 import { VolumeSocketHandler } from "./agent-socket-handlers/volume-socket-handler";
+import { ContainerSocketHandler } from "./agent-socket-handlers/container-socket-handler";
 import { NetworkSocketHandler } from "./agent-socket-handlers/network-socket-handler";
 import { FilesSocketHandler } from "./agent-socket-handlers/files-socket-handler";
 import { GitSocketHandler } from "./agent-socket-handlers/git-socket-handler";
@@ -76,6 +78,13 @@ import { ImageUpdateChecker } from "./image-updates";
 import { StatsHistory } from "./stack-details";
 import { watchStackStatuses } from "./activity";
 import { startAudit } from "./audit";
+
+/**
+ * Largest socket message the server takes. A longer one ends the connection,
+ * and for a headless agent that is the link of all its sessions: its answers
+ * come in here, and the Security page's list passes socket.io's default of 1 MB.
+ */
+const MAX_MESSAGE_BYTES = 16 * 1024 * 1024;
 
 export class KontamaServer {
     app : Express;
@@ -116,6 +125,7 @@ export class KontamaServer {
         new DashboardSocketHandler(),
         new ImageSocketHandler(),
         new VolumeSocketHandler(),
+        new ContainerSocketHandler(),
         new NetworkSocketHandler(),
         new FilesSocketHandler(),
         new GitSocketHandler(),
@@ -219,6 +229,7 @@ export class KontamaServer {
         this.config.stacksDir = args.stacksDir || envSetting("STACKS_DIR") || defaultStacksDir;
         this.config.enableConsole = args.enableConsole || envSetting("ENABLE_CONSOLE") === "true" || false;
         this.stacksDir = this.config.stacksDir;
+        setStackNamesDir(this.stacksDir);
 
         log.debug("server", this.config);
 
@@ -295,6 +306,7 @@ export class KontamaServer {
         // Create Socket.io
         this.io = new socketIO.Server(this.httpServer, {
             cors,
+            maxHttpBufferSize: MAX_MESSAGE_BYTES,
             // Browsers must come from Kontama's own pages (session-cookie.ts)
             allowRequest: (req, callback) => {
                 if (isAgentMode()) {

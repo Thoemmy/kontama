@@ -100,5 +100,13 @@
         "redbean-node": {
             "glob": "^14.0.9"
         }
+    },
+    "allowScripts": {
+        "@homebridge/node-pty-prebuilt-multiarch@0.15.0": true,
+        "@louislam/sqlite3@15.1.6": true,
+        "@parcel/watcher@2.6.0": true,
+        "core-js@2.6.12": true,
+        "esbuild@0.25.1": true,
+        "esbuild@0.28.2": true
     }
 }

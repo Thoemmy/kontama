@@ -12,13 +12,14 @@ import { KontamaSocket } from "./util-server";
 import { Stack } from "./stack";
 import { EXITED, RUNNING } from "../common/util-common";
 import { listContainers } from "./host-overview";
+import { composeProjectName } from "../common/stack-name";
 
 const MAX_ENTRIES = 2000;
 
 /** Kinds of entries, for the activity page's filter */
 export const ACTIVITY_CATEGORIES = [ "stack", "exited", "git", "jobs", "enforcement" ] as const;
 export type ActivityCategory = typeof ACTIVITY_CATEGORIES[number];
-const STACK_ACTIONS = [ "deploy", "save", "delete", "start", "stop", "restart", "update", "down", "start_service", "stop_service", "restart_service" ];
+const STACK_ACTIONS = [ "deploy", "save", "delete", "start", "stop", "restart", "update", "down", "start_service", "stop_service", "restart_service", "start_container", "stop_container", "restart_container" ];
 
 export interface ActivityEntry {
     id: number;
@@ -124,11 +125,11 @@ export async function recordUserActivity(socket: KontamaSocket, stack: string, a
 
 /**
  * When stacks were last deleted in Kontama, as far back as the log goes
- * @returns Time in milliseconds by stack name
+ * @returns Time in milliseconds by compose project
  */
 export async function stackDeletions(): Promise<Map<string, number>> {
     const rows = await R.knex("activity").where("action", "delete").orderBy("id").select("stack_name", "created_date");
-    return new Map(rows.map((row: { stack_name: string; created_date: string }) => [ row.stack_name, new Date(row.created_date).getTime() ]));
+    return new Map(rows.map((row: { stack_name: string; created_date: string }) => [ composeProjectName(row.stack_name), new Date(row.created_date).getTime() ]));
 }
 
 /**

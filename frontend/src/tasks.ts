@@ -220,6 +220,10 @@ const stackSpec = (kind: string): Spec => ({ kind: () => kind,
     subject: args => str(args[0]),
     link: stackLink });
 
+const containerSpec = (kind: string): Spec => ({ kind: () => kind,
+    subject: args => str(args[0]),
+    link: () => "/stacks" });
+
 const TRACKED: Record<string, Spec> = {
     deployStack: stackSpec("deploy"),
     startStack: stackSpec("start"),
@@ -227,6 +231,9 @@ const TRACKED: Record<string, Spec> = {
     restartStack: stackSpec("restart"),
     downStack: stackSpec("down"),
     updateStack: stackSpec("update"),
+    startContainer: containerSpec("start"),
+    stopContainer: containerSpec("stop"),
+    restartContainer: containerSpec("restart"),
     gitSyncStack: { kind: args => args[1] === true ? "gitDeploy" : "gitSync",
         subject: args => str(args[0]),
         link: stackLink },

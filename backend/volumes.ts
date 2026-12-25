@@ -4,8 +4,6 @@
  * backups; host folders that containers mount (bind mounts); creating and
  * removing volumes.
  */
-import fs from "fs";
-import path from "path";
 import childProcessAsync from "promisify-child-process";
 import { log } from "./log";
 import { parseBytes } from "./stack-details";
@@ -15,6 +13,8 @@ import { checkVolumeName, listBackups, VolumeBackup } from "./volume-backups";
 import { stackDeletions } from "./activity";
 import { Stack } from "./stack";
 import { stackVolumeNames } from "./stack-files";
+import { projectFolderExists, stackNamer } from "./stack-names";
+import { composeProjectName } from "../common/stack-name";
 
 export interface MountUser {
     container: string;
@@ -106,12 +106,13 @@ export async function mountsOfContainers(): Promise<{ volumes: Map<string, Mount
         maxBuffer: 64 * 1024 * 1024,
     });
     const list = JSON.parse(res.stdout?.toString() || "[]");
+    const stackNameOf = stackNamer();
     for (const obj of Array.isArray(list) ? list : []) {
         const labels = obj.Config?.Labels ?? {};
         for (const mount of Array.isArray(obj.Mounts) ? obj.Mounts : []) {
             const user: MountUser = {
                 container: String(obj.Name ?? "").replace(/^\//, ""),
-                project: String(labels["com.docker.compose.project"] ?? ""),
+                project: stackNameOf(String(labels["com.docker.compose.project"] ?? "")),
                 service: String(labels["com.docker.compose.service"] ?? ""),
                 running: obj.State?.Running === true,
                 destination: String(mount.Destination ?? ""),
@@ -180,14 +181,13 @@ export const RESTORE_TEST_PREFIX = "kontama-restore-test-";
  * @returns Names; empty when it can't be told
  */
 async function leftoverVolumes(server: KontamaServer, volumes: VolumeInfo[]): Promise<Set<string>> {
-    let candidates = volumes.filter(volume => volume.status === "unused" && volume.project !== "" && volume.createdAt !== "" &&
-        !fs.existsSync(path.join(server.stacksDir, volume.project)));
+    let candidates = volumes.filter(volume => volume.status === "unused" && volume.project !== "" && volume.createdAt !== "");
     if (candidates.length === 0) {
         return new Set();
     }
     try {
         const deletedAt = await stackDeletions();
-        candidates = candidates.filter(volume => Date.parse(volume.createdAt) < (deletedAt.get(volume.project) ?? 0));
+        candidates = candidates.filter(volume => !projectFolderExists(volume.project) && Date.parse(volume.createdAt) < (deletedAt.get(volume.project) ?? 0));
         if (candidates.length === 0) {
             return new Set();
         }
@@ -234,11 +234,12 @@ export async function listVolumes(server: KontamaServer, fresh = false): Promise
         backupsOf.set(backup.volume, list);
     }
 
+    const stackNameOf = stackNamer();
     const volumes: VolumeInfo[] = (Array.isArray(inspected) ? inspected : []).map((obj: Record<string, unknown>) => {
         const name = String(obj.Name ?? "");
         const labels = (obj.Labels ?? {}) as Record<string, string>;
         const users = mounts.volumes.get(name) ?? [];
-        const project = labels["com.docker.compose.project"] ?? users.find(user => user.project)?.project ?? "";
+        const project = stackNameOf(labels["com.docker.compose.project"] ?? "") || (users.find(user => user.project)?.project ?? "");
         const own = backupsOf.get(name) ?? [];
         const status = statusOf(users);
         const anonymous = !project && users.length === 0 && /^[0-9a-f]{64}$/.test(name);
@@ -341,7 +342,10 @@ export async function removeVolume(name: unknown): Promise<void> {
  */
 export async function volumesOfStack(server: KontamaServer, project: string): Promise<VolumeInfo[]> {
     const { volumes } = await listVolumes(server);
-    return volumes.filter(volume => volume.project === project || volume.users.some(user => user.project === project));
+    // By project: a backup must not miss volumes over upper and lower case
+    const wanted = composeProjectName(project);
+    const isOwn = (name: string) => name === project || (wanted !== "" && composeProjectName(name) === wanted);
+    return volumes.filter(volume => isOwn(volume.project) || volume.users.some(user => isOwn(user.project)));
 }
 
 /**

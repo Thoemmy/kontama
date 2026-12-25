@@ -21,6 +21,8 @@ import { volumesOfStack } from "./volumes";
 import { backupVolume } from "./volume-backups";
 import childProcessAsync from "promisify-child-process";
 import { Settings } from "./settings";
+import { projectFolderExists, stackNamer } from "./stack-names";
+import { composeProjectName, isNewStackName, isStackName } from "../common/stack-name";
 import { buildImages, EnforcedAction, enforcementActive, enforcePulled, enforceStack, enforceUnchanged, imageIdsOf, StartGate } from "./enforcement";
 import { listContainers } from "./host-overview";
 import { startImages } from "./stack-images";
@@ -138,9 +140,12 @@ export class Stack {
         return this._status;
     }
 
-    validate() {
-        // Check name, allows [a-z][0-9] _ - only
-        if (!this.name.match(/^[a-z0-9_-]+$/)) {
+    /**
+     * Check the name, the compose file and .env before saving
+     * @param isAdd A new stack: lower case names only
+     */
+    validate(isAdd : boolean) {
+        if (isAdd ? !isNewStackName(this.name) : !isStackName(this.name)) {
             throw new ValidationError("Stack name can only contain [a-z][0-9] _ - only");
         }
 
@@ -208,13 +213,14 @@ export class Stack {
      * @param isAdd
      */
     async save(isAdd : boolean) {
-        this.validate();
+        this.validate(isAdd);
 
         let dir = this.path;
 
         // Check if the name is used if isAdd
         if (isAdd) {
-            if (await fileExists(dir)) {
+            // "Keycloak" and "keycloak" would be one compose project
+            if (projectFolderExists(this.name)) {
                 throw new ValidationError("Stack name already exists");
             }
 
@@ -328,7 +334,7 @@ export class Stack {
         }
 
         // Remove the stack folder: only ever a folder directly in the stacks folder
-        if (!/^[a-z0-9_-]+$/.test(this.name) || path.dirname(path.resolve(this.path)) !== path.resolve(this.server.stacksDir)) {
+        if (!isStackName(this.name) || path.dirname(path.resolve(this.path)) !== path.resolve(this.server.stacksDir)) {
             throw new ValidationError("Stack not found");
         }
         await fsAsync.rm(this.path, {
@@ -361,7 +367,7 @@ export class Stack {
      * @returns Arguments for docker
      */
     async startAgainOptions(): Promise<string[]> {
-        const running = (await listContainers()).filter(c => c.project === this.name && [ "running", "restarting" ].includes(c.state) && c.service);
+        const running = (await listContainers()).filter(c => composeProjectName(c.project) === composeProjectName(this.name) && [ "running", "restarting" ].includes(c.state) && c.service);
         return this.getComposeOptions("start", ...new Set(running.map(c => c.service)));
     }
 
@@ -445,17 +451,19 @@ export class Stack {
 
         let composeList = JSON.parse(res.stdout.toString());
 
+        const stackNameOf = stackNamer();
         for (let composeStack of composeList) {
-            let stack = stackList.get(composeStack.Name);
+            const name = stackNameOf(composeStack.Name);
+            let stack = stackList.get(name);
 
             // This stack probably is not managed by Kontama, but we still want to show it
             if (!stack) {
                 // Skip Kontama's own stack if it is not managed by Kontama
-                if (composeStack.Name === "kontama") {
+                if (name === "kontama") {
                     continue;
                 }
-                stack = new Stack(server, composeStack.Name);
-                stackList.set(composeStack.Name, stack);
+                stack = new Stack(server, name);
+                stackList.set(name, stack);
             }
 
             stack._status = this.statusConvert(composeStack.Status);
@@ -482,8 +490,9 @@ export class Stack {
 
         let composeList = JSON.parse(res.stdout.toString());
 
+        const stackNameOf = stackNamer();
         for (let composeStack of composeList) {
-            statusList.set(composeStack.Name, this.statusConvert(composeStack.Status));
+            statusList.set(stackNameOf(composeStack.Name), this.statusConvert(composeStack.Status));
         }
 
         return statusList;
@@ -512,7 +521,7 @@ export class Stack {
         // Names come from the browser: only a folder name directly in the
         // stacks folder, never "..", "a/b" or "" (that would reach folders
         // outside it, up to deleting them)
-        if (typeof stackName !== "string" || !/^[a-z0-9_-]+$/.test(stackName)) {
+        if (!isStackName(stackName)) {
             throw new ValidationError("Stack not found");
         }
         let dir = path.join(server.stacksDir, stackName);
@@ -762,7 +771,7 @@ export class Stack {
     async getServiceStatusListByLabel() {
         const statusList = new Map<string, Array<object>>();
         try {
-            const res = await childProcessAsync.spawn("docker", [ "ps", "-a", "--filter", `label=com.docker.compose.project=${this.name}`, "--format", "json" ], {
+            const res = await childProcessAsync.spawn("docker", [ "ps", "-a", "--filter", `label=com.docker.compose.project=${composeProjectName(this.name)}`, "--format", "json" ], {
                 encoding: "utf-8",
             });
             for (const line of (res.stdout?.toString() ?? "").split("\n")) {

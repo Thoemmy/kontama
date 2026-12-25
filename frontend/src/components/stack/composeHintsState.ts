@@ -6,6 +6,7 @@
 import { computed, inject, ref, watch } from "vue";
 import type { ComputedRef, InjectionKey, Ref } from "vue";
 import { composeHints, composeImages, securityGrade, severityCounts, SEVERITIES } from "../../../../common/compose-hints";
+import { isStackName } from "../../../../common/stack-name";
 import type { ComposeHint } from "../../../../common/compose-hints";
 import type { StackSecurity } from "./SecurityGrade.vue";
 import type { useStackContext } from "./context";
@@ -48,7 +49,7 @@ export function createHintState(ctx: ReturnType<typeof useStackContext>, root: a
     const busy = ref(false);
 
     const stackName = computed(() => String(ctx.stack?.name ?? ""));
-    const canHide = computed(() => /^[a-z0-9_-]+$/.test(stackName.value));
+    const canHide = computed(() => isStackName(stackName.value));
 
     // The user each image runs as, from the host, for the root check
     const imageUsers = ref<Record<string, string>>({});

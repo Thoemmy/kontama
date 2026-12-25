@@ -83,11 +83,12 @@ let watching = false;
  * @param endpoint Agent endpoint
  * @param event Event name
  * @param args Arguments before the callback
- * @returns The answer; { ok: false } when none came
+ * @returns The answer; { ok: false, timedOut: true } when none came
  */
 export function requestAgent(endpoint: string, event: string, ...args: unknown[]): Promise<{ ok: boolean; [key: string]: unknown }> {
     return new Promise((resolve) => {
-        const timeout = setTimeout(() => resolve({ ok: false }), TIMEOUT);
+        const timeout = setTimeout(() => resolve({ ok: false,
+            timedOut: true }), TIMEOUT);
         root.emitAgent(endpoint, event, ...args, (res: { ok: boolean }) => {
             clearTimeout(timeout);
             resolve(res ?? { ok: false });

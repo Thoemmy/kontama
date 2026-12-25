@@ -234,6 +234,47 @@ const uiLogin = async (page, user, pw) => {
   await agent("deleteStack", "gweb");
   execFileSync("bash", [ path.join(W, "gitreset.sh") ], { env: process.env });
 
+  // ---- 5.1 follow-up: a folder with upper case letters is one stack; compose calls its project "paperless"
+  const stacksDir = path.join(W, "dk-stacks");
+  fs.renameSync(path.join(stacksDir, "paperless"), path.join(stacksDir, "Paperless"));
+  await agent("requestStackList");
+  const upperList = () => p.evaluate(() => {
+    const list = document.querySelector("#app")._vnode.component.proxy.completeStackList;
+    return { upper: list["Paperless_"], lower: list["paperless_"] };
+  });
+  let listed = await upperList();
+  for (let i = 0; i < 60 && (!listed.upper || listed.lower); i++) { await p.waitForTimeout(250); listed = await upperList(); }
+  check("upper case folder: one managed stack with the project's status", listed.upper?.isManagedByKontama && listed.upper.status === 4 && !listed.lower, listed);
+  r = await agent("getStack", "Paperless");
+  check("upper case folder: opens with its compose file", r.ok && r.stack.composeYAML.includes("paperless"), r);
+  const paperYAML = r.stack?.composeYAML; const paperENV = r.stack?.composeENV;
+  r = await agent("stackDetails", "Paperless", "1h");
+  check("upper case folder: containers found", r.ok && r.details.containers.some(c => c.name === "paperless-paperless-1"), r);
+  r = await agent("stackVolumes", "Paperless");
+  check("upper case folder: volumes found, so backups include them", r.ok && r.volumes.some(v => v.name === "paperless_data"), r);
+  r = await agent("volumeList", false);
+  check("upper case folder: volume belongs to the stack", r.ok && r.volumes.find(v => v.name === "paperless_data")?.project === "Paperless", r.volumes?.map(v => [ v.name, v.project ]));
+  r = await agent("saveStack", "Paperless", paperYAML, paperENV, false);
+  check("upper case folder: can be saved", r.ok, r);
+  r = await agent("saveStack", "paperless", paperYAML, "", true);
+  check("upper case folder: no second stack with the same project", !r.ok && !fs.existsSync(path.join(stacksDir, "paperless")), r);
+  r = await agent("saveStack", "NewUpper", paperYAML, "", true);
+  check("new stacks stay lower case", !r.ok && !fs.existsSync(path.join(stacksDir, "NewUpper")), r);
+  for (const name of [ "Paperless/..", "../Paperless", "Paperless/", "Paper.less" ]) {
+    r = await agent("deleteStack", name);
+    check(`upper case: deleteStack(${JSON.stringify(name)}) refused`, !r.ok && fs.existsSync(path.join(stacksDir, "Paperless", "compose.yaml")), r);
+  }
+  await p.goto(BASE + "/compose/Paperless");
+  await p.waitForSelector("text=Paperless", { timeout: 10000 });
+  await p.waitForTimeout(1500); await p.screenshot({ path: path.join(W, "review-uppercase.png") });
+  fs.mkdirSync(path.join(stacksDir, "GoneSoon"));
+  fs.writeFileSync(path.join(stacksDir, "GoneSoon", "compose.yaml"), "services:\n  x:\n    image: nginx\n");
+  r = await agent("deleteStack", "GoneSoon");
+  check("upper case folder: can be deleted", r.ok && !fs.existsSync(path.join(stacksDir, "GoneSoon")), r);
+  check("upper case folder: no warning in the server log", !/Failed to get stack Paperless/.test(fs.readFileSync(path.join(W, "server.log"), "utf-8")));
+  fs.renameSync(path.join(stacksDir, "Paperless"), path.join(stacksDir, "paperless"));
+  await agent("requestStackList");
+
   // ---- 19.1 Logging out in the UI ends the session on the server
   const uiToken = (await p.context().cookies()).find(c => c.name === "kontama_session")?.value;
   await p.goto(BASE + "/settings/account");

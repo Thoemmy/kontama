@@ -8,6 +8,7 @@
  * works the same whether Kontama runs on the host or in a container, and
  * needs no host path that Docker and Kontama must agree on.
  */
+import { TOOL_LABEL } from "./tool-container";
 import fs from "fs";
 import fsAsync from "fs/promises";
 import path from "path";
@@ -120,7 +121,7 @@ export async function backupVolume(server : KontamaServer, socket : KontamaSocke
 
     const script = [
         `echo ${shellQuote(`Backing up volume ${volume}…`)}`,
-        `docker run --rm -v ${shellQuote(volume + ":/source:ro")} ${HELPER_IMAGE} tar -czf - -C /source . > ${shellQuote(partial)}`,
+        `docker run --rm --label ${TOOL_LABEL} -v ${shellQuote(volume + ":/source:ro")} ${HELPER_IMAGE} tar -czf - -C /source . > ${shellQuote(partial)}`,
     ].join(" && ");
     const exitCode = await Terminal.exec(server, socket, terminalName, "sh", [ "-c", script ], dir);
     if (exitCode !== 0) {
@@ -158,7 +159,7 @@ export async function restoreVolume(server : KontamaServer, socket : KontamaSock
     }
     const script = [
         `echo ${shellQuote(`Restoring volume ${volume}…`)}`,
-        `docker run --rm -i -v ${shellQuote(volume + ":/target")} ${HELPER_IMAGE} sh -c 'find /target -mindepth 1 -maxdepth 1 -exec rm -rf {} + && tar -xzf - -C /target' < ${shellQuote(file)}`,
+        `docker run --rm --label ${TOOL_LABEL} -i -v ${shellQuote(volume + ":/target")} ${HELPER_IMAGE} sh -c 'find /target -mindepth 1 -maxdepth 1 -exec rm -rf {} + && tar -xzf - -C /target' < ${shellQuote(file)}`,
     ].join(" && ");
     const exitCode = await Terminal.exec(server, socket, terminalName, "sh", [ "-c", script ], path.dirname(file));
     if (exitCode !== 0) {

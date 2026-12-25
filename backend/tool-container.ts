@@ -20,6 +20,9 @@ import { Settings } from "./settings";
 /** Where the bundle goes inside a tool container */
 export const TOOL_CA_PATH = "/kontama-ca.pem";
 
+/** Label on every short-lived container Kontama starts for its own work, so lists of containers can leave them out */
+export const TOOL_LABEL = "kontama.tool";
+
 /** The system's certificates, in Kontama's image (Debian) */
 const SYSTEM_BUNDLE = "/etc/ssl/certs/ca-certificates.crt";
 
@@ -121,9 +124,9 @@ export function toolCaBundle(): string | null {
 export async function runToolContainer(args: string[], options: PromisifySpawnOptions) {
     const bundle = toolCaBundle();
     if (!bundle) {
-        return childProcessAsync.spawn("docker", [ "run", "--rm", ...args ], options);
+        return childProcessAsync.spawn("docker", [ "run", "--rm", "--label", TOOL_LABEL, ...args ], options);
     }
-    const created = await childProcessAsync.spawn("docker", [ "create", "-e", `SSL_CERT_FILE=${TOOL_CA_PATH}`, ...args ], {
+    const created = await childProcessAsync.spawn("docker", [ "create", "--label", TOOL_LABEL, "-e", `SSL_CERT_FILE=${TOOL_CA_PATH}`, ...args ], {
         env: options.env,
         encoding: "utf-8",
         timeout: 60_000,

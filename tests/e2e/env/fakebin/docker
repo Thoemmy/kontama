@@ -40,7 +40,8 @@ elif [[ "$1" == "compose" && " $* " == *" ls "* ]]; then
   echo '[{"Name":"demo","Status":"running(1)","ConfigFiles":"/x/demo/compose.yaml"},{"Name":"nextcloud","Status":"running(3)","ConfigFiles":"/x/nextcloud/compose.yaml"},{"Name":"jellyfin","Status":"running(2)","ConfigFiles":"/x/jellyfin/compose.yaml"},{"Name":"paperless","Status":"exited(1)","ConfigFiles":"/x/paperless/compose.yaml"},{"Name":"traefik","Status":"running(1)","ConfigFiles":"/elsewhere/traefik/compose.yaml"}]'
 elif [[ "$1" == "compose" && " $* " == *" logs "* ]]; then
   ts() { date -u +%Y-%m-%dT%H:%M:%S.%NZ; }
-  case "$(basename "$PWD")" in
+  # compose lowercases the folder name for the project
+  case "$(basename "$PWD" | tr A-Z a-z)" in
     nextcloud)
       printf 'app-1    | %s 172.18.0.1 - - "GET /status.php HTTP/1.1" 200 1203
 ' "$(ts)"
@@ -70,7 +71,8 @@ elif [[ "$1" == "compose" && " $* " == *" logs "* ]]; then
   esac
 elif [[ "$1" == "compose" && " $* " == *" ps "* ]]; then
   if grep -qE "^  (\./|/)" compose.yaml 2>/dev/null; then echo "validating $PWD/compose.yaml: volumes additional properties not allowed" >&2; exit 15; fi
-  case "$(basename "$PWD")" in
+  # compose lowercases the folder name for the project
+  case "$(basename "$PWD" | tr A-Z a-z)" in
     nextcloud)
       echo '{"Service":"app","State":"running","Health":"healthy","Name":"nextcloud-app-1"}'
       echo '{"Service":"db","State":"running","Health":"unhealthy","Name":"nextcloud-db-1"}'
@@ -205,6 +207,14 @@ elif [[ "$1" == "ps" ]]; then
   echo '{"Names":"paperless-paperless-1","Image":"paperless:latest","State":"exited","Status":"Exited (137) 12 minutes ago","Labels":"'$L'=paperless,com.docker.compose.service=paperless"}'
   echo '{"Names":"traefik","Image":"traefik:v3","State":"running","Status":"Up 9 days","Labels":"'$L'=traefik,com.docker.compose.service=traefik"}'
   echo '{"Names":"portainer","Image":"portainer/portainer-ce","State":"running","Status":"Up 9 days","Labels":""}'
+  # More containers without a stack, for the containers suite
+  [ -f $E2E_WORK/more-containers ] && python3 $E2E_WORK/fakectr.py ps
+elif [[ "$1" == "container" && "$2" == "inspect" ]]; then
+  python3 $E2E_WORK/fakectr.py inspect "${@:3}"; exit $?
+elif [[ "$1" == "logs" ]]; then
+  python3 $E2E_WORK/fakectr.py logs "$@"; exit $?
+elif [[ "$1" == "start" || "$1" == "stop" || "$1" == "restart" || "$1" == "rm" ]]; then
+  python3 $E2E_WORK/fakectr.py "$@"; exit $?
 elif [[ "$1" == "image" && "$2" == "ls" && " $* " == *" -q "* ]]; then
   python3 -c 'import json,sys; ids=[json.loads(l)["ID"] for l in open(sys.argv[1]) if l.strip()]; print("\n".join(dict.fromkeys(ids)))' $E2E_WORK/images.jsonl
 elif [[ "$1" == "image" && "$2" == "ls" ]]; then
@@ -252,5 +262,6 @@ elif [[ "$1" == "stats" ]]; then
   echo '{"Name":"nextcloud-redis-1","CPUPerc":"0.20%","MemUsage":"12MiB / 13MiB","MemPerc":"0.08%","NetIO":"200kB / 180kB","BlockIO":"0B / 0B"}'
   echo '{"Name":"jellyfin-jellyfin-1","CPUPerc":"14.10%","MemUsage":"2.1GiB / 15.5GiB","MemPerc":"13.5%","NetIO":"1kB / 0B","BlockIO":"0B / 0B"}'
   echo '{"Name":"demo-web-1","CPUPerc":"0.05%","MemUsage":"9MiB / 15.5GiB","MemPerc":"0.06%","NetIO":"1kB / 0B","BlockIO":"0B / 0B"}'
+  [ -f $E2E_WORK/more-containers ] && echo '{"Name":"whoami","CPUPerc":"2.50%","MemUsage":"20MiB / 15.5GiB","MemPerc":"0.13%","NetIO":"1kB / 0B","BlockIO":"0B / 0B"}'
 fi
 exit 0

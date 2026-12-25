@@ -115,6 +115,14 @@ const stopAgent = async () => {
   check("compose file of the agent shown", !!yaml);
   const up = await agent("edge-box", "startStack", "edgeapp");
   check("start a stack on the agent", up.ok, up);
+  // Containers without a stack, through the link
+  const loose = await agent("edge-box", "containerList");
+  check("containers without a stack on the agent", loose.ok && loose.containers.some(c => c.name === "portainer"), loose);
+  const cStop = await agent("edge-box", "stopContainer", "portainer");
+  const cStart = await agent("edge-box", "startContainer", "portainer");
+  check("stop and start one on the agent", cStop.ok && cStart.ok, [ cStop, cStart ]);
+  const cLogs = await agent("edge-box", "containerLogs", "portainer");
+  check("its logs open on the agent", cLogs.ok && cLogs.terminal === "container-logs-edge-box-portainer", cLogs);
   // The agent signed the session in as the same user, with the same role
   const users = await new Promise(res => {
     const sqlite = require(path.join(REPO, "node_modules/@louislam/sqlite3"));
@@ -122,6 +130,24 @@ const stopAgent = async () => {
     db.all("SELECT username, role, auth_source FROM user", (e, rows) => { db.close(); res(rows ?? [ String(e) ]); });
   });
   check("agent has the user with the role from the main instance", users.some(u => u.username === "admin" && u.role === "admin" && u.auth_source === "control"), users);
+
+  // A long answer: 4000 vulnerabilities are more than socket.io's 1 MB default, which ended the link
+  const agentDb = (sql, params) => new Promise((res, rej) => {
+    const sqlite = require(path.join(REPO, "node_modules/@louislam/sqlite3"));
+    const db = new sqlite.Database(path.join(DATA, "kontama.db"));
+    db.run(sql, params, e => { db.close(); e ? rej(e) : res(); });
+  });
+  const findings = JSON.stringify(Array.from({ length: 4000 }, (_, i) => ({
+    id: `CVE-2020-${10000 + i}`, pkg: `package-${i}`, installed: "1.0.0", fixed: "1.0.1", severity: "high",
+    title: `Finding ${i} `.padEnd(200, "x"), url: `https://example.com/CVE-2020-${10000 + i}`, target: "debian", cvss: 7.5,
+  })));
+  await agentDb("INSERT INTO image_scan (image_id, image_ref, scanned_at, high, findings) VALUES (?, ?, ?, ?, ?)",
+    [ "sha256:aaa1", "nextcloud:29-apache", new Date().toISOString(), 4000, findings ]);
+  const long = await Promise.race([ agent("edge-box", "securityOverview"), sleep(15000).then(() => null) ]);
+  const longSize = JSON.stringify(long ?? "").length;
+  check("an answer over 1 MB comes through the link", long?.ok && long.overview.vulns.length === 4000 && longSize > 1e6, [ long?.msg, long?.overview?.vulns?.length, longSize ]);
+  check("the link stays up", !agentLog.includes("Disconnected from"), agentLog.slice(-600));
+  await agentDb("DELETE FROM image_scan WHERE image_id = ?", [ "sha256:aaa1" ]);
 
   // A viewer: the main instance refuses before the agent sees it
   const vera = await main("addUser", { username: "vera", password: PW + "v", role: "viewer" });
