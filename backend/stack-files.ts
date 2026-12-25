@@ -15,6 +15,7 @@ import dotenv from "dotenv";
 import childProcessAsync from "promisify-child-process";
 import { KontamaServer } from "./kontama-server";
 import { Stack } from "./stack";
+import { TOOL_LABEL } from "./tool-container";
 import { ValidationError } from "./util-server";
 import { listVolumes, mountsOfContainers, MountStatus, MountUser } from "./volumes";
 import { log } from "./log";
@@ -552,7 +553,7 @@ async function listThroughDocker(source: string, rel: unknown): Promise<FileList
     let output = "";
     try {
         const res = await childProcessAsync.spawn("docker", [
-            "run", "--rm", "--network", "none",
+            "run", "--rm", "--label", TOOL_LABEL, "--network", "none",
             "--mount", `type=bind,source=${source},target=/x,readonly`,
             HELPER_IMAGE, "sh", "-c", script, "sh", relPath,
         ], {
