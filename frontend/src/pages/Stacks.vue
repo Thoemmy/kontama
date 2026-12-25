@@ -20,17 +20,19 @@
         </DkPageHeader>
         <StackList v-if="$root.isMobile" filters />
         <StacksTable v-else />
+        <StandaloneContainers />
     </div>
 </template>
 
 <script setup lang="ts">
 /**
  * All stacks: a table with status, resources, Git and updates on wider
- * screens, the stack list on phones.
+ * screens, the stack list on phones. Below, the containers without a stack.
  */
 import DkButton from "../components/ui/DkButton.vue";
 import DkPageHeader from "../components/ui/DkPageHeader.vue";
 import StackList from "../components/StackList.vue";
+import StandaloneContainers from "../components/containers/StandaloneContainers.vue";
 import StacksTable from "../components/StacksTable.vue";
 import DkMenu from "../components/ui/DkMenu.vue";
 import DkMenuItem from "../components/ui/DkMenuItem.vue";

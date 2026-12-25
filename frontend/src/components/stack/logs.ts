@@ -8,6 +8,9 @@
  *
  * The output arrives in chunks that can end mid-line, so the parser keeps
  * the unfinished end until the rest comes.
+ *
+ * `docker logs` of one container has the same lines without the prefix; the
+ * parser then gets the container's name.
  */
 
 export type LogLevel = "error" | "warn" | "info";
@@ -50,11 +53,12 @@ export function levelOf(text: string): LogLevel {
  * One line of output
  * @param raw Line without its line break
  * @param id Running number
+ * @param only The container all lines are from, when they have no prefix
  * @returns Parsed line
  */
-export function parseLine(raw: string, id: number): LogLine {
+export function parseLine(raw: string, id: number, only = ""): LogLine {
     const line = raw.replace(ANSI, "").replace(/\r/g, "");
-    const prefixed = line.match(PREFIXED);
+    const prefixed = only ? [ line, only, line ] : line.match(PREFIXED);
     if (!prefixed) {
         return {
             id,
@@ -82,6 +86,12 @@ export class LogParser {
     protected nextId = 1;
 
     /**
+     * @param only The container all lines are from, for output without prefixes
+     */
+    constructor(protected only = "") {
+    }
+
+    /**
      * Add a chunk of output
      * @param chunk Output as it came
      * @returns The lines it completed
@@ -91,7 +101,7 @@ export class LogParser {
         this.rest = parts.pop() ?? "";
         return parts
             .filter(part => part.replace(/\r/g, "").trim() !== "")
-            .map(part => parseLine(part, this.nextId++));
+            .map(part => parseLine(part, this.nextId++, this.only));
     }
 
     /** Forget an unfinished line */
