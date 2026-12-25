@@ -108,6 +108,12 @@ const check = (n, ok, x) => { console.log((ok ? "ok   " : "FAIL ") + n + (ok ? "
   }
   await p.setViewportSize({ width: 1440, height: 1000 });
 
+  // Hints in search fields: readable on dark too
+  await p.evaluate(() => { localStorage.theme = "dark"; });
+  await p.goto("http://localhost:5001/volumes"); await p.waitForSelector(".form-control[type=search]");
+  const hint = await p.evaluate(() => { const e = document.querySelector(".form-control[type=search]"); const lum = c => { const [ r, g, b ] = c.match(/[\d.]+/g).slice(0, 3).map(v => v / 255).map(v => v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4); return 0.2126 * r + 0.7152 * g + 0.0722 * b; }; const a = lum(getComputedStyle(e, "::placeholder").color); const b = lum(getComputedStyle(e).backgroundColor); return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05); });
+  check("dark: search hint has enough contrast", hint >= 4.5, hint);
+
   await p.goto("http://localhost:5001/settings/account");
   await p.waitForSelector(".settings-density");
   check("profile shows compact", await p.getAttribute(".settings-density [data-density=compact]", "aria-pressed") === "true"
