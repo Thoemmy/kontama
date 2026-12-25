@@ -1,3 +1,4 @@
+name: kontama
 services:
   kontama:
     image: ghcr.io/thoemmy/kontama:1

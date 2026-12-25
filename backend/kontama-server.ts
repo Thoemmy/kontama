@@ -79,6 +79,13 @@ import { StatsHistory } from "./stack-details";
 import { watchStackStatuses } from "./activity";
 import { startAudit } from "./audit";
 
+/**
+ * Largest socket message the server takes. A longer one ends the connection,
+ * and for a headless agent that is the link of all its sessions: its answers
+ * come in here, and the Security page's list passes socket.io's default of 1 MB.
+ */
+const MAX_MESSAGE_BYTES = 16 * 1024 * 1024;
+
 export class KontamaServer {
     app : Express;
     httpServer : http.Server;
@@ -299,6 +306,7 @@ export class KontamaServer {
         // Create Socket.io
         this.io = new socketIO.Server(this.httpServer, {
             cors,
+            maxHttpBufferSize: MAX_MESSAGE_BYTES,
             // Browsers must come from Kontama's own pages (session-cookie.ts)
             allowRequest: (req, callback) => {
                 if (isAgentMode()) {
