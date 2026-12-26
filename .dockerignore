@@ -17,7 +17,7 @@ review
 docs
 .github
 .editorconfig
-.eslintrc.cjs
+eslint.config.cjs
 .git
 .gitignore
 README.md
