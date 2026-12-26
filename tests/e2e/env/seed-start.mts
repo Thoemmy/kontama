@@ -15,6 +15,14 @@ for (let i = 0; i < 118; i++) {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     (StatsHistory.instance as any).add(t, lines.map(l => JSON.stringify(l)));
 }
+
+// Test only: the template catalog and its compose files come from catalog.js, not from GitHub
+if (process.env.E2E_REAL_CATALOG !== "1") {
+    const realFetch = globalThis.fetch;
+    const github = "https://raw.githubusercontent.com/";
+    globalThis.fetch = (input, init) => realFetch(typeof input === "string" && input.startsWith(github)
+        ? "http://localhost:5055/github/" + input.slice(github.length) : input, init);
+}
 await import(process.env.E2E_REPO + "/backend/index.ts");
 
 // Test only: 7 days of 5-minute blocks, with a quiet night and a gap (Kontama was down)

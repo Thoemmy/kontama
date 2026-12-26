@@ -14,7 +14,7 @@ npm run test:e2e -- --group 2     # one of four groups of about the same length
 
 Stop the dev server first: the tests use port 5001. They also use 5050 (Git server), 5055 and 5056 (registries), 5070 (single sign-on provider) and 8060 (Arcane catalog).
 
-You also need `python3` and `git`. A few checks let the real `docker compose config` read a compose file: that needs the Docker CLI with the compose plugin, but no daemon. The `templates` suite loads the real Portainer catalog from GitHub, and `arcane` downloads the Arcane registry once into `.cache/`, so those two need internet access.
+You also need `python3` and `git`. A few checks let the real `docker compose config` read a compose file: that needs the Docker CLI with the compose plugin, but no daemon. No suite needs internet access, only `docshots` does.
 
 The frontend is built only when `frontend-dist` is missing. After you change the frontend, run `npm run build:frontend` first.
 
@@ -24,7 +24,7 @@ The frontend is built only when `frontend-dist` is missing. After you change the
 
 - the server, with a new database and the test admin (`admin` / `Sh0tsPassw0rd!x`) and a week of made-up CPU and memory history (`seed-start.mts`);
 - a fake `docker` (`env/fakebin/docker` plus the `fake*.py` scripts) that answers from seed files: `images.seed`, `volumes.seed`, `networks.seed` and the volume contents in `fakevols.seed`;
-- a fake registry for image update checks (`registry.js`);
+- a fake registry for image update checks (`registry.js`), which also serves a small template catalog (`catalog.js`) in place of the one on GitHub (the `arcane` suite serves its own, `arcane.js`);
 - a local Git server with test repositories (`gitsrv/server.js` and `gitreset.sh`).
 
 The fixture stacks are copied from `env/stacks`. The suites in `suites/` then run one after another. Each prints `ok` or `FAIL` per check.

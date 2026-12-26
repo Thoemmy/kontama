@@ -14,4 +14,3 @@ frontend-dist
 
 # UI tests: work folder and downloads
 tests/e2e/.work
-tests/e2e/.cache
