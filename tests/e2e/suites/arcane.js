@@ -69,7 +69,8 @@ const MIRROR = S + "/arcane/mirror";
   check("arcane still shown after reload", true);
   await p.selectOption("#templates-catalog", DEFAULT); await waitCatalog(DEFAULT);
   const defCount = await tileCount();
-  check("switched to default", defCount > 500, defCount);
+  // The test catalog (env/catalog.js): more than one page, fewer than the Arcane registry
+  check("switched to default", defCount > 60 && defCount < 100, defCount);
   await p.selectOption("#templates-catalog", ARCANE); await waitCatalog(ARCANE);
   check("switched back to arcane", await tileCount() === arcaneCount);
 

@@ -14,7 +14,7 @@ bash tests/e2e/run.sh git images  # only these suites
 bash tests/e2e/run.sh --group 2   # one of the four CI groups
 ```
 
-Stop `npm run dev` first: the tests use port 5001. They also use 5050 (Git server), 5055 and 5056 (registries), 5070 (single sign-on provider) and 8060 (template catalog). Two suites need internet access: `templates` loads the real Portainer catalog, and `arcane` downloads the Arcane registry once into `tests/e2e/.cache/`.
+Stop `npm run dev` first: the tests use port 5001. They also use 5050 (Git server), 5055 and 5056 (registries), 5070 (single sign-on provider) and 8060 (Arcane catalog). One suite needs internet access: `arcane` downloads the Arcane registry once into `tests/e2e/.cache/`.
 
 A few checks let the real `docker compose config` read a compose file. That needs the Docker CLI with the compose plugin, but no daemon.
 
@@ -41,7 +41,7 @@ Everything a run produced stays in `tests/e2e/.work/` until the next run: each s
 | Fake `docker` | `env/fakebin/docker` and `env/fake*.py` | Put first on the server's `PATH`. Answers `compose ls`, `ps`, `logs`, `stats`, `inspect`, `image`, `volume`, `network`, `pull`, `run` and so on from the seed files and from what earlier calls changed |
 | Seed files | `images.seed`, `volumes.seed`, `networks.seed`, `fakevols.seed/` | Images, volumes, networks and the files inside volumes. Copied to `*.jsonl` and changed by the fake as the tests remove, pull or create things |
 | Fake Trivy and cosign | `fakescan.py`, `fakecosign.py` | Run when the server starts a Trivy or cosign container. They return findings, package lists and signatures |
-| Fake registry | `env/registry.js` | Tags and manifests for update checks, signatures, a registry that needs a login, and the KEV and EPSS feeds |
+| Fake registry | `env/registry.js` | Tags and manifests for update checks, signatures, a registry that needs a login, the KEV and EPSS feeds, and the template catalog (`env/catalog.js`) in place of GitHub |
 | Git server | `env/gitsrv/`, `gitreset.sh` | Test repositories for Git sync, reset before each Git suite |
 | Single sign-on | `env/oidc.js` | A small OpenID Connect provider |
 | Extra root certificate | made by `run.sh` | For the checks of `NODE_EXTRA_CA_CERTS` and the tool containers |
@@ -108,4 +108,4 @@ npm run build:frontend
 bash tests/e2e/run.sh docshots
 ```
 
-Check the new pictures before committing them. Template logos come from the internet, so without access they show a letter instead.
+Check the new pictures before committing them. This suite shows the real template catalog, so it needs internet access.
