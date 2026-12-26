@@ -24,9 +24,9 @@
                         <select
                             class="form-select form-select-sm users__role user-role"
                             :value="user.role"
-                            :disabled="user.id === selfId || busy"
+                            :disabled="lockReason(user) !== '' || busy"
                             :aria-label="$t('userRoleOf', [ user.username ])"
-                            :title="user.id === selfId ? $t('userNotSelf') : ''"
+                            :title="lockReason(user)"
                             @change="update(user, { role: ($event.target as HTMLSelectElement).value })"
                         >
                             <option v-for="role in ROLES" :key="role" :value="role">{{ $t(`role_${role}`) }}</option>
@@ -37,7 +37,8 @@
                         <DkSwitch
                             class="user-active"
                             :model-value="user.active"
-                            :disabled="user.id === selfId || busy"
+                            :disabled="lockReason(user) !== '' || busy"
+                            :title="lockReason(user)"
                             :labelledby="`user-active-${user.id}`"
                             @update:model-value="update(user, { active: $event })"
                         />
@@ -45,8 +46,9 @@
                     <span class="users__muted" role="cell" :title="user.lastLogin ? new Date(user.lastLogin).toLocaleString() : ''">{{ user.lastLogin ? ago(user.lastLogin) : $t("userNever") }}</span>
                     <span class="users__actions" role="cell">
                         <DkButton v-if="user.source !== 'oidc'" size="sm" variant="outline-neutral" icon="key" class="user-password" :title="$t('userSetPassword')" :aria-label="$t('userSetPasswordOf', [ user.username ])" @click="openPassword(user)" />
-                        <DkButton v-if="user.id !== selfId" size="sm" variant="outline-danger" icon="trash" class="user-delete" :title="$t('userRemove')" :aria-label="$t('userRemoveOf', [ user.username ])" @click="removeTarget = user" />
+                        <DkButton v-if="user.id !== selfId" size="sm" variant="outline-danger" icon="trash" class="user-delete" :disabled="lockReason(user) !== ''" :title="lockReason(user) || $t('userRemove')" :aria-label="$t('userRemoveOf', [ user.username ])" @click="removeTarget = user" />
                     </span>
+                    <span v-if="user.id !== selfId && lockReason(user)" class="users__lock" role="cell">{{ lockReason(user) }}</span>
                 </div>
             </div>
         </SettingsCard>
@@ -106,8 +108,8 @@
 /**
  * Settings → Users (admins): the local accounts with their role and whether
  * they may sign in, adding accounts, setting a new password, removing.
- * The server keeps at least one active admin and refuses changes to your
- * own role, active state or account.
+ * The server keeps at least one active admin with a password and refuses
+ * changes to your own role, active state or account.
  */
 import DkSkeleton from "../ui/DkSkeleton.vue";
 import DkErrorState from "../ui/DkErrorState.vue";
@@ -186,6 +188,19 @@ async function load() {
     error.value = "";
     users.value = res.users as UserInfo[];
     selfId.value = res.selfId as number;
+}
+
+/**
+ * Why an account's role and active state can't be changed (the server refuses it too)
+ * @param user User
+ * @returns Reason, "" when they can
+ */
+function lockReason(user: UserInfo): string {
+    if (user.id === selfId.value) {
+        return t("userNotSelf");
+    }
+    const localAdmins = users.value.filter(u => u.role === "admin" && u.active && u.source === "local");
+    return localAdmins.length === 1 && localAdmins[0].id === user.id ? t("userLastLocalAdmin") : "";
 }
 
 /**
@@ -346,6 +361,12 @@ onMounted(load);
 
 .users__muted {
     color: var(--dk-color-text-muted);
+}
+
+.users__lock {
+    grid-column: 1 / -1;
+    color: var(--dk-color-text-muted);
+    font-size: var(--dk-font-size-xs);
 }
 
 .users__actions {

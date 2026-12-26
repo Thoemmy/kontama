@@ -2,9 +2,10 @@
  * Local user accounts: list, add, change role or active state, set a new
  * password, remove. Only admins reach these (permissions.ts).
  *
- * Kontama never ends up without an active admin: the last one can't be
- * demoted, deactivated or removed, and nobody changes their own role or
- * active state or removes themselves.
+ * Kontama always keeps an active admin with a password: the last one can't be
+ * demoted, deactivated or removed, so someone can still sign in when the
+ * identity provider fails. Nobody changes their own role or active state or
+ * removes themselves.
  */
 import { db } from "./database";
 import { passwordStrength } from "check-password-strength";
@@ -99,14 +100,21 @@ export function checkPassword(password: unknown): asserts password is string {
 }
 
 /**
- * Active admins other than one user
- * @param exceptId User ID left out
- * @returns How many
+ * Throw if an account is the last active admin that signs in with a password.
+ * Admins from single sign-on don't count. Removing one of those needs no
+ * check: whoever does it is an active admin and stays one.
+ * @param user Account about to be removed, demoted or turned off
  */
-async function otherActiveAdmins(exceptId: number): Promise<number> {
-    const row = await db("user").where({ role: "admin",
-        active: true }).whereNot({ id: exceptId }).count("id as count").first();
-    return Number(row?.count ?? 0);
+async function checkNotLastLocalAdmin(user: UserInfo): Promise<void> {
+    if (user.role !== "admin" || !user.active || user.source !== "local") {
+        return;
+    }
+    const other = await db("user").where({ role: "admin",
+        active: true,
+        auth_source: "local" }).whereNot({ id: user.id }).first();
+    if (!other) {
+        throw new ValidationError("userLastLocalAdmin");
+    }
 }
 
 /**
@@ -168,8 +176,8 @@ export async function updateUser(selfId: number, id: unknown, changes: unknown):
         throw new ValidationError("You can't change your own role or turn off your own account");
     }
     const staysAdmin = (update.role ?? before.role) === "admin" && (update.active ?? before.active) === true;
-    if (before.role === "admin" && before.active && !staysAdmin && await otherActiveAdmins(before.id) === 0) {
-        throw new ValidationError("Kontama needs at least one active admin");
+    if (!staysAdmin) {
+        await checkNotLastLocalAdmin(before);
     }
     await db("user").where({ id: before.id }).update(update);
     return { before,
@@ -203,9 +211,7 @@ export async function deleteUser(selfId: number, id: unknown): Promise<UserInfo>
     if (user.id === selfId) {
         throw new ValidationError("You can't remove your own account");
     }
-    if (user.role === "admin" && user.active && await otherActiveAdmins(user.id) === 0) {
-        throw new ValidationError("Kontama needs at least one active admin");
-    }
+    await checkNotLastLocalAdmin(user);
     await db("user").where({ id: user.id }).delete();
     forgetUsername(user.id);
     return user;

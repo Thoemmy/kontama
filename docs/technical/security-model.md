@@ -23,7 +23,7 @@ The Docker socket gives root on the host, so the Kontama container is as powerfu
 
 - Local passwords are hashed with bcrypt.
 - Failed sign-ins are limited per address and per account (`backend/rate-limiter.ts`). An address may fail 30 times in 15 minutes. An account waits 30 seconds after its fifth failure in a row, and twice as long after each further one, up to 15 minutes. A successful sign-in resets the account's count. Only failures count, so normal use never locks anyone out.
-- With single sign-on (`backend/oidc.ts`), Kontama runs the OpenID Connect authorization code flow with PKCE, a state and a nonce. It checks the ID token itself: signature against the provider's keys, issuer, audience, expiry and nonce. New accounts can be limited to e-mail domains; only an address the provider marks as verified counts, unless a setting accepts addresses the provider says nothing about. Second factors are left to the provider.
+- With single sign-on (`backend/oidc.ts`), Kontama runs the OpenID Connect authorization code flow with PKCE, a state and a nonce. It checks the ID token itself: signature against the provider's keys, issuer, audience, expiry and nonce. New accounts can be limited to e-mail domains; only an address the provider marks as verified counts, unless a setting accepts addresses the provider says nothing about. Second factors are left to the provider. The last active local admin can't be removed, turned off or demoted (`backend/users.ts`), so a broken provider locks nobody out.
 
 ### The session token
 

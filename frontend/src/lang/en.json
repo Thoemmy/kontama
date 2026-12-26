@@ -1587,6 +1587,7 @@
     "userYou": "you",
     "userRoleOf": "Role of {0}",
     "userNotSelf": "You cannot change your own account here",
+    "userLastLocalAdmin": "This is the last active admin with a password. Kontama keeps one, so you can still sign in when single sign-on fails. Make another local account an admin first.",
     "userActiveOf": "{0} can sign in",
     "userNever": "never",
     "userSetPassword": "Set password",

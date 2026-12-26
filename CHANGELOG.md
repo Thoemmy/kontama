@@ -41,6 +41,7 @@ The full steps are in [Updating to 2.0](https://github.com/Thoemmy/kontama/blob/
 
 - Images set through `global.env`, override files, `include` or YAML anchors are found by the update check and by enforcement.
 - The container's healthcheck works with `KONTAMA_HOSTNAME`, `0.0.0.0`, `::` and IPv6 addresses, and an error page counts as unhealthy.
+- An admin from single sign-on can no longer remove, turn off or demote the last admin with a password. If the identity provider then failed, nobody could sign in as admin.
 - Long answers from an agent, up to 16 MB, no longer end its connection.
 - Menus in tables and panels are no longer cut off.
 - A long stack list no longer makes the whole stack page scroll.
