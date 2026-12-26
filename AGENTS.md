@@ -42,7 +42,7 @@ Before a change is done, all of these pass:
 
 - The UI tests use the built app in `frontend-dist/`: run `npm run build:frontend` after every frontend change, or you test the old one.
 - They need port 5001, so stop `npm run dev` first. Run the suites that cover your change; [this table](tests/e2e/README.md#suites) lists them. CI runs all of them.
-- `templates` and `arcane` need internet access. Without it they fail for that reason alone; say so.
+- The suites need no internet access, except `docshots`. Keep it that way: test data goes in `tests/e2e/env/`.
 - Never get a check to pass by weakening it: don't skip or delete tests, raise timeouts, add `eslint-disable` or `@ts-ignore`, or raise a number in `extra/check-rules.ts`. If a check is wrong, say why and ask.
 
 ## Rules

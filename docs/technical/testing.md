@@ -14,7 +14,7 @@ bash tests/e2e/run.sh git images  # only these suites
 bash tests/e2e/run.sh --group 2   # one of the four CI groups
 ```
 
-Stop `npm run dev` first: the tests use port 5001. They also use 5050 (Git server), 5055 and 5056 (registries), 5070 (single sign-on provider) and 8060 (Arcane catalog). One suite needs internet access: `arcane` downloads the Arcane registry once into `tests/e2e/.cache/`.
+Stop `npm run dev` first: the tests use port 5001. They also use 5050 (Git server), 5055 and 5056 (registries), 5070 (single sign-on provider) and 8060 (Arcane catalog). No suite needs internet access, only the screenshots for the docs do.
 
 A few checks let the real `docker compose config` read a compose file. That needs the Docker CLI with the compose plugin, but no daemon.
 

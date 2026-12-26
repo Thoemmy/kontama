@@ -88,11 +88,6 @@ cp "$W/networks.seed" "$W/networks.jsonl"
 rm -f "$W/feed-calls.log"
 cp "$W/volumes.seed" "$W/volumes.jsonl"
 cp -r "$W/fakevols.seed" "$W/fakevols"
-if [[ " $SUITES " == *" arcane "* ]]; then
-    node "$W/arcane-mirror.js" "$E2E/.cache/arcane"
-    mkdir -p "$W/arcane"
-    [ -d "$E2E/.cache/arcane" ] && cp -r "$E2E/.cache/arcane" "$W/arcane/mirror"
-fi
 
 # An extra root certificate, as behind a proxy that inspects HTTPS: Trivy
 # and cosign then run through docker create, cp and start
