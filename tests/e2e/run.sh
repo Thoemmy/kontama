@@ -20,6 +20,8 @@ export DOCKER_CONFIG="$W/docker-config"
 # Threat feeds of the Security page, served by the fake registry
 export KONTAMA_KEV_URL="http://localhost:5055/kev.json"
 export KONTAMA_EPSS_URL="http://localhost:5055/epss"
+# The App templates page shows a small test catalog (env/catalog.js)
+unset E2E_REAL_CATALOG
 
 # Four groups of about the same length, in the order of a full run. A new
 # suite goes into one of them.
@@ -39,6 +41,9 @@ if [ "${1:-}" = "--group" ]; then
 else
     SUITES="${*:-$ALL}"
 fi
+
+# The pictures for the docs show the real one
+[[ " $SUITES " == *" docshots "* ]] && export E2E_REAL_CATALOG=1
 
 for s in $SUITES; do
     [ -f "$E2E/suites/$s.js" ] || { echo "No suite named $s. Suites: $ALL"; exit 2; }
@@ -83,11 +88,6 @@ cp "$W/networks.seed" "$W/networks.jsonl"
 rm -f "$W/feed-calls.log"
 cp "$W/volumes.seed" "$W/volumes.jsonl"
 cp -r "$W/fakevols.seed" "$W/fakevols"
-if [[ " $SUITES " == *" arcane "* ]]; then
-    node "$W/arcane-mirror.js" "$E2E/.cache/arcane"
-    mkdir -p "$W/arcane"
-    [ -d "$E2E/.cache/arcane" ] && cp -r "$E2E/.cache/arcane" "$W/arcane/mirror"
-fi
 
 # An extra root certificate, as behind a proxy that inspects HTTPS: Trivy
 # and cosign then run through docker create, cp and start

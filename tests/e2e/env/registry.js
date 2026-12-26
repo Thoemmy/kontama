@@ -2,7 +2,9 @@
 //   localhost:5055: token auth like Docker Hub. Anonymous tokens read everything
 //                   but private/*, which needs the login reguser / regpass.
 //   localhost:5056: Basic auth, login reguser / regpass for everything.
+// 5055 also serves the threat feeds and, under /github/, the template catalog.
 const http = require("http");
+const { serveGitHub } = require("./catalog.js");
 const LOGIN = "Basic " + Buffer.from("reguser:regpass").toString("base64");
 
 const digestOf = (repo) => repo === "nginx" ? "sha256:same" : "sha256:new";
@@ -96,6 +98,9 @@ http.createServer((req, res) => {
     feedLog("epss " + cves.length);
     res.setHeader("content-type", "application/json");
     return res.end(JSON.stringify({ data: cves.filter(c => EPSS[c]).map(c => ({ cve: c, epss: EPSS[c], percentile: "0.9" })) }));
+  }
+  if (url.pathname.startsWith("/github/")) {
+    return serveGitHub(decodeURIComponent(url.pathname.slice("/github/".length)), res);
   }
   if (url.pathname === "/token") {
     const scope = url.searchParams.get("scope") ?? "";
