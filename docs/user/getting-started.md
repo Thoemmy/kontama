@@ -52,7 +52,7 @@ On the first visit Kontama asks for a username and password. This account is an 
 ![The overview page](../img/dashboard.png)
 
 - **Sidebar:** Overview, Stacks and Console; then Images, Volumes, Networks and Backups; then Security and Logs; then Settings. *Collapse sidebar* at the bottom turns it into a narrow rail.
-- **Overview:** what needs attention across all hosts, such as unhealthy or stopped containers and containers that keep restarting. It also shows host load, the hosts and recent activity.
+- **Overview:** what needs attention across all hosts, such as unhealthy or stopped containers and containers that keep restarting. It also shows the CPU and memory of all online hosts together, with the busiest one named, each host's own under *Hosts and agents*, and recent activity.
 - **Search or jump to… (Ctrl K / ⌘ K):** the command palette. Type part of a stack, image, volume, page or action and press Enter.
 - **Bell:** tasks that are running or have just finished, such as deploys, pulls, scans and backups.
 - **User menu:** your role, profile, theme and sign-out.

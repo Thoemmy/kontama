@@ -37,6 +37,15 @@
                         <font-awesome-icon icon="trash" />
                     </button>
                 </template>
+                <span v-if="host.load" class="hosts__load">
+                    <span v-for="meter in host.load" :key="meter.label" class="hosts__meter">
+                        <span>{{ meter.label }}</span>
+                        <span class="hosts__bar" aria-hidden="true">
+                            <span class="hosts__fill" :class="{ 'hosts__fill--warning': meter.high }" :style="{ width: `${meter.percent}%` }" />
+                        </span>
+                        <span class="hosts__figure">{{ meter.text }}</span>
+                    </span>
+                </span>
             </li>
         </ul>
     </component>
@@ -108,7 +117,8 @@
 <script setup lang="ts">
 /**
  * This host and the agents it connects to, with how many stacks each has,
- * and adding, renaming and removing agents.
+ * and adding, renaming and removing agents. The dashboard also shows each
+ * host's CPU and memory (hostData.ts, which the dashboard keeps up to date).
  */
 import { computed, getCurrentInstance, reactive, ref } from "vue";
 import { useI18n } from "vue-i18n";
@@ -119,6 +129,16 @@ import { reasonArgs } from "../ui/dangerReason";
 import SettingsCard from "../settings/SettingsCard.vue";
 import DkButton from "../ui/DkButton.vue";
 import { compareVersions } from "compare-versions";
+import { gigabytes, hosts } from "../hostData";
+
+interface Meter {
+    label: string;
+    /** 0–100 */
+    percent: number;
+    text: string;
+    /** Close to the limit */
+    high: boolean;
+}
 
 interface HostRow {
     endpoint: string;
@@ -137,6 +157,8 @@ interface HostRow {
     version: string;
     /** An agent older than this instance */
     outdated: boolean;
+    /** CPU and memory; only on the dashboard, for an online host that has answered */
+    load?: Meter[];
 }
 
 interface AgentInfo {
@@ -181,9 +203,34 @@ const hostRows = computed<HostRow[]>(() => Object.entries(root.agentList as Reco
             lastSeenFull: agent.lastSeen ? new Date(agent.lastSeen).toLocaleString() : "",
             version: agent.version ?? "",
             outdated: agent.kind === "agent" && olderThanMain(agent.version),
+            load: !props.settings && status === "online" ? hostLoad(endpoint) : undefined,
         };
     })
     .sort((a, b) => (a.endpoint === "" ? -1 : b.endpoint === "" ? 1 : a.name.localeCompare(b.name))));
+
+/**
+ * CPU and memory of a host, as the dashboard's figures count them
+ * @param endpoint Endpoint, "" for this host
+ * @returns Meters, undefined until the host has answered
+ */
+function hostLoad(endpoint: string): Meter[] | undefined {
+    const overview = hosts[endpoint]?.overview;
+    if (!overview) {
+        return undefined;
+    }
+    const { usedBytes, totalBytes } = overview.memory;
+    const memory = totalBytes > 0 ? usedBytes / totalBytes * 100 : 0;
+    return [
+        { label: t("CPU"),
+            percent: overview.cpu.percent,
+            text: `${Math.round(overview.cpu.percent)}%`,
+            high: overview.cpu.percent >= 85 },
+        { label: t("ram"),
+            percent: memory,
+            text: `${gigabytes(usedBytes)} / ${gigabytes(totalBytes)} GB`,
+            high: memory >= 90 },
+    ];
+}
 
 /**
  * Whether an agent's version is older than this instance's
@@ -411,8 +458,9 @@ function removeAgent(reason?: string) {
 
 .hosts__row {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: var(--dk-space-3);
+    gap: var(--dk-space-2) var(--dk-space-3);
     padding: var(--dk-space-3) var(--dk-space-4);
 
     & + & {
@@ -466,6 +514,49 @@ function removeAgent(reason?: string) {
     color: var(--dk-color-text);
     font-size: var(--dk-font-size-xs);
     white-space: nowrap;
+}
+
+/* A line of its own under the name */
+.hosts__load {
+    display: grid;
+    flex: 0 0 100%;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: var(--dk-space-1) var(--dk-space-4);
+    padding-left: calc(8px + var(--dk-space-3));
+    color: var(--dk-color-text-muted);
+    font-size: var(--dk-font-size-xs);
+}
+
+.hosts__meter {
+    display: flex;
+    align-items: center;
+    gap: var(--dk-space-2);
+    min-width: 0;
+    white-space: nowrap;
+}
+
+.hosts__bar {
+    flex: 1;
+    min-width: 24px;
+    height: 4px;
+    overflow: hidden;
+    border-radius: 2px;
+    background-color: var(--dk-color-border);
+}
+
+.hosts__fill {
+    display: block;
+    height: 100%;
+    background-color: var(--dk-color-meter);
+
+    &--warning {
+        background-color: var(--dk-color-status-warning);
+    }
+}
+
+.hosts__figure {
+    color: var(--dk-color-text);
+    font-variant-numeric: tabular-nums;
 }
 
 .hosts__icon {

@@ -32,7 +32,7 @@ For Entra ID the issuer is `https://login.microsoftonline.com/<tenant ID>/v2.0`;
 
 A person who signs in for the first time gets an account with the role you choose in the card; an admin can change it under Settings → Users. Accounts are linked by the provider's subject, not by name; if the name is taken by a local account, `-sso` is added. Passwords and a second factor are managed at the provider.
 
-Local accounts keep signing in with their password: the first admin, and the accounts remote instances use to connect.
+Local accounts keep signing in with their password: the first admin, and the accounts remote instances use to connect. Kontama always keeps one active admin with a password, so you can still sign in when the provider fails: the last one can't be removed, turned off or given another role.
 
 **Allowed domains:** with a public provider such as Google, anyone with an account there could sign in. List your domains (e.g. `example.com`): a first sign-in then gets an account only if the e-mail address is at one of them and the provider marks it as verified (`email_verified`). Accounts that already exist are not affected.
 

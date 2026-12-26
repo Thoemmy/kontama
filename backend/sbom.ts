@@ -290,7 +290,7 @@ export function sbomFileName(name: string, format: SbomFormat): string {
 export class SbomRouter extends Router {
     create(_app: Express, _server: KontamaServer): ExpressRouter {
         const router = express.Router();
-        router.get("/api/sbom/download/:ticket", transferLimit, async (req: Request, res: Response) => {
+        router.get("/api/sbom/download/:ticket", transferLimit, async (req: Request<{ ticket: string }>, res: Response) => {
             const endpoint = typeof req.query.endpoint === "string" ? req.query.endpoint : "";
             try {
                 if (endpoint) {

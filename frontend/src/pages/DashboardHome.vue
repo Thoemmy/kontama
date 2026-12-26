@@ -23,20 +23,20 @@
                 :sub="containerCounts ? $t('unhealthyStopped', [ containerCounts.unhealthy, containerCounts.stopped ]) : ''"
             />
             <KpiCard
-                :label="$t('hostCpu')"
-                :value="local ? Math.round(local.cpu.percent) : '—'"
+                :label="severalHosts ? $t('cpuOfHosts', [ loads.length ]) : $t('hostCpu')"
+                :value="cpu === undefined ? '—' : Math.round(cpu)"
                 unit="%"
-                :percent="local?.cpu.percent"
-                :tone="local && local.cpu.percent >= 85 ? 'warning' : 'accent'"
-                :sub="local ? $t('coresLoad', [ local.cpu.cores, local.cpu.load.toFixed(2) ]) : ''"
+                :percent="cpu"
+                :tone="busiest && busiest.cpu >= 85 ? 'warning' : 'accent'"
+                :sub="cpuDetail"
             />
             <KpiCard
-                :label="$t('memory')"
-                :value="local ? gigabytes(local.memory.usedBytes) : '—'"
-                :unit="local ? `/ ${gigabytes(local.memory.totalBytes)} GB` : ''"
-                :percent="local ? percent(local.memory.usedBytes, local.memory.totalBytes) : undefined"
-                :tone="local && local.memory.usedBytes / local.memory.totalBytes >= 0.9 ? 'warning' : 'accent'"
-                :sub="topMemory ? $t('stackUsesMemory', [ topMemory.stack, gigabytes(topMemory.bytes) ]) : ''"
+                :label="severalHosts ? $t('memoryOfHosts', [ loads.length ]) : $t('memory')"
+                :value="memory ? gigabytes(memory.used) : '—'"
+                :unit="memory ? `/ ${gigabytes(memory.total)} GB` : ''"
+                :percent="memory ? percent(memory.used, memory.total) : undefined"
+                :tone="fullest && fullest.memory >= 90 ? 'warning' : 'accent'"
+                :sub="memoryDetail"
             />
         </div>
 
@@ -105,7 +105,7 @@ import type { AttentionItem } from "../components/dashboard/attention";
 import { allStackImages } from "../components/dashboard/images";
 import type { ImageUpdateReport } from "../components/dashboard/images";
 import { gigabytes, hosts, memoryBytes, onlineEndpoints, releaseHosts, requestAgent, stackContainers, useHosts } from "../components/hostData";
-import type { ContainerInfo } from "../components/hostData";
+import type { ContainerInfo, HostOverview } from "../components/hostData";
 import { EXITED, RUNNING } from "../../../common/util-common";
 
 interface ListStack {
@@ -187,12 +187,60 @@ const containerCounts = computed(() => {
     };
 });
 
-/** This host's CPU and memory */
-const local = computed(() => hosts[""]?.overview);
+interface HostLoad {
+    endpoint: string;
+    overview: HostOverview;
+    /** Percent */
+    cpu: number;
+    /** Percent */
+    memory: number;
+}
 
-/** The stack on this host that uses the most memory */
+/** CPU and memory of every online host that has answered */
+const loads = computed<HostLoad[]>(() => onlineEndpoints().flatMap((endpoint) => {
+    const overview = hosts[endpoint]?.overview;
+    return overview ? [{ endpoint,
+        overview,
+        cpu: overview.cpu.percent,
+        memory: percent(overview.memory.usedBytes, overview.memory.totalBytes) }] : [];
+}));
+
+const severalHosts = computed(() => loads.value.length > 1);
+
+/** CPU of all hosts together: a host with more cores counts for more */
+const cpu = computed(() => {
+    const cores = loads.value.reduce((sum, load) => sum + load.overview.cpu.cores, 0);
+    return cores > 0 ? loads.value.reduce((sum, load) => sum + load.cpu * load.overview.cpu.cores, 0) / cores : undefined;
+});
+
+/** Memory of all hosts together, bytes */
+const memory = computed(() => loads.value.length > 0 ? {
+    used: loads.value.reduce((sum, load) => sum + load.overview.memory.usedBytes, 0),
+    total: loads.value.reduce((sum, load) => sum + load.overview.memory.totalBytes, 0),
+} : undefined);
+
+// One busy host disappears in the total, so it is named, and it sets the colour
+const busiest = computed(() => [ ...loads.value ].sort((a, b) => b.cpu - a.cpu)[0]);
+const fullest = computed(() => [ ...loads.value ].sort((a, b) => b.memory - a.memory)[0]);
+
+const cpuDetail = computed(() => {
+    if (!busiest.value) {
+        return "";
+    }
+    const { cores, load } = busiest.value.overview.cpu;
+    return severalHosts.value ? t("highestHost", [ Math.round(busiest.value.cpu), hostName(busiest.value.endpoint) ]) : t("coresLoad", [ cores, load.toFixed(2) ]);
+});
+
+const memoryDetail = computed(() => {
+    if (severalHosts.value) {
+        return t("highestHost", [ Math.round(fullest.value.memory), hostName(fullest.value.endpoint) ]);
+    }
+    return topMemory.value ? t("stackUsesMemory", [ topMemory.value.stack, gigabytes(topMemory.value.bytes) ]) : "";
+});
+
+/** With one host: its stack that uses the most memory */
 const topMemory = computed(() => {
-    const data = hosts[""];
+    const data = hosts[loads.value[0]?.endpoint];
     if (!data?.overview || !data.stats) {
         return undefined;
     }

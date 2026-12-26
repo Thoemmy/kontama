@@ -33,6 +33,7 @@ The full steps are in [Updating to 2.0](https://github.com/Thoemmy/kontama/blob/
 - **Breaking:** no images for 32-bit ARM (`armv7`) any more. Node.js 26 has no official build for it, and Node.js 22 gets no security fixes after April 2027.
 - **Breaking:** single sign-on with allowed domains counts only verified e-mail addresses, unless the new setting *Accept unverified addresses* is on. It is off by default.
 - *Remove unused* for volumes takes only volumes without a name and leftovers of stacks deleted in Kontama. Volumes of a compose project that is only down are kept.
+- **Overview:** CPU and memory count all online hosts, and name the busiest one. Each host shows its own under *Hosts and agents*.
 - A stack with a finished one-off container, such as a migration, counts as running. Updates restart it, and backups stop it first.
 - No new environment variables. The only new setting is *Accept unverified addresses*.
 
@@ -40,6 +41,7 @@ The full steps are in [Updating to 2.0](https://github.com/Thoemmy/kontama/blob/
 
 - Images set through `global.env`, override files, `include` or YAML anchors are found by the update check and by enforcement.
 - The container's healthcheck works with `KONTAMA_HOSTNAME`, `0.0.0.0`, `::` and IPv6 addresses, and an error page counts as unhealthy.
+- An admin from single sign-on can no longer remove, turn off or demote the last admin with a password. If the identity provider then failed, nobody could sign in as admin.
 - Long answers from an agent, up to 16 MB, no longer end its connection.
 - Menus in tables and panels are no longer cut off.
 - A long stack list no longer makes the whole stack page scroll.

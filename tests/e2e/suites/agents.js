@@ -151,6 +151,31 @@ const stopAgent = async () => {
 
   // A viewer: the main instance refuses before the agent sees it
   const vera = await main("addUser", { username: "vera", password: PW + "v", role: "viewer" });
+  // Overview: CPU and memory of the agent too. Made-up figures, as both run on this machine
+  await p.goto(BASE + "/"); await p.waitForSelector(".hosts__row:has-text('Edge Box') .hosts__load", { timeout: 20000 });
+  await p.evaluate(r => {
+    const o = eval(r); const real = o.emitAgent.bind(o);
+    const figures = { "": [ 10, 4, 2e9 ], "edge-box": [ 90, 12, 9.5e9 ] };
+    o.emitAgent = (endpoint, event, ...rest) => {
+      if (event !== "hostOverview") return real(endpoint, event, ...rest);
+      const [ percent, cores, usedBytes ] = figures[endpoint];
+      rest.at(-1)({ ok: true, overview: { cpu: { percent, cores, load: 1 }, memory: { usedBytes, totalBytes: 10e9 }, containers: [] } });
+    };
+    document.dispatchEvent(new Event("visibilitychange"));
+  }, root);
+  const kpi = n => p.$eval(`.kpi >> nth=${n}`, e => e.textContent.replace(/\s+/g, " ").trim());
+  await until(async () => (await kpi(2)).includes("70"), 8000);
+  check("overview: CPU of all hosts, by cores", /CPU, 2 hosts\s*70\s*%/.test(await kpi(2)), await kpi(2));
+  check("overview: busiest host named", (await kpi(2)).includes("max. 90% · Edge Box"), await kpi(2));
+  check("overview: memory of all hosts", /Memory, 2 hosts\s*11\.5\s*\/ 20\.0 GB/.test(await kpi(3)) && (await kpi(3)).includes("max. 95% · Edge Box"), await kpi(3));
+  check("overview: a busy host sets the colour", await p.locator(".kpi__fill--warning").count() === 2);
+  check("overview: load in the agent's row", /90%.*9\.5 \/ 10\.0 GB/.test(await row()), await row());
+
+  await p.evaluate(r => { eval(r).agentStatusList["edge-box"] = "offline"; }, root);
+  await until(async () => (await kpi(2)).includes("Host CPU"), 3000);
+  check("overview: an offline host doesn't count", /Host CPU\s*10\s*%/.test(await kpi(2)) && await p.locator(".hosts__load").count() === 1, await kpi(2));
+  await p.goto(BASE + "/settings/hosts"); await p.waitForSelector(".hosts__row");
+
   const v = await (await b.newContext()).newPage();
   await v.goto(BASE + "/stacks");
   await v.fill("#floatingInput", "vera"); await v.fill("#floatingPassword", PW + "v"); await v.click("button[type=submit]");
