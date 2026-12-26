@@ -1,4 +1,4 @@
-// Several catalogs (Portainer default + Arcane registry), switching, a broken one, full-width pages
+// Several catalogs (Portainer default + Arcane registry, both from the test files), switching, a broken one, full-width pages
 const { chromium } = require("playwright");
 const { spawn } = require("child_process");
 const fs = require("fs");
@@ -9,9 +9,11 @@ const STACK = S + "/dk-stacks/actual-test";
 const DEFAULT = "https://raw.githubusercontent.com/Lissy93/portainer-templates/main/templates.json";
 const ARCANE = "http://127.0.0.1:8060/registry.json";
 const BROKEN = "http://127.0.0.1:8060/broken.json";
-const MIRROR = S + "/arcane/mirror";
+const MIRROR = S + "/arcane-registry";
+const { writeRegistry } = require(S + "/arcane.js");
 (async () => {
   fs.rmSync(STACK, { recursive: true, force: true });
+  writeRegistry(MIRROR);
   fs.copyFileSync(MIRROR + "/registry.json", MIRROR + "/broken.json");
   const http = spawn("python3", [ "-I", "-m", "http.server", "8060", "--bind", "127.0.0.1", "--directory", MIRROR ], { stdio: "ignore" });
   await new Promise(r => setTimeout(r, 800));
@@ -69,7 +71,8 @@ const MIRROR = S + "/arcane/mirror";
   check("arcane still shown after reload", true);
   await p.selectOption("#templates-catalog", DEFAULT); await waitCatalog(DEFAULT);
   const defCount = await tileCount();
-  check("switched to default", defCount > 500, defCount);
+  // The test catalog (env/catalog.js): more than one page, fewer than the Arcane one
+  check("switched to default", defCount > 60 && defCount < 100, defCount);
   await p.selectOption("#templates-catalog", ARCANE); await waitCatalog(ARCANE);
   check("switched back to arcane", await tileCount() === arcaneCount);
 

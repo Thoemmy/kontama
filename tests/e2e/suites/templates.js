@@ -1,4 +1,4 @@
-// App templates against the real catalog (Lissy93/portainer-templates)
+// App templates, with the test catalog (env/catalog.js) in place of Lissy93/portainer-templates
 const { chromium, devices } = require("playwright");
 const fs = require("fs");
 let fails = 0;
@@ -44,6 +44,19 @@ const STACK = S + "/dk-stacks/my2fa";
   await p.click(".template-card[data-template='Jellyfin (stack)']");
   await p.waitForSelector(".template-warnings, .template-form", { timeout: 20000 });
   check("build warning", (await p.innerText(".dk-modal")).includes("builds its image"));
+  await p.keyboard.press("Escape"); await p.waitForTimeout(300);
+
+  // Swarm and Windows templates are left out
+  await p.fill(".templates-toolbar input[type=search]", "windows app"); await p.waitForTimeout(200);
+  const windows = await p.locator(".template-card[data-template='Windows app']").count();
+  await p.fill(".templates-toolbar input[type=search]", "swarm app"); await p.waitForTimeout(200);
+  check("no Swarm or Windows templates", windows === 0 && await p.locator(".template-card[data-template='Swarm app']").count() === 0);
+
+  // The compose file can't be loaded: an error in the dialog, no form
+  await p.fill(".templates-toolbar input[type=search]", "lost app"); await p.waitForTimeout(200);
+  await p.click(".template-card[data-template='Lost app']");
+  await p.waitForSelector(".template-error, .template-form", { timeout: 20000 });
+  check("missing compose file: error, no form", (await p.innerText(".dk-modal")).includes("answered 404") && await p.locator(".template-form").count() === 0, await p.innerText(".dk-modal"));
   await p.keyboard.press("Escape"); await p.waitForTimeout(300);
 
   // 2FAuth: secret generated, name, open in editor, save draft
