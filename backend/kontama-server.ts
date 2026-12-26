@@ -288,7 +288,7 @@ export class KontamaServer {
             }));
 
             // Universal Route Handler, must be at the end of all express routes.
-            this.app.get("*", async (_request, response) => {
+            this.app.get("/{*path}", async (_request, response) => {
                 response.send(this.indexHTML);
             });
         }
