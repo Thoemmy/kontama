@@ -298,6 +298,42 @@ const head = (url, headers = {}) => new Promise((resolve, reject) => {
   await p.waitForSelector(".user-row[data-user='bob-sso']", { timeout: 10000 });
   check("SSO badge, no password button", await p.locator(".user-row[data-user='bob-sso'] .users__tag--sso").count() === 1 && await p.locator(".user-row[data-user='bob-sso'] .user-password").count() === 0 && await p.locator(".user-row[data-user='bob'] .user-password").count() === 1);
 
+  // ---- An SSO admin can't take away the last admin with a password (#138)
+  const adminId = (await users()).find(u => u.username === "admin").id;
+  const ssoId = (await users()).find(u => u.username === "bob-sso").id;
+  await main("updateUser", ssoId, { role: "admin" });
+  await anon.clearCookies(); await a.evaluate(() => { localStorage.clear(); sessionStorage.clear(); });
+  await control({ user: { sub: "u-2002", preferred_username: "bob", email: "bob@example.com", name: "Bob" }, fault: "ok" });
+  await a.goto(BASE + "/"); await a.waitForSelector("#sso-login", { timeout: 10000 }); await a.click("#sso-login");
+  await a.waitForSelector(".rail__item", { timeout: 15000 });
+  const sso = (...args) => a.evaluate(x => new Promise(res => document.querySelector("#app")._vnode.component.proxy.getSocket().emit(...x, res)), args);
+  // Two local admins: one may go, by any of the three ways, then the other has to stay
+  r = await sso("updateUser", bobId, { role: "viewer" });
+  check("#138 demoting one of two local admins works", r.ok && r.user?.role === "viewer", r);
+  await a.goto(BASE + "/settings/users"); await a.waitForSelector(".user-row[data-user='admin']", { timeout: 10000 });
+  const adminRow = a.locator(".user-row[data-user='admin']");
+  check("#138 last local admin locked, with the reason", await adminRow.locator(".user-role").isDisabled() && await adminRow.locator(".user-active").isDisabled() && await adminRow.locator(".user-delete").isDisabled() && /last active admin with a password/.test(await adminRow.innerText()), await adminRow.innerText());
+  check("#138 others not locked", await a.locator(".user-row[data-user='bob'] .user-role").isEnabled() && await a.locator(".users__lock").count() === 1);
+  await a.screenshot({ path: process.env.E2E_WORK + "/users-last-admin.png" });
+  for (const [ how, args ] of [ [ "remove", [ "deleteUser", adminId ] ], [ "demote", [ "updateUser", adminId, { role: "editor" } ] ], [ "turn off", [ "updateUser", adminId, { active: false } ] ], [ "both", [ "updateUser", adminId, { role: "admin", active: false } ] ] ]) {
+    r = await sso(...args);
+    check(`#138 ${how} refused`, !r.ok && r.msg === "userLastLocalAdmin", r);
+  }
+  const kept = (await users()).find(u => u.id === adminId);
+  check("#138 still an active admin", kept?.role === "admin" && kept.active, kept);
+  // A local admin who is turned off can't sign in, so doesn't count
+  await sso("updateUser", bobId, { role: "admin" }); await sso("updateUser", bobId, { active: false });
+  r = await sso("deleteUser", adminId);
+  check("#138 a turned-off local admin doesn't count", !r.ok && r.msg === "userLastLocalAdmin", r);
+  await a.setViewportSize({ width: 390, height: 844 });
+  await a.evaluate(() => { localStorage.locale = "de"; }); await a.reload(); await a.waitForSelector(".users__lock", { timeout: 10000 });
+  check("#138 German, phone", /letzte aktive Admin mit Passwort/.test(await a.innerText(".users__lock")) && await a.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+  await a.screenshot({ path: process.env.E2E_WORK + "/users-last-admin-phone.png" });
+  await a.evaluate(() => { localStorage.locale = "en"; }); await a.setViewportSize({ width: 1440, height: 1000 });
+  // The other way round nothing changes: a local admin may remove an SSO admin
+  r = await main("updateUser", ssoId, { role: "editor" });
+  check("#138 a local admin can demote an SSO admin", r.ok && r.user?.role === "editor", r);
+
   // ---- Off again
   await main("setOidcSettings", { ...good, clientSecret: "", enabled: false });
   check("secret removed", (await main("getOidcSettings")).settings.hasSecret === false);
