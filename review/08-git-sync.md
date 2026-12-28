@@ -32,9 +32,9 @@ handlers.
 
 ### 8.2 A Git server that never answers stops all Git syncing — Medium
 
-isomorphic-git's HTTP client has no timeout. `fetchDue` (`git-sync.ts:399`)
+isomorphic-git's HTTP client has no timeout. `fetchDue` (`git-sync.ts:401`)
 fetches repositories one after another with `await`, and the scheduler
-only plans the next tick after `fetchDue` returns (`git-sync.ts:227`). A
+only plans the next tick after `fetchDue` returns (`git-sync.ts:231`). A
 server that accepts the connection and stalls (or a very slow, huge
 repository) blocks fetching — and auto-deploy — of *every* repository
 until Kontama restarts. `fetching` also keeps the hung promise, so manual
@@ -47,7 +47,7 @@ independently (`Promise.allSettled`).
 ### 8.3 Linking an existing stack + auto-deploy overwrites local changes without warning — Medium
 
 The "wait while there are local changes" logic only looks at drift of
-files from the *last synced commit* (`stackStatus`, `git-sync.ts:743`).
+files from the *last synced commit* (`stackStatus`, `git-sync.ts:750`).
 A freshly linked stack has no synced commit, so `drift` is always false.
 If its `compose.yaml` (or other files) differ from Git, `behind` is true,
 and turning auto-deploy on immediately syncs and deploys
@@ -73,7 +73,7 @@ allowed keys) before auto-deploying.
 ### 8.5 Tokens stored in plain text and allowed over plain HTTP — Low/Medium
 
 `git_repo.token` is stored as-is in SQLite, and `checkRepoURL`
-(`git-sync.ts:157`) accepts `http://` URLs, so the token is sent in
+(`git-sync.ts:159`) accepts `http://` URLs, so the token is sent in
 clear text on every fetch (every 1–60 minutes). Refuse `http://` when a
 token is set (or warn), and consider encrypting tokens at rest.
 
@@ -82,7 +82,7 @@ Update: the storage is documented in the security model; tokens are still in pla
 ### 8.6 Sync is not atomic and enforcement runs after files are written — Low
 
 `autoDeploy` calls `syncStack` and then `deployUnattended`, which runs
-`enforceStack` (`git-sync.ts:1028-1034`). If enforcement blocks or the
+`enforceStack` (`git-sync.ts:1032-1038`). If enforcement blocks or the
 deploy fails, the new compose file is already on disk and the stack is no
 longer "behind". The next start, restart or scheduled update uses the
 blocked version (start/restart do run enforcement again, but a job's
@@ -92,8 +92,8 @@ mix of old and new files. Check enforcement against the Git version
 
 ### 8.7 `stackStatus` writes to the database on reads — Low
 
-`stackStatus` (`git-sync.ts:689`) updates `synced_commit` as a side effect
-(lines 738 and 768). It is called by `gitStackStatus` and `gitStackDiff`,
+`stackStatus` (`git-sync.ts:694`) updates `synced_commit` as a side effect
+(lines 743 and 773). It is called by `gitStackStatus` and `gitStackDiff`,
 which viewers may call, and by `refreshSummary` after every fetch. A read
 by a viewer changing the sync state is surprising and makes the logic hard
 to reason about (e.g. "linked to a folder that holds exactly what the
@@ -118,7 +118,7 @@ disk under `data/git` and memory in the Kontama process. Consider
 
 ### 8.10 Only the top-level `.env` is protected — Low
 
-`isProtected` (`git-sync.ts:1162`) only matches `.env` at the top of the
+`isProtected` (`git-sync.ts:1166`) only matches `.env` at the top of the
 folder. Other host-only files are overwritten if the repository contains
 them, e.g. an `env_file: ./secrets.env` or a `config/.env`. Consider a
 `.kontamaignore` or honouring `.gitignore`-style patterns for files that

@@ -76,12 +76,10 @@ Images that come from a YAML merge key (`<<: *anchor`) are skipped as well (10.3
   **existing containers with the image they were created from**. `enforceStack` checks the image
   the *tag* points to now. A container created from a now-blocked image passes if the tag has
   moved on, and a good container is blocked if the tag has moved to a bad image.
-- `startService` checks only the named service (`services = [ serviceName ]`), but
-  `docker compose up -d <service>` also starts its `depends_on` services, whose images are not
-  checked.
+- Fixed since (17.3): `startService` checked only the named service (`services = [ serviceName ]`), but
+  `docker compose up -d <service>` also starts its `depends_on` services, whose images were not checked.
 
 **Fix:** for `restart`, check the image IDs of the containers (`docker compose ps -q` + inspect).
-For single-service starts, include the `depends_on` closure, or run with `--no-deps`.
 
 ## 17.5 Only *critical* CVEs on the KEV list block — Low/Medium (design)
 

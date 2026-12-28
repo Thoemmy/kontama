@@ -22,7 +22,7 @@ the browser.
 (`terminal-socket-handler.ts:119`) returns the buffer of *any* terminal by
 name. Interactive container shells are named
 `container-exec-<endpoint>-<stack>-<service>-<index>`
-(`common/util-common.ts:175`), which is easy to guess from the stack page.
+(`common/util-common.ts:179`), which is easy to guess from the stack page.
 A viewer can poll `terminalJoin` and read the last 100 chunks of an
 editor's shell: everything echoed and printed — `env`, `cat .env`,
 database shells, tokens pasted into the prompt.
@@ -38,7 +38,7 @@ sockets allowed to read it.
 ### 7.2 Container shells and the console never close — Medium (resource leak)
 
 `InteractiveTerminal` and `MainTerminal` are created without
-`enableKeepAlive` (`stack.ts:639`, `terminal-socket-handler.ts:58`), so the
+`enableKeepAlive` (`stack.ts:712`, `terminal-socket-handler.ts:58`), so the
 "close when no clients" timer never runs. `kickDisconnectedClientsInterval`
 only removes sockets from the list; the `docker compose exec` process and
 its pty stay alive until the shell itself exits.

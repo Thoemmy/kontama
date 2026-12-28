@@ -6,7 +6,10 @@
 `close-incorrect-issue.yml`, `json-yaml-validate.yml`).
 
 Added in the check of 2026-12-22: `pages.yml`, `release-check.yml`, `dependabot.yml`, `trivy-gate.sh`,
-`extra/reset-password.ts`, `extra/mark-as-nightly.ts`. `extra/templates/` was not checked.
+`extra/reset-password.ts`, `extra/mark-as-nightly.ts`.
+
+Added in the check of 2026-12-28: `extra/check-rules.ts`, `extra/templates/`,
+`.github/scripts/release-notes.sh`.
 
 Done well: the release and nightly workflows start from `permissions: {}` and grant only what
 each job needs. Checkouts use `persist-credentials: false`. The release tag is validated before
@@ -114,15 +117,14 @@ add `permissions: { issues: write }`, an install step, and pass the token via `e
 - No `USER`: the app runs as root inside the container. With the Docker socket mounted, root
   vs non-root changes little on the host side, but it widens what an RCE in Node can do inside
   the container (write to the `/app` code, install tools).
-- `COPY . .` copies everything not in `.dockerignore`: `.github/`, `extra/` (release scripts),
-  `knip`/lint configs, `docs/`, `site/` and this `review/` folder (`.dockerignore` names none of them).
+- `COPY . .` still copies everything not in `.dockerignore`. The docs, `site/`, `review/` and `.github/` are
+  excluded now; `extra/` (scripts for developers) and `CHANGELOG.md` are not.
 - Production runs `tsx ./backend/index.ts`, which transpiles TypeScript at every start. That is
   slower to start, `tsx` is a runtime dependency, and esbuild is in the production image.
 - Fixed since: the healthcheck binary is built with a supported Go version.
 
 **Fix:** precompile the backend (`tsc`/esbuild) in the build stage, copy only `dist/`,
-`frontend-dist/`, `node_modules` and needed assets, and add the docs folders to
-`.dockerignore`. Consider `USER node`, with group access to the
+`frontend-dist/`, `node_modules` and needed assets. Consider `USER node`, with group access to the
 socket via `group_add`, as an option for users who want it.
 
 ## 20.7 Legacy release scripts contradict the release workflow — Low
@@ -139,7 +141,7 @@ locally, unsigned and without provenance. That would undo the careful logic in
 
 ## 20.8 Dependency notes — Info
 
-- `bcryptjs ~2.4.3` silently ignores password bytes beyond 72. Long passphrases that differ only
+- `bcryptjs` silently ignores password bytes beyond 72. Long passphrases that differ only
   after 72 bytes produce the same hash. Reject or pre-hash passwords longer than 72 bytes.
 - `@louislam/sqlite3` and `@homebridge/node-pty-prebuilt-multiarch` are forks that download
   **prebuilt native binaries** during install. They are part of the supply chain for both CI and

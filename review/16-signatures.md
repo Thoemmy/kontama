@@ -124,7 +124,7 @@ valid signature from these issuers".
 ## 16.8 An unreadable signature bundle still counts as verified — Low/Medium
 
 For keyless rules, cosign 3 also accepts a provenance attestation as a signature. `checkOne` therefore reads the bundle again and,
-according to its comment, only a signature bundle with a certificate counts (`signatures.ts:1125-1133`). But when the bundle can't be read, or has
+according to its comment, only a signature bundle with a certificate counts (`signatures.ts:1127-1136`). But when the bundle can't be read, or has
 neither a certificate nor a key, the code only logs a warning and the image stays `verified`. An
 image that has just an attestation can then pass "require signature" if the registry doesn't deliver
 the bundle. cosign has still checked the identity, so this isn't a way around the rule for just anyone.

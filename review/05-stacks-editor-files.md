@@ -7,6 +7,9 @@ in `common/util-common.ts`.
 
 Added in the check of 2026-12-22: `backend/stack-hardening.ts`, `common/compose-hints.ts`.
 
+Added in the check of 2026-12-28: `backend/containers.ts`, `container-socket-handler.ts`,
+`backend/stack-names.ts`, `common/stack-name.ts`.
+
 ## Summary
 
 Saving a stack validates its name, but almost every other stack action
@@ -95,6 +98,8 @@ mark a folder deletable.
 
 ### 5.4 Single-service actions ignore `global.env` and `.env` options — Medium (bug)
 
+**Status: ✅ Fixed.** `startService` goes through `Stack.up`, and `stopService` and `restartService` use `getComposeOptions()` (`stack.ts:806-835`), so single services get the same `--env-file` options as the whole stack.
+
 `startService`, `stopService` and `restartService` (`stack.ts:733-760`)
 run `docker compose up -d <service>` etc. directly instead of using
 `getComposeOptions()`. When `global.env` exists, the stack is normally
@@ -116,7 +121,7 @@ against the compose file.
 
 ### 5.6 Terminal names can collide between stacks — Low
 
-Terminal names join parts with `-` (`common/util-common.ts:167-177`), and
+Terminal names join parts with `-` (`common/util-common.ts:167-181`), and
 stack, service and endpoint names may contain `-`. Stack `a` + service
 `b-c` and stack `a-b` + service `c` both give
 `container-exec--a-b-c-0`. `joinContainerTerminal` re-uses an existing
@@ -126,7 +131,7 @@ in names (e.g. `/` or `\u0000`) or encode the parts.
 
 ### 5.7 Viewers can browse any host folder a stack mounts — Low
 
-`listStackFiles` with `root` (`stack-files.ts:456`) allows listing any
+`listStackFiles` with `root` (`stack-files.ts:462`) allows listing any
 host folder that the stack's compose file bind-mounts outside the stack
 folder, through a helper container if Kontama can't see it. If a stack
 mounts `/` or `/etc`, every viewer can list the host's file system (names,
@@ -134,7 +139,7 @@ sizes, dates).
 
 ### 5.8 Saves have no conflict detection and are not atomic — Low
 
-`Stack.save()` (`stack.ts:208`) overwrites `compose.yaml` and `.env` with
+`Stack.save()` (`stack.ts:215`) overwrites `compose.yaml` and `.env` with
 `writeFileSync`. Two users editing the same stack silently overwrite each
 other (the editor notices changes on the host and warns, but the backend saves without checking `filesVersion`), and a crash mid-write leaves a truncated compose file. Write to a
 temporary file and rename, and reject a save whose base `filesVersion` is
@@ -149,7 +154,7 @@ row per stack.
 
 ### 5.10 `~` in mount paths is resolved against Kontama's home — Low
 
-`hostPath` (`stack-files.ts:175`) expands `~` with `os.homedir()` of the
+`hostPath` (`stack-files.ts:177`) expands `~` with `os.homedir()` of the
 Kontama process (`/root` in the container), while Docker Compose expands
 it for the user running `docker compose` on the host. Paths shown in the
 Files tab can point to the wrong folder.
@@ -179,7 +184,7 @@ whose profile isn't active (checked with Compose 5.8). Kontama's own reading cov
 those in included or override files, or those whose path comes from `global.env`. A data folder used only by
 such a service can still be offered for deletion.
 
-**Fix:** pass `--profile "*"` to `docker compose config`.
+**Fix:** `effectiveCompose` can read all profiles since 10.3 was fixed; pass `true` where `composePaths` calls it (`stack-files.ts:328`).
 
 ### 5.13 The stack list reads and parses every compose file every 10 seconds — Low (performance)
 
@@ -210,3 +215,20 @@ don't look at:
   anchor leaves the grade unchanged.
 
 **Fix:** add rules for these options, and grade the output of `docker compose config` for saved stacks.
+
+### 5.16 Stacks with upper case letters in the folder name never count as running — Medium (bug)
+
+`anyRunning` (`stack.ts:355`) looks for the stack's name in `docker compose ls`. That list has the compose *project*, which
+is lower case: the folder `Keycloak` runs as `keycloak`. The other places translate it with `stackNamer`, this one compares
+`item.Name === this.name`, so the answer for such a stack is always "no". It is the same for a stack whose compose
+file sets another `name:`. The consequences are those of 5.11:
+
+- *Update* and the update job pull the new images and report success, but don't run `docker compose up`,
+- the backup before an update and the scheduled backup copy the volumes without stopping the containers,
+- a Git auto-deploy syncs the files but doesn't deploy them.
+
+Stacks with upper case letters are supported since the change after 5.1, so this affects them from the start.
+
+**Fix:** compare `stackNamer()(item.Name)` with `this.name`, as `getStatusList` does, and take the project name from
+`docker compose config` for stacks with their own `name:`. Add a stack with an upper case folder to the
+update and backup tests.

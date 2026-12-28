@@ -78,7 +78,7 @@ not set when creating a network.
 ## 13.6 External networks named outside `compose.yaml` are not protected — Low
 
 "Remove unused networks" keeps the networks that a stack declares as `external` (13.1). `externalNetworkNames`
-(`stack-files.ts:616`) reads only `compose.yaml` and `.env`. A name that comes from `global.env`, or an external
+(`stack-files.ts:622`) reads only `compose.yaml` and `.env`. A name that comes from `global.env`, or an external
 network in an override or included file, is not found. If compose made that network for another stack, it can be
 removed while both are down, and the stack that needs it no longer starts.
 
