@@ -107,7 +107,7 @@ set it, but a token marked "not before" a future time would be accepted.
 
 `error_description` from the callback query string (attacker-controlled,
 no authentication needed) is written to the server log and the audit log
-(`oidc.ts:610`). It is truncated to 200 characters, but anyone can create
+(`oidc.ts:629`). It is truncated to 200 characters, but anyone can create
 `sso_login_failed` audit entries with arbitrary text, without limit.
 Combined with 2.7 this is a way to flood the audit log without an account.
 

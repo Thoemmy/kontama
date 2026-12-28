@@ -39,7 +39,7 @@ Update: this now only concerns full Kontama instances added as hosts. Headless a
 
 ### 4.2 Every browser tab opens its own login to every remote host — Medium (bug)
 
-There is one `AgentManager` per browser socket (`kontama-server.ts:318`),
+There is one `AgentManager` per browser socket (`kontama-server.ts:328`),
 and `connectAll` logs in to every remote host for each one. The remote host now limits only failed logins (1.2), so many tabs no longer lock each other out. What remains:
 
 - a tab whose login failed keeps the host "offline", because the login is not retried until the socket reconnects;
@@ -51,7 +51,7 @@ main server and multiplex browser requests over it, as headless agents already d
 ### 4.3 Remote hosts can inject events into the browser — Low/Medium
 
 `client.on("agent", ...args => this.socket.emit("agent", ...args))`
-(`agent-manager.ts:214`) forwards *everything* a remote host emits to the
+(`agent-manager.ts:204`) forwards *everything* a remote host emits to the
 user's browser, including the `endpoint` field inside the payload, which
 the remote host sets itself. A compromised or malicious remote host can
 send data that the UI attributes to another host (for example a fake
@@ -81,7 +81,7 @@ with the same endpoint, so the same host can be stored twice
 
 ### 4.6 Removing a host leaves other sessions connected — Low
 
-`remove` (`agent-manager.ts:97`) only disconnects the *current* socket's
+`remove` (`agent-manager.ts:94`) only disconnects the *current* socket's
 client. The other browsers are told to refresh via
 `disconnectAllSocketClients`, which closes their sockets and thus their
 managers — this works, but it also forcibly reloads every user's page on
@@ -97,9 +97,9 @@ Object]` or fails on store with a confusing error.
 
 ### 4.8 The version check for old agents mostly doesn't run — Low
 
-The `info` handler (`agent-manager.ts:218`) checks `res.version`, but the
+The `info` handler (`agent-manager.ts:208`) checks `res.version`, but the
 first `info` a server sends is with `hideVersion = true`
-(`kontama-server.ts:340`), so `version` is `undefined` and
+(`kontama-server.ts:350`), so `version` is `undefined` and
 `semver.satisfies(undefined, "< 1.4.0")` is false. The check only runs on
 the second `info` after login, so incompatible agents are briefly shown
 as online and receive the stored password before being rejected.
@@ -143,7 +143,7 @@ the audit log (same effect as 2.7). The tokens themselves are too long to guess.
 
 ### 4.13 An agent update can fail after it reported "started" — Low (bug)
 
-The update helper (`agent-update.ts:81`) mounts the Docker socket and the compose project's working folder, but
+The update helper (`agent-update.ts:82`) mounts the Docker socket and the compose project's working folder, but
 passes all compose files of the project. Files outside that folder (`-f /other/place.yaml`, an `include` or an
 `env_file` elsewhere) are missing in the helper, so `docker compose up` fails. The helper runs with
 `-d --rm`, so its output is gone, and the main host has already shown "started".
@@ -153,7 +153,7 @@ main host when the agent hasn't come back with the new image after some time.
 
 ### 4.14 An instance that went offline still counts as signed in — Low (bug)
 
-The `disconnect` handler for a full instance (`agent-manager.ts:206`) reports the host as offline but doesn't
+The `disconnect` handler for a full instance (`agent-manager.ts:196`) reports the host as offline but doesn't
 clear its entry in `agentLoggedInList`. After a reconnect, calls are sent before the new login has finished
 and fail with "You are not logged in.".
 

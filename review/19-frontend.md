@@ -12,6 +12,9 @@ Added in the check of 2026-12-22: `Login.vue`, `Setup.vue`, `HostsCard.vue`, `Us
 and `VolumeBackups.vue`. The other components were only searched for raw HTML, `eval`, link targets and
 `localStorage`, not read one by one.
 
+Added in the check of 2026-12-28: `hosts.ts`, `HostSwitcher.vue`, `components/containers/*`, and the
+changes since `c73b725` in the other components.
+
 Done well: there is **no `v-html`, `innerHTML`, `insertAdjacentHTML` or `document.write`**
 anywhere, so server data (logs, compose files, image labels, scan findings, catalog texts) is
 always rendered as text. Links built from image labels and provenance are filtered to `http(s)`

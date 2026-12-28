@@ -12,8 +12,8 @@ Severity:
   that shows up in realistic use.
 - **Low**: hardening, edge cases, maintainability.
 
-Last checked against: `c73b725` (2026-12-22). Most frontend components were only searched for known
-risky patterns, not read one by one (see [19](19-frontend.md)), and `extra/templates/` was not checked.
+Last checked against: `0b60c00` (2026-12-28). Most frontend components were only searched for known
+risky patterns, not read one by one (see [19](19-frontend.md)).
 
 ## Areas
 
@@ -23,12 +23,12 @@ risky patterns, not read one by one (see [19](19-frontend.md)), and `extra/templ
 | 2 | Users, roles, permissions and audit log | `users.ts`, `permissions.ts`, `user-socket-handler.ts`, `audit.ts`, `action-reason.ts`, `models/user.ts` | [02-users-permissions-audit.md](02-users-permissions-audit.md) | ✅ Done |
 | 3 | Single sign-on (OIDC) | `oidc.ts` | [03-oidc-sso.md](03-oidc-sso.md) | ✅ Done |
 | 4 | Multi-host agents | `agent-manager.ts`, `agent-socket-handler.ts`, `agent-proxy-socket-handler.ts`, `manage-agent-socket-handler.ts`, `common/agent-socket.ts`, `agent-links.ts`, `agent-home.ts`, `agent-mode.ts`, `agent-stream.ts`, `agent-update.ts` | [04-agents-multi-host.md](04-agents-multi-host.md) | ✅ Done |
-| 5 | Stacks, compose editor and stack files | `stack.ts`, `stack-files.ts`, `docker-socket-handler.ts`, `files-socket-handler.ts`, `compose-hints.ts`, `stack-hardening.ts`, `common/compose-hints.ts`, `common/compose-yaml.ts` | [05-stacks-editor-files.md](05-stacks-editor-files.md) | ✅ Done |
+| 5 | Stacks, compose editor and stack files | `stack.ts`, `stack-files.ts`, `docker-socket-handler.ts`, `files-socket-handler.ts`, `compose-hints.ts`, `stack-hardening.ts`, `common/compose-hints.ts`, `common/compose-yaml.ts`, `containers.ts`, `container-socket-handler.ts`, `stack-names.ts`, `common/stack-name.ts` | [05-stacks-editor-files.md](05-stacks-editor-files.md) | ✅ Done |
 | 6 | Stack details, resources and logs | `stack-details.ts`, `container-health.ts`, `log.ts` | [06-stack-details-resources.md](06-stack-details-resources.md) | ✅ Done |
 | 7 | Terminal and console | `terminal.ts`, `terminal-socket-handler.ts` | [07-terminal-console.md](07-terminal-console.md) | ✅ Done |
 | 8 | Git sync | `git-sync.ts`, `git-socket-handler.ts` | [08-git-sync.md](08-git-sync.md) | ✅ Done |
 | 9 | App templates | `templates.ts`, `template-socket-handler.ts` | [09-app-templates.md](09-app-templates.md) | ✅ Done |
-| 10 | Images and image updates | `images.ts`, `image-updates.ts`, `update-compare.ts`, `image-socket-handler.ts` | [10-images-updates.md](10-images-updates.md) | ✅ Done |
+| 10 | Images and image updates | `images.ts`, `image-updates.ts`, `stack-images.ts`, `update-compare.ts`, `image-socket-handler.ts` | [10-images-updates.md](10-images-updates.md) | ✅ Done |
 | 11 | Registries | `registries.ts`, `registry-socket-handler.ts` | [11-registries.md](11-registries.md) | ✅ Done |
 | 12 | Volumes, volume files and backups | `volumes.ts`, `volume-files.ts`, `volume-backups.ts`, `backup-transfer.ts`, `backup-overview.ts`, `volume-socket-handler.ts` | [12-volumes-backups.md](12-volumes-backups.md) | ✅ Done |
 | 13 | Networks | `networks.ts`, `network-socket-handler.ts` | [13-networks.md](13-networks.md) | ✅ Done |
@@ -72,10 +72,12 @@ Fix these first (details and suggested fixes are in the linked files):
     started, and backups copy the volumes of running containers. [05](05-stacks-editor-files.md)
 11. ✅ **12.13 "Remove unused volumes" can delete data of projects outside the stacks folder** while they
     are down. [12](12-volumes-backups.md)
+12. **5.16 Stacks with upper case letters in the folder name never count as running.** Same effect as
+    5.11: updates are pulled but not started, and backups don't stop the stack. [05](05-stacks-editor-files.md)
 
 A recurring bug pattern is worth one shared fix: "`docker inspect` of all containers fails if one
 container disappears in between" (6.1, 10.2, 12, 13.3). Another is "images are read from the
-compose file without `global.env`/override files" (5.4, 5.15, 10.3, 13.6, 14.8, 17.3).
+compose file without `global.env`/override files" (5.15 and 13.6 are open; fixed in 5.4, 10.3, 14.8 and 17.3).
 
 ## Fix log
 
@@ -133,3 +135,4 @@ Findings fixed after the review, one commit each. The finding itself is marked *
 | [5.11](05-stacks-editor-files.md) A stack with one finished container counts as not running | Updates, backups and auto-deploys ask whether any container runs, and start only the services that ran. |
 | [10.3](10-images-updates.md) Update check ignores `global.env`, override files and include | Images come from `docker compose config` with the options of the deploy (`backend/stack-images.ts`). |
 | [17.3](17-enforcement.md) The images checked are not always the images compose starts | Pull and build first, check, then `up --pull never --no-build` through one function, `Stack.up`, which checks again what changed. |
+| [5.4](05-stacks-editor-files.md) Single-service actions ignore `global.env` and `.env` options | Starting, stopping and restarting one service uses the same options as the whole stack (`Stack.up`, `getComposeOptions()`). |

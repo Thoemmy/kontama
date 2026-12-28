@@ -63,10 +63,11 @@ access. Consider masking `.env` values for viewers, and limiting
 `terminalJoin` for viewers to compose output terminals (not
 `interactiveTerminal` sessions).
 
+The logs of containers without a stack (`containerLogs`, new since the first review) are open to viewers too.
+
 ### 2.4 Last-admin protection has a race — Low
 
-`updateUser` / `deleteUser` (`users.ts:147`, `users.ts:201`) count the
-other active admins, then update in a separate statement. Two admins
+`updateUser` / `deleteUser` (`users.ts:155`, `users.ts:209`) look for another active admin with a password (`checkNotLastLocalAdmin`), then update in a separate statement. Two admins
 demoting or deleting each other at the same time can both pass the check
 and leave no active admin. Wrap the check and the update in a transaction.
 
@@ -91,7 +92,7 @@ audit log's forensic value.
 ### 2.7 Audit log can be flooded by any signed-in user — Low
 
 Every denied event writes a `permission_denied` row
-(`kontama-server.ts:396`), and failed logins write `login_failed`. There
+(`kontama-server.ts:406`), and failed logins write `login_failed`. There
 is no rate limit, and with retention set to "unlimited" the table grows
 without bound. A viewer can script thousands of denied calls per second
 to fill the disk and bury real entries.
@@ -116,7 +117,7 @@ masking a whole object.
 
 ### 2.9 `auditPage` runs a full-table `DISTINCT` on each page — Low
 
-`auditPage` (`audit.ts:396`) loads the list of usernames with a
+`auditPage` (`audit.ts:398`) loads the list of usernames with a
 `DISTINCT` over the whole `audit` table on every page and every "load
 more". With unlimited retention this becomes slow. Cache it, or add an
 index on `username`.

@@ -114,8 +114,7 @@ blocks), or show a persistent banner on the dashboard for failed jobs.
 - After `up -d` nothing checks that the new containers become healthy. An update that breaks the
   app is reported as `ok`. The backup is there, but rolling back means a manual restore and
   pinning the old image.
-- The update job finds images via `stackImages()`, so it inherits 10.3 (images set through
-  `global.env` / override files are missed or wrong).
+- Fixed since (10.3): the job now reads its images from `docker compose config`.
 
 **Fix:** report "pulled, not running" for stopped stacks. After an update, wait for health
 checks (Kontama already tracks container health) and mark the run as failed, or roll back to the
@@ -130,7 +129,7 @@ the local time twice a year. `TZ` is documented and `list()` gives the Jobs page
 ## 14.10 A stack that doesn't start again after a backup is not reported — Low/Medium (bug)
 
 A stack backup stops the stack and starts it again in a `finally`. The result of that start is ignored
-(`jobs.ts:624`: no check of the exit code, and `.catch(() => 0)`). If a container fails to start, the job is
+(`jobs.ts:627`: no check of the exit code, and `.catch(() => 0)`). If a container fails to start, the job is
 still recorded as successful, and the stack stays down until someone notices. `Stack.update` ignores the
 same result when a backup fails (`stack.ts`, in the `catch` around `backupVolume`).
 
@@ -138,7 +137,7 @@ same result when a backup fails (`stack.ts`, in the `catch` around `backupVolume
 
 ## 14.11 Backups of a deleted job are never removed — Low
 
-Since 14.1 a job's retention counts only its own backups (`isJobsBackup`, `jobs.ts:47`). When a job is deleted, or deleted and
+Since 14.1 a job's retention counts only its own backups (`isJobsBackup`, `jobs.ts:49`). When a job is deleted, or deleted and
 created again, its old backups belong to no job. No retention touches them any more, and they stay until
 someone deletes them by hand.
 

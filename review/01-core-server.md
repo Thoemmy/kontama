@@ -89,7 +89,7 @@ when there is no `userID`. Keep `checkLogin` in handlers as a second line.
 
 ### 1.5 First-run setup has a race and no input validation — Low/Medium
 
-`setup` (`main-socket-handler.ts:43`):
+`setup` (`main-socket-handler.ts:44`):
 
 - Checks `count === 0` and then inserts. Two concurrent `setup` calls can
   both pass the check and create two admin accounts (the attacker's and
@@ -128,7 +128,7 @@ server trust `X-Forwarded-For`, see 1.3). Values are not type-checked.
 
 ### 1.8 Disabling auth turns every visitor into the first admin — Low (by design, but risky)
 
-With `disableAuth` (`kontama-server.ts:437`), every socket is logged in
+With `disableAuth` (`kontama-server.ts:447`), every socket is logged in
 as the first active admin. Combined with the console, the Docker socket
 and remote hosts, this is full root on every connected host for anyone
 who reaches the port. The setting only asks for the password when it is
@@ -149,7 +149,7 @@ buttons like "deploy anyway", "delete stack").
 
 ### 1.10 Debug log prints the TLS key passphrase (development mode) — Low
 
-`log.debug("server", this.config)` (`kontama-server.ts:223`) logs the
+`log.debug("server", this.config)` (`kontama-server.ts:232`) logs the
 whole config including `sslKeyPassphrase`. Debug lines are only printed
 and kept for the logs page when `NODE_ENV=development`, so this only
 matters for dev or test instances that use a real key — but nothing stops
@@ -230,3 +230,13 @@ reports; until the next restart, real blocks are then no longer logged.
 
 **Fix:** use the HTTP rate limiter that the other public routes have, and forget old entries instead
 of stopping at the limit.
+
+### 1.19 Messages of up to 16 MB are read before sign-in — Low
+
+`MAX_MESSAGE_BYTES` (`kontama-server.ts:85`) raises socket.io's limit from 1 MB to 16 MB, because answers from headless
+agents can be large. The limit is one for the whole server, so it also holds for browsers that have not signed in. Every
+message is received and parsed before the socket gate drops it. Someone who can reach the port can
+open many connections, send large messages and use up memory and the event loop more easily than before.
+
+**Fix:** limit connections without a sign-in per client address and close them after a short time, or give the agents a
+socket.io server of their own (own `path`) with the higher limit and go back to 1 MB for browsers.

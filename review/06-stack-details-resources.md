@@ -23,7 +23,7 @@ and `inspect` (normal during a deploy or with short-lived containers),
 the `catch` returns an empty map. For that check, every container loses
 its health state, memory limit and restart count, so "unhealthy" and
 "near memory limit" warnings disappear from the dashboard for up to
-15 s (the cache time). `inspectProject` in `stack-details.ts:371` has the
+15 s (the cache time). `inspectProject` in `stack-details.ts:372` has the
 same problem for the stack page.
 
 **Fix:** on failure, parse `stdout` anyway (Docker prints the objects it
@@ -41,7 +41,7 @@ count only `restart` events from the restart policy.
 
 ### 6.3 Resource history is keyed by container name — Low
 
-`StatsHistory` (`stack-details.ts:106`) and the `container_stats` table use
+`StatsHistory` (`stack-details.ts:107`) and the `container_stats` table use
 the container *name* as key. Names are re-used: removing stack `a` and
 creating another stack that happens to produce the same container name
 (e.g. `db-1` with `container_name: db`) merges the old history into the

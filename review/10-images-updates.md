@@ -4,6 +4,8 @@
 `backend/image-updates.ts`, `backend/update-compare.ts`, and the parts of `backend/jobs.ts`
 (image pins, cleanup job) and `backend/registries.ts` (`authorize`, `registryBase`) that they use.
 
+Added in the check of 2026-12-28: `backend/stack-images.ts`.
+
 The image code is careful in most places: references are checked against a strict regex before
 `docker image rm`, `pullImage` runs the enforcement check after a pull, registry calls have
 timeouts, and Trivy gets the registry password through environment variables rather than on the
@@ -141,6 +143,8 @@ this path does not. A value starting with `-` is read as a docker CLI flag. Litt
 with it today (`--format` is already set), but it is the same pattern as 5.5.
 
 **Fix:** reuse the `removeImage` check, or put `--` before the reference.
+
+Update: compose doesn't check these strings either (`image: "--privileged"` passes `docker compose config`), and since 17.3 they also reach `docker pull` in `enforceStack` and `docker image inspect` in `idOfDigest` (`enforcement.ts`). The value is always the last argument, so it can only make the command fail.
 
 ## 10.9 Update comparison keeps results per tag only — Low
 
