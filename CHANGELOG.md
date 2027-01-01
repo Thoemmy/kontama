@@ -40,6 +40,7 @@ The full steps are in [Updating to 2.0](https://github.com/Thoemmy/kontama/blob/
 ### Fixed
 
 - Images set through `global.env`, override files, `include` or YAML anchors are found by the update check and by enforcement.
+- Stacks whose compose file sets its own `name:` are recognised as running: *Update* and Git auto-deploy restart them, and backups find their volumes and stop them first.
 - The container's healthcheck works with `KONTAMA_HOSTNAME`, `0.0.0.0`, `::` and IPv6 addresses, and an error page counts as unhealthy.
 - An admin from single sign-on can no longer remove, turn off or demote the last admin with a password. If the identity provider then failed, nobody could sign in as admin.
 - Long answers from an agent, up to 16 MB, no longer end its connection.

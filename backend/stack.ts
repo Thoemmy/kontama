@@ -26,6 +26,7 @@ import { composeProjectName, isNewStackName, isStackName } from "../common/stack
 import { buildImages, EnforcedAction, enforcementActive, enforcePulled, enforceStack, enforceUnchanged, imageIdsOf, StartGate } from "./enforcement";
 import { listContainers } from "./host-overview";
 import { startImages } from "./stack-images";
+import { projectOfStack } from "./stack-files";
 
 export class Stack {
 
@@ -357,7 +358,9 @@ export class Stack {
             encoding: "utf-8",
         });
         const list = JSON.parse(res.stdout?.toString() || "[]") as { Name: string; Status: string }[];
-        return list.some(item => item.Name === this.name && /\b(running|restarting)\(/.test(item.Status));
+        // Docker lists the compose project, which can differ from the folder's name
+        const project = await projectOfStack(this.server.stacksDir, this.name);
+        return list.some(item => item.Name === project && /\b(running|restarting)\(/.test(item.Status));
     }
 
     /**
@@ -367,7 +370,8 @@ export class Stack {
      * @returns Arguments for docker
      */
     async startAgainOptions(): Promise<string[]> {
-        const running = (await listContainers()).filter(c => composeProjectName(c.project) === composeProjectName(this.name) && [ "running", "restarting" ].includes(c.state) && c.service);
+        const project = await projectOfStack(this.server.stacksDir, this.name);
+        const running = (await listContainers()).filter(c => composeProjectName(c.project) === project && [ "running", "restarting" ].includes(c.state) && c.service);
         return this.getComposeOptions("start", ...new Set(running.map(c => c.service)));
     }
 

@@ -315,6 +315,19 @@ export async function effectiveCompose(dir: string, stacksDir: string, allProfil
 }
 
 /**
+ * The compose project of a stack, as its containers and volumes are labelled:
+ * the name the compose file or COMPOSE_PROJECT_NAME sets, else the one
+ * compose makes from the folder
+ * @param stacksDir Stacks folder
+ * @param name Stack name
+ * @returns Compose project
+ */
+export async function projectOfStack(stacksDir: string, name: string): Promise<string> {
+    const config = isStackName(name) ? await effectiveCompose(path.join(stacksDir, name), stacksDir) : null;
+    return typeof config?.name === "string" && config.name ? config.name : composeProjectName(name);
+}
+
+/**
  * What the compose file mounts from the host, and the other paths it uses:
  * Docker Compose's reading of it together with Kontama's own. When compose
  * can't read the file, `known` is false: then no folder may be offered for

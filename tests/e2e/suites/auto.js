@@ -104,6 +104,16 @@ const LS = '[{"Name":"web","Status":"running(1)","ConfigFiles":"/x/web/compose.y
   await p.waitForFunction(() => document.querySelector(".git-stack")?.textContent.includes("auto-deploy"), null, { timeout: 15000 }).catch(() => {});
   check("git page: auto chip", (await p.textContent(".git-stack")).includes("auto-deploy"), await p.textContent(".git-stack"));
 
+  // 5.16 The compose file sets its own project name: Docker lists the stack under that
+  commit("sed -i '1i name: websrv' apps/web/compose.yaml", "Name the project");
+  await sock("gitRefresh");
+  fs.writeFileSync(S + "/ls.json", LS.replace('"web"', '"websrv"'));
+  fs.writeFileSync(S + "/docker-calls.log", "");
+  commit("echo 'worker_processes 3; # again' > apps/web/config/nginx.conf", "Three workers again");
+  await sock("gitRefresh");
+  check("5.16 running under another project name: deployed", /web compose .*up -d/.test(calls()), [ calls(), (await sock("gitStackStatus", "web")).status.lastAuto ]);
+  fs.unlinkSync(S + "/ls.json");
+
   check("no page errors", errors.length === 0, errors);
   await b.close();
   client.close();

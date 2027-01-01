@@ -12,7 +12,7 @@ import { KontamaServer } from "./kontama-server";
 import { checkVolumeName, listBackups, VolumeBackup } from "./volume-backups";
 import { stackDeletions } from "./activity";
 import { Stack } from "./stack";
-import { stackVolumeNames } from "./stack-files";
+import { projectOfStack, stackVolumeNames } from "./stack-files";
 import { projectFolderExists, stackNamer } from "./stack-names";
 import { composeProjectName } from "../common/stack-name";
 
@@ -337,14 +337,13 @@ export async function removeVolume(name: unknown): Promise<void> {
  * Names of the volumes a stack's containers mount, and the volumes compose
  * made for it
  * @param server Server
- * @param project Stack name
+ * @param stackName Stack name
  * @returns Volumes
  */
-export async function volumesOfStack(server: KontamaServer, project: string): Promise<VolumeInfo[]> {
-    const { volumes } = await listVolumes(server);
-    // By project: a backup must not miss volumes over upper and lower case
-    const wanted = composeProjectName(project);
-    const isOwn = (name: string) => name === project || (wanted !== "" && composeProjectName(name) === wanted);
+export async function volumesOfStack(server: KontamaServer, stackName: string): Promise<VolumeInfo[]> {
+    const [{ volumes }, wanted ] = await Promise.all([ listVolumes(server), projectOfStack(server.stacksDir, stackName) ]);
+    // By project: a backup must not miss volumes over upper and lower case, or a name the compose file sets
+    const isOwn = (name: string) => name === wanted || (wanted !== "" && composeProjectName(name) === wanted);
     return volumes.filter(volume => isOwn(volume.project) || volume.users.some(user => isOwn(user.project)));
 }
 

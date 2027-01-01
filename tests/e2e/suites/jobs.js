@@ -240,6 +240,30 @@ fs.appendFileSync(path.join(S, "images.jsonl"),
     && ov.filter(b => b.job === dailyId).every(b => b.retention?.jobId === dailyId && b.retention.keep === 1) && ov.length === 3, ov.map(b => b.retention));
   await agent("deleteJob", dailyId); await agent("deleteJob", weeklyId);
 
+  // 5.16 The folder isn't called like the compose project: an upper case letter, or a name the compose file sets
+  fs.writeFileSync(LS, JSON.stringify([ { Name: "jellyfin", Status: "exited(1), running(2)", ConfigFiles: "/x/jellyfin/compose.yaml" } ]));
+  const stacks = path.join(S, "dk-stacks");
+  const jellyYAML = read(path.join(stacks, "jellyfin", "compose.yaml"));
+  let folder = "jellyfin";
+  for (const [ name, prefix ] of [ [ "Jellyfin", "" ], [ "media", "name: jellyfin\n" ] ]) {
+    fs.renameSync(path.join(stacks, folder), path.join(stacks, name));
+    folder = name;
+    fs.writeFileSync(path.join(stacks, name, "compose.yaml"), prefix + jellyYAML);
+    const mine = () => read(DOCKER_CALLS).split("\n").filter(l => l.startsWith(`${name} compose`));
+    const res = await agent("updateStack", name, { backup: true });
+    const ran = mine();
+    check(`5.16 ${name}: update stops, backs up and starts the running stack`, res.ok && ran.some(l => l.includes(" stop")) && ran.some(l => l.includes(" up ")) && backupsOf("jellyfin_config", "before-update").some(x => x.stack === name), [ res, ran ]);
+    const made = await agent("saveJob", null, { kind: "backup", targetType: "stack", target: name, frequency: "daily", time: "03:00", keep: 1 });
+    await agent("runJob", made.job.id);
+    const done = await waitRun(made.job.id, null) ?? {};
+    const after = mine().slice(ran.length);
+    check(`5.16 ${name}: scheduled backup stops the stack and starts what ran`, done.lastResult === "ok" && after.some(l => l.includes(" stop")) && after.some(l => / start jellyfin worker$/.test(l)), [ done, after ]);
+    await agent("deleteJob", made.job.id);
+  }
+  fs.renameSync(path.join(stacks, folder), path.join(stacks, "jellyfin"));
+  fs.writeFileSync(path.join(stacks, "jellyfin", "compose.yaml"), jellyYAML);
+  fs.unlinkSync(LS);
+
   check("no page errors", errors.length === 0, errors);
   await b.close();
   console.log(fails ? `${fails} FAILED` : "all passed");
