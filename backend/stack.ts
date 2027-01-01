@@ -354,12 +354,14 @@ export class Stack {
      * @returns True when at least one container runs
      */
     async anyRunning(): Promise<boolean> {
-        const res = await childProcessAsync.spawn("docker", [ "compose", "ls", "--all", "--format", "json" ], {
-            encoding: "utf-8",
-        });
-        const list = JSON.parse(res.stdout?.toString() || "[]") as { Name: string; Status: string }[];
         // Docker lists the compose project, which can differ from the folder's name
-        const project = await projectOfStack(this.server.stacksDir, this.name);
+        const [ res, project ] = await Promise.all([
+            childProcessAsync.spawn("docker", [ "compose", "ls", "--all", "--format", "json" ], {
+                encoding: "utf-8",
+            }),
+            projectOfStack(this.server.stacksDir, this.name),
+        ]);
+        const list = JSON.parse(res.stdout?.toString() || "[]") as { Name: string; Status: string }[];
         return list.some(item => item.Name === project && /\b(running|restarting)\(/.test(item.Status));
     }
 
